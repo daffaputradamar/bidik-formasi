@@ -40,6 +40,7 @@ const contoh = (over: Partial<Baris>): Baris => {
     gajiMin: 7_000_000,
     gajiMax: 9_500_000,
     p: [0, 1, 2],
+    tanda: ["TOEFL min. 500", "Tidak buta warna"],
     nJurusan: 3,
     semuaJurusan: false,
     cocokJurusan: true,
@@ -195,7 +196,7 @@ export function Galeri() {
         <div className="grid gap-3 sm:grid-cols-2">
           <FormasiCard f={contoh({})} disimpan={simpan} onBuka={() => {}} onSimpan={() => setSimpan((s) => !s)} />
           <FormasiCard
-            f={contoh({ id: "b", jumlah: 1, nJurusan: 40, cocokLokasi: false, prov: null, cocokUsia: false })}
+            f={contoh({ id: "b", tanda: [], pengadaan: "PPPK Teknis", jumlah: 1, nJurusan: 40, cocokLokasi: false, prov: null, cocokUsia: false })}
             disimpan={false}
             onBuka={() => {}}
             onSimpan={() => {}}

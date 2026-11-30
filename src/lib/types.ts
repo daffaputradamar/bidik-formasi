@@ -28,6 +28,8 @@ export type FormasiSlim = Pick<
   "id" | "instansi" | "pengadaan" | "jenis" | "jabatan" | "jenjang" | "lokasi" | "unit" | "jumlah" | "usiaMin" | "usiaMax" | "gajiMin" | "gajiMax"
 > & {
   p: number[]
+  /** Syarat khusus untuk ditampilkan di kartu, mis. "TOEFL min. 500". */
+  tanda: string[]
 }
 
 export interface FormasiPayload {

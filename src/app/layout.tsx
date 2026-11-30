@@ -18,7 +18,8 @@ export const metadata: Metadata = {
 }
 
 // Tema shadcn membuat komponen Clerk mengikuti warna & radius aplikasi (lihat globals.css).
-const tampilanClerk = { theme: shadcn }
+// The app still runs on Clerk development keys; this only hides the "Development mode" notice.
+const tampilanClerk = { theme: shadcn, options: { unsafe_disableDevelopmentModeWarnings: true } }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

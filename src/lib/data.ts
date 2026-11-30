@@ -1,6 +1,7 @@
 import { desc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "@/db"
 import { padatkan } from "./payload"
+import { tandaDari, urutkanTanda } from "./tanda"
 import type { FormasiDetail, FormasiRaw, Meta } from "./types"
 
 // Payload daftar (~9 ribu baris) disusun sekali per sinkronisasi lalu disimpan di memori.
@@ -31,8 +32,16 @@ export async function payloadJson(): Promise<string> {
       usiaMax: f.usiaMax,
       gajiMin: f.gajiMin,
       gajiMax: f.gajiMax,
+      syarat: f.syarat,
     })
     .from(f)
+
+  const syarat = await db.select().from(schema.persyaratan)
+  const tandaSyarat = new Map(syarat.map((s) => [s.id, tandaDari(s.nama)]))
+  const sumber = rows.map(({ syarat, ...r }) => ({
+    ...r,
+    tanda: urutkanTanda(syarat.flatMap((id) => tandaSyarat.get(id) ?? [])),
+  }))
 
   const meta: Meta = {
     sumber: sinkron.sumber,
@@ -41,7 +50,7 @@ export async function payloadJson(): Promise<string> {
     totalKebutuhan: sinkron.totalKebutuhan,
     totalInstansi: sinkron.totalInstansi,
   }
-  cache = { kunci: sinkron.id, json: JSON.stringify(padatkan(meta, rows)) }
+  cache = { kunci: sinkron.id, json: JSON.stringify(padatkan(meta, sumber)) }
   return cache.json
 }
 

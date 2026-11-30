@@ -1,6 +1,6 @@
 "use client"
 
-import { MapPinIcon, UsersThreeIcon, ScalesIcon, WalletIcon, CaretRightIcon } from "@phosphor-icons/react"
+import { IdentificationCardIcon, MapPinIcon, TranslateIcon, UsersThreeIcon, ScalesIcon, WalletIcon, CaretRightIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { TombolSimpan } from "./kolom"
 import { cn, rapi, rentangGaji } from "@/lib/utils"
@@ -48,7 +48,7 @@ export function FormasiCard({
   const s = labelSaingan(f.nJurusan, f.semuaJurusan)
   const peringatan = [
     !f.cocokJurusan && "Jurusanmu tidak termasuk",
-    f.cocokUsia === false && "Usiamu di luar batas",
+    f.cocokUsia === false && "Usiamu di luar batas usia",
     f.jenis !== "UMUM" && `Khusus ${rapi(f.jenis).toLowerCase()}`,
   ].filter(Boolean) as string[]
 
@@ -94,6 +94,16 @@ export function FormasiCard({
               <span className="text-muted-foreground"> · {s.rinci}</span>
             </span>
           </li>
+          <li className="flex items-center gap-2">
+            <IdentificationCardIcon weight="duotone" className="size-[18px] shrink-0 text-muted-foreground" />
+            <span>
+              Usia{" "}
+              <b className={cn(f.cocokUsia === false && "text-destructive")}>
+                {f.usiaMin ?? "?"}–{f.usiaMax ?? "?"} tahun
+              </b>
+              {f.jenjang.length > 0 && <span className="text-muted-foreground"> · {f.jenjang.join(" / ")}</span>}
+            </span>
+          </li>
           {(f.gajiMin != null || f.gajiMax != null) && (
             <li className="flex items-center gap-2">
               <WalletIcon weight="duotone" className="size-[18px] shrink-0 text-muted-foreground" />
@@ -101,6 +111,26 @@ export function FormasiCard({
             </li>
           )}
         </ul>
+
+        {(f.tanda.length > 0 || f.pengadaan !== "CPNS") && (
+          <ul aria-label="Syarat khusus" className="mt-3 flex flex-wrap gap-1.5">
+            {f.pengadaan !== "CPNS" && (
+              <li className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium">{f.pengadaan}</li>
+            )}
+            {f.tanda.map((t) => (
+              <li
+                key={t}
+                className={cn(
+                  "flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
+                  /TOEFL|bahasa/i.test(t) ? "bg-fair-soft text-fair" : "bg-muted text-foreground",
+                )}
+              >
+                {/TOEFL|bahasa/i.test(t) && <TranslateIcon weight="bold" className="size-3.5" />}
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
 
         {peringatan.length > 0 && (
           <p className="mt-3 rounded-lg bg-destructive/10 px-2.5 py-1.5 text-xs font-medium text-destructive">

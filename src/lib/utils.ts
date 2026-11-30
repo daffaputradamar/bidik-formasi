@@ -25,13 +25,12 @@ const SINGKATAN = new Set([
 
 /** "PENATA KELOLA SISTEM DAN TEKNOLOGI INFORMASI" → "Penata Kelola Sistem dan Teknologi Informasi". */
 export function rapi(s: string): string {
-  // Hanya rapikan teks yang memang ditulis kapital semua; sisanya biarkan apa adanya.
-  if (s !== s.toUpperCase()) return s
   return s
     .split(" ")
     .map((w, i) => {
       const inti = w.replace(/[^A-Za-z0-9-]/g, "")
-      if (!inti) return w
+      // Hanya kata yang ditulis kapital semua yang dirapikan; "(Wali Asrama)" dibiarkan apa adanya.
+      if (!inti || w !== w.toUpperCase()) return w
       if (SINGKATAN.has(inti) || /\d/.test(inti) || /^[IVX]+$/.test(inti) || /^[SD]-[IV0-9]+$/.test(inti) || w.startsWith("(")) return w
       const k = w.toLowerCase()
       if (i > 0 && KECIL.has(inti.toLowerCase())) return k
