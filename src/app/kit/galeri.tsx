@@ -1,0 +1,142 @@
+"use client"
+
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Cek, Geser, Pilih, PilihJurusan } from "@/components/kolom"
+import { FormasiCard, PilPeluang, type Baris } from "@/components/formasi-card"
+import { hitungSkor } from "@/lib/skor"
+
+const JURUSAN = [
+  "D-III TEKNIK INFORMATIKA",
+  "D-IV AKUNTANSI",
+  "D-IV TEKNIK INFORMATIKA",
+  "S-1 AKUNTANSI",
+  "S-1 HUKUM",
+  "S-1 ILMU KOMPUTER",
+  "S-1 SISTEM INFORMASI",
+  "S-1 TEKNIK INFORMATIKA",
+  "S-1 TEKNOLOGI INFORMASI",
+]
+
+const BOBOT = { kebutuhan: 35, saingan: 35, penempatan: 30 }
+const contoh = (over: Partial<Baris>): Baris => {
+  const b = {
+    id: "contoh",
+    instansi: "Kementerian Hukum",
+    pengadaan: "CPNS",
+    jenis: "UMUM",
+    jabatan: "PRANATA KOMPUTER AHLI PERTAMA",
+    jenjang: ["S-1/Sarjana"],
+    lokasi: "Kementerian Hukum | Kantor Wilayah Jawa Timur | Divisi Administrasi",
+    unit: "Kantor Wilayah Jawa Timur › Divisi Administrasi",
+    jumlah: 12,
+    usiaMin: 18,
+    usiaMax: 35,
+    gajiMin: 7_000_000,
+    gajiMax: 9_500_000,
+    p: [0, 1, 2],
+    nJurusan: 3,
+    semuaJurusan: false,
+    cocokJurusan: true,
+    cocokUsia: true,
+    prov: "Jawa Timur",
+    cocokLokasi: true,
+    ...over,
+  }
+  return { ...b, skor: hitungSkor(b.jumlah, b.nJurusan, b.semuaJurusan, b.cocokLokasi, BOBOT) } as Baris
+}
+
+function Bagian({ judul, children }: { judul: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-3xl border bg-card p-5">
+      <h2 className="font-heading text-lg font-bold">{judul}</h2>
+      {children}
+    </section>
+  )
+}
+
+/** Semua komponen isian dan kartu, dengan data contoh, untuk dicoba dan diuji tanpa login. */
+export function Galeri() {
+  const [jurusan, setJurusan] = useState("S-1 TEKNIK INFORMATIKA")
+  const [lokasi, setLokasi] = useState("")
+  const [urut, setUrut] = useState("skor")
+  const [cek, setCek] = useState(true)
+  const [geser, setGeser] = useState(35)
+  const [simpan, setSimpan] = useState(false)
+
+  return (
+    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-5 sm:p-8">
+      <h1 className="font-heading text-3xl font-extrabold">Galeri komponen</h1>
+      <p className="text-muted-foreground">
+        Komponen dari <code>src/components/ui</code> (shadcn / Base UI) dan pembungkusnya di{" "}
+        <code>src/components/kolom.tsx</code>. Nilai saat ini ditampilkan di bawah tiap komponen.
+      </p>
+
+      <Bagian judul="PilihJurusan (Combobox)">
+        <PilihJurusan value={jurusan} onChange={setJurusan} daftar={JURUSAN} />
+        <output data-testid="nilai-jurusan" className="text-sm text-muted-foreground">
+          nilai: {jurusan || "(kosong)"}
+        </output>
+      </Bagian>
+
+      <Bagian judul="Pilih (Select)">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Pilih
+            label="Lokasi"
+            testId="filter-lokasi"
+            value={lokasi}
+            onChange={setLokasi}
+            semua="Semua lokasi"
+            opsi={["Jawa Timur", "Jawa Tengah", "DKI Jakarta"].map((x) => ({ value: x, label: x }))}
+          />
+          <Pilih
+            label="Urutkan"
+            testId="urutkan"
+            value={urut}
+            onChange={setUrut}
+            opsi={[
+              { value: "skor", label: "Peluang terbaik dulu" },
+              { value: "kebutuhan", label: "Kursi terbanyak dulu" },
+            ]}
+          />
+        </div>
+        <output data-testid="nilai-pilih" className="text-sm text-muted-foreground">
+          lokasi: {lokasi || "(semua)"} · urut: {urut}
+        </output>
+      </Bagian>
+
+      <Bagian judul="Cek (Checkbox) & Geser (Slider)">
+        <Cek on={cek} set={setCek} label="Hanya yang menerima jurusanku" testId="hanya-jurusan" />
+        <Cek on={false} set={() => {}} label="Nonaktif (usia belum diisi)" mati />
+        <Geser label="Jumlah kursi" nilai={geser} persen={geser} onChange={setGeser} testId="bobot-kebutuhan" />
+        <output data-testid="nilai-cek" className="text-sm text-muted-foreground">
+          centang: {String(cek)} · geser: {geser}
+        </output>
+      </Bagian>
+
+      <Bagian judul="Tombol & label peluang">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button>Utama</Button>
+          <Button variant="outline">Garis</Button>
+          <Button variant="ghost">Polos</Button>
+          <Button disabled>Nonaktif</Button>
+          <PilPeluang total={72} />
+          <PilPeluang total={48} />
+          <PilPeluang total={20} />
+        </div>
+      </Bagian>
+
+      <Bagian judul="FormasiCard">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormasiCard f={contoh({})} disimpan={simpan} onBuka={() => {}} onSimpan={() => setSimpan((s) => !s)} />
+          <FormasiCard
+            f={contoh({ id: "b", jumlah: 1, nJurusan: 40, cocokLokasi: false, prov: null, cocokUsia: false })}
+            disimpan={false}
+            onBuka={() => {}}
+            onSimpan={() => {}}
+          />
+        </div>
+      </Bagian>
+    </main>
+  )
+}

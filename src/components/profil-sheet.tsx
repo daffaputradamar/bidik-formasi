@@ -4,6 +4,7 @@ import { CheckIcon } from "@phosphor-icons/react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { Geser, PilihJurusan } from "./kolom"
 import { cn } from "@/lib/utils"
 import { WILAYAH } from "@/lib/wilayah"
 import { PRIORITAS, prioritasAktif } from "@/lib/skor"
@@ -46,7 +47,6 @@ export function ProfilSheet({
   daftarJurusan: string[]
 }) {
   const total = profil.bobot.kebutuhan + profil.bobot.saingan + profil.bobot.penempatan || 1
-  const jurusanDikenal = !profil.jurusan || daftarJurusan.includes(profil.jurusan.trim().toUpperCase())
   const aktif = prioritasAktif(profil.bobot)
 
   return (
@@ -60,23 +60,12 @@ export function ProfilSheet({
         </SheetHeader>
 
         <div className="flex flex-col gap-7 px-6 pb-6">
-          <Langkah n={1} judul="Apa jurusanmu?" ket="Tulis sesuai ijazah, lalu pilih dari saran yang muncul.">
-            <Input
-              list="daftar-jurusan"
+          <Langkah n={1} judul="Apa jurusanmu?" ket="Ketik sebagian nama jurusan di ijazahmu, lalu pilih dari daftar.">
+            <PilihJurusan
               value={profil.jurusan}
-              onChange={(e) => setProfil((p) => ({ ...p, jurusan: e.target.value.toUpperCase() }))}
-              placeholder="contoh: S-1 TEKNIK INFORMATIKA"
+              onChange={(v) => setProfil((p) => ({ ...p, jurusan: v }))}
+              daftar={daftarJurusan}
             />
-            <datalist id="daftar-jurusan">
-              {daftarJurusan.map((j) => (
-                <option key={j} value={j} />
-              ))}
-            </datalist>
-            {!jurusanDikenal && (
-              <p className="text-sm text-destructive">
-                Belum ada formasi dengan penulisan ini. Coba pilih salah satu saran yang muncul saat mengetik.
-              </p>
-            )}
           </Langkah>
 
           <Langkah n={2} judul="Berapa usiamu?" ket="Supaya formasi dengan batas usia yang tidak cocok bisa disembunyikan.">
@@ -152,21 +141,14 @@ export function ProfilSheet({
               </summary>
               <div className="mt-3 flex flex-col gap-3">
                 {GESER.map(({ k, judul }) => (
-                  <label key={k} className="flex flex-col gap-1">
-                    <span className="flex justify-between">
-                      <span>{judul}</span>
-                      <b>{Math.round((profil.bobot[k] / total) * 100)}%</b>
-                    </span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={5}
-                      value={profil.bobot[k]}
-                      onChange={(e) => setProfil((p) => ({ ...p, bobot: { ...p.bobot, [k]: Number(e.target.value) } }))}
-                      className="accent-primary"
-                    />
-                  </label>
+                  <Geser
+                    key={k}
+                    label={judul}
+                    nilai={profil.bobot[k]}
+                    persen={Math.round((profil.bobot[k] / total) * 100)}
+                    onChange={(v) => setProfil((p) => ({ ...p, bobot: { ...p.bobot, [k]: v } }))}
+                    testId={`bobot-${k}`}
+                  />
                 ))}
               </div>
             </details>

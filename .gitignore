@@ -43,3 +43,6 @@ next-env.d.ts
 
 # raw scrape dump
 /data/
+
+.vercel
+.env*

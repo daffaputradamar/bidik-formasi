@@ -28,6 +28,7 @@ import { DetailSheet } from "./detail-sheet"
 import { AiSheet, type LingkupAi } from "./ai-sheet"
 import { RekomendasiAi } from "./rekomendasi-ai"
 import { Merek } from "./merek"
+import { Cek, Pilih } from "./kolom"
 
 type Urut = "skor" | "kebutuhan" | "jurusan" | "gaji"
 const HALAMAN = 40
@@ -338,59 +339,68 @@ export function SscasnApp({ userId }: { userId: string }) {
             <div className="grid gap-2 sm:grid-cols-3">
               <Pilih
                 label="Lokasi"
+                testId="filter-lokasi"
                 value={hanyaLokasi ? PILIHANKU : prov}
                 onChange={(v) => {
                   setHanyaLokasi(v === PILIHANKU)
                   setProv(v === PILIHANKU ? "" : v)
                 }}
-              >
-                <option value="">Semua lokasi</option>
-                {prefLokasi.length > 0 && <option value={PILIHANKU}>Daerah pilihanku saja</option>}
-                {opsi.prov.map((x) => (
-                  <option key={x} value={x}>
-                    {x === TANPA_PROV ? "Kantor pusat / belum jelas" : x}
-                  </option>
-                ))}
-              </Pilih>
-              <Pilih label="Instansi" value={instansi} onChange={setInstansi}>
-                <option value="">Semua instansi</option>
-                {opsi.instansi.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </Pilih>
-              <Pilih label="Urutkan" value={urut} onChange={(v) => setUrut(v as Urut)}>
-                <option value="skor">Peluang terbaik dulu</option>
-                <option value="kebutuhan">Kursi terbanyak dulu</option>
-                <option value="jurusan">Saingan tersedikit dulu</option>
-                <option value="gaji">Penghasilan tertinggi dulu</option>
-              </Pilih>
+                semua="Semua lokasi"
+                opsi={[
+                  ...(prefLokasi.length > 0 ? [{ value: PILIHANKU, label: "Daerah pilihanku saja" }] : []),
+                  ...opsi.prov.map((x) => ({ value: x, label: x === TANPA_PROV ? "Kantor pusat / belum jelas" : x })),
+                ]}
+              />
+              <Pilih
+                label="Instansi"
+                testId="filter-instansi"
+                value={instansi}
+                onChange={setInstansi}
+                semua="Semua instansi"
+                opsi={opsi.instansi.map((x) => ({ value: x, label: x }))}
+              />
+              <Pilih
+                label="Urutkan"
+                testId="urutkan"
+                value={urut}
+                onChange={(v) => setUrut(v as Urut)}
+                opsi={[
+                  { value: "skor", label: "Peluang terbaik dulu" },
+                  { value: "kebutuhan", label: "Kursi terbanyak dulu" },
+                  { value: "jurusan", label: "Saingan tersedikit dulu" },
+                  { value: "gaji", label: "Penghasilan tertinggi dulu" },
+                ]}
+              />
             </div>
 
             <details className="rounded-2xl border bg-card px-4 py-3 text-sm">
               <summary className="cursor-pointer font-semibold">
                 Filter lainnya{filterLain > 0 && <span className="text-primary"> ({filterLain} aktif)</span>}
               </summary>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <Pilih label="Jalur" value={pengadaan} onChange={setPengadaan}>
-                  <option value="">CPNS & PPPK</option>
-                  {opsi.pengadaan.map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </Pilih>
-                <Pilih label="Jenis formasi" value={jenis} onChange={setJenis}>
-                  <option value="">Semua jenis</option>
-                  {opsi.jenis.map((x) => (
-                    <option key={x} value={x}>
-                      {rapi(x)}
-                    </option>
-                  ))}
-                </Pilih>
-                <Cek on={hanyaJurusan} set={setHanyaJurusan} label="Hanya yang menerima jurusanku" />
+              <div className="mt-3 grid items-end gap-3 sm:grid-cols-2">
+                <Pilih
+                  label="Jalur"
+                  testId="filter-jalur"
+                  value={pengadaan}
+                  onChange={setPengadaan}
+                  semua="CPNS & PPPK"
+                  opsi={opsi.pengadaan.map((x) => ({ value: x, label: x }))}
+                />
+                <Pilih
+                  label="Jenis formasi"
+                  testId="filter-jenis"
+                  value={jenis}
+                  onChange={setJenis}
+                  semua="Semua jenis"
+                  opsi={opsi.jenis.map((x) => ({ value: x, label: rapi(x) }))}
+                />
+                <Cek on={hanyaJurusan} set={setHanyaJurusan} label="Hanya yang menerima jurusanku" testId="hanya-jurusan" />
                 <Cek
                   on={hanyaUsia}
                   set={setHanyaUsia}
                   label="Sembunyikan yang batas usianya tidak cocok"
                   mati={profil.usia == null}
+                  testId="hanya-usia"
                 />
               </div>
             </details>
@@ -575,51 +585,11 @@ export function SscasnApp({ userId }: { userId: string }) {
   )
 }
 
-function Pilih({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  children: React.ReactNode
-}) {
-  return (
-    <label className="flex flex-col gap-1 text-sm">
-      <span className="pl-1 font-semibold text-muted-foreground">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-11 min-w-0 rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-      >
-        {children}
-      </select>
-    </label>
-  )
-}
-
 function Info({ label, nilai, kelas }: { label: string; nilai: string; kelas?: string }) {
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className={cn("font-semibold", kelas)}>{nilai}</dd>
     </div>
-  )
-}
-
-function Cek({ on, set, label, mati }: { on: boolean; set: (v: boolean) => void; label: string; mati?: boolean }) {
-  return (
-    <label className={cn("flex cursor-pointer items-center gap-2", mati && "cursor-not-allowed opacity-50")}>
-      <input
-        type="checkbox"
-        className="size-4 accent-primary"
-        checked={on && !mati}
-        disabled={mati}
-        onChange={(e) => set(e.target.checked)}
-      />
-      {label}
-    </label>
   )
 }
