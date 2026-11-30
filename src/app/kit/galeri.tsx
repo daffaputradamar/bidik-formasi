@@ -93,6 +93,7 @@ export function Galeri() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Pilih
             label="Lokasi"
+            cari
             testId="filter-lokasi"
             value={lokasi}
             onChange={setLokasi}

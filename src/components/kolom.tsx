@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox"
 import {
   Combobox,
@@ -20,8 +20,11 @@ import { Toggle, ToggleIcon } from "@ui-sdk/react/toggle"
 import {
   Select,
   SelectContent,
+  SelectEmpty,
+  SelectInput,
   SelectItem,
   SelectItemIndicator,
+  SelectList,
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select"
@@ -43,6 +46,7 @@ export function Pilih({
   onChange,
   semua,
   opsi,
+  cari,
   testId,
 }: {
   label: string
@@ -50,9 +54,12 @@ export function Pilih({
   onChange: (v: string) => void
   semua?: string
   opsi: Opsi[]
+  /** Adds a search field above the options, for lists that come from data. */
+  cari?: boolean
   testId?: string
 }) {
   const items = useMemo(() => (semua ? [{ value: KOSONG, label: semua }, ...opsi] : opsi), [semua, opsi])
+  const kotakCari = useRef<HTMLInputElement>(null)
   return (
     <Field className="min-w-0">
       <FieldLabel>{label}</FieldLabel>
@@ -60,17 +67,36 @@ export function Pilih({
         items={items}
         value={value === "" && semua ? KOSONG : value}
         onValueChange={(v) => onChange(typeof v !== "string" || v === KOSONG ? "" : v)}
+        onOpenChangeComplete={(buka) => {
+          // A mouse click can leave focus on the selected option; with a mouse or keyboard, typing should search.
+          if (buka && cari && window.matchMedia("(pointer: fine)").matches) kotakCari.current?.focus()
+        }}
       >
         <SelectTrigger data-testid={testId} className="w-full min-w-0">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {items.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              {o.label}
-              <SelectItemIndicator />
-            </SelectItem>
-          ))}
+          {cari && (
+            <>
+              <SelectInput
+                ref={kotakCari}
+                aria-label={`Cari ${label.toLowerCase()}`}
+                placeholder="Ketik untuk mencari…"
+                className="w-full rounded-none border-0 border-b border-border bg-transparent px-3 py-2.5 text-sm outline-none"
+              />
+              <SelectEmpty>Tidak ditemukan.</SelectEmpty>
+            </>
+          )}
+          <SelectList className="max-h-72 overflow-y-auto">
+            {(state) =>
+              (state.items as Opsi[]).map((o) => (
+                <SelectItem key={o.value} value={o.value} label={o.label}>
+                  {o.label}
+                  <SelectItemIndicator />
+                </SelectItem>
+              ))
+            }
+          </SelectList>
         </SelectContent>
       </Select>
     </Field>

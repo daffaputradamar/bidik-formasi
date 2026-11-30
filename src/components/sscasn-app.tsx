@@ -345,6 +345,7 @@ export function SscasnApp({ userId }: { userId: string }) {
             <div className="grid gap-2 sm:grid-cols-3">
               <Pilih
                 label="Lokasi"
+                cari
                 testId="filter-lokasi"
                 value={hanyaLokasi ? PILIHANKU : prov}
                 onChange={(v) => {
@@ -359,6 +360,7 @@ export function SscasnApp({ userId }: { userId: string }) {
               />
               <Pilih
                 label="Instansi"
+                cari
                 testId="filter-instansi"
                 value={instansi}
                 onChange={setInstansi}
@@ -390,6 +392,7 @@ export function SscasnApp({ userId }: { userId: string }) {
               <div className="mt-1 mb-2 grid items-end gap-3 sm:grid-cols-2">
                 <Pilih
                   label="Jalur"
+                  cari
                   testId="filter-jalur"
                   value={pengadaan}
                   onChange={setPengadaan}
@@ -398,6 +401,7 @@ export function SscasnApp({ userId }: { userId: string }) {
                 />
                 <Pilih
                   label="Jenis formasi"
+                  cari
                   testId="filter-jenis"
                   value={jenis}
                   onChange={setJenis}
