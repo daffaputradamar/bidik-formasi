@@ -17,6 +17,10 @@ pnpm scrape              # ambil ±9.000 formasi ke database (aman diulang)
 pnpm dev                 # http://localhost:3005
 ```
 
+Kolom isian (pencarian jurusan, dropdown, kotak centang, penggeser) memakai [ui-sdk](https://ui-sdk.dev) lewat
+`src/components/kolom.tsx`. `pnpm test` menjalankan uji Vitest-nya, dan `http://localhost:3005/kit` menampilkan
+semuanya dengan data contoh tanpa perlu login (hanya di mode dev).
+
 | Variabel | Untuk apa |
 |---|---|
 | `DATABASE_URL` | Postgres. Lokal: dari `compose.yaml`. Produksi: connection string **pooled** Neon |

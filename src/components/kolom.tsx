@@ -1,21 +1,29 @@
 "use client"
 
-// Kolom isian aplikasi, dibangun di atas komponen shadcn (Base UI) di components/ui.
-// Tiap kolom punya label yang terhubung dan atribut data-testid, supaya perilaku
-// papan ketik/pembaca layar konsisten dan mudah diuji.
-
-import { useId } from "react"
-import { Checkbox } from "@/components/ui/checkbox"
+import { useMemo, useState } from "react"
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox"
 import {
   Combobox,
+  ComboboxClear,
   ComboboxContent,
   ComboboxEmpty,
   ComboboxInput,
   ComboboxItem,
+  ComboboxItemIndicator,
+  ComboboxLabel,
   ComboboxList,
-} from "@/components/ui/combobox"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Slider } from "@/components/ui/slider"
+} from "@ui-sdk/react/combobox"
+import { Field, FieldLabel } from "@ui-sdk/react/field"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select"
+import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider"
+import { XIcon } from "@phosphor-icons/react"
 import { cn, rapi } from "@/lib/utils"
 
 export interface Opsi {
@@ -23,10 +31,9 @@ export interface Opsi {
   label: string
 }
 
-// Base UI Select memakai null untuk "belum memilih"; nilai kosong aplikasi ("") dipetakan ke sini.
+// Select reports null for "nothing selected"; the app's "no filter" value is "".
 const KOSONG = "__semua__"
 
-/** Dropdown pilihan tunggal. `value` "" berarti opsi pertama ("Semua …"). */
 export function Pilih({
   label,
   value,
@@ -38,39 +45,35 @@ export function Pilih({
   label: string
   value: string
   onChange: (v: string) => void
-  /** Teks opsi "tanpa filter"; hilangkan bila selalu harus ada yang dipilih. */
   semua?: string
   opsi: Opsi[]
   testId?: string
 }) {
-  const id = useId()
-  const items = semua ? [{ value: KOSONG, label: semua }, ...opsi] : opsi
+  const items = useMemo(() => (semua ? [{ value: KOSONG, label: semua }, ...opsi] : opsi), [semua, opsi])
   return (
-    <div className="flex min-w-0 flex-col gap-1 text-sm">
-      <label htmlFor={id} className="pl-1 font-semibold text-muted-foreground">
-        {label}
-      </label>
+    <Field className="min-w-0">
+      <FieldLabel>{label}</FieldLabel>
       <Select
         items={items}
         value={value === "" && semua ? KOSONG : value}
-        onValueChange={(v) => onChange(v === KOSONG || v == null ? "" : String(v))}
+        onValueChange={(v) => onChange(typeof v !== "string" || v === KOSONG ? "" : v)}
       >
-        <SelectTrigger id={id} data-testid={testId} className="w-full min-w-0">
+        <SelectTrigger data-testid={testId} className="w-full min-w-0">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent alignItemWithTrigger={false} className="max-h-80">
+        <SelectContent>
           {items.map((o) => (
             <SelectItem key={o.value} value={o.value}>
               {o.label}
+              <SelectItemIndicator />
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </Field>
   )
 }
 
-/** Kotak centang berlabel. */
 export function Cek({
   on,
   set,
@@ -84,24 +87,21 @@ export function Cek({
   mati?: boolean
   testId?: string
 }) {
-  const id = useId()
   return (
-    <div className={cn("flex items-center gap-2.5", mati && "opacity-50")}>
+    <Field className="flex-row items-center gap-2.5">
       <Checkbox
-        id={id}
         data-testid={testId}
         checked={on && !mati}
         disabled={mati}
         onCheckedChange={(v) => set(v === true)}
-      />
-      <label htmlFor={id} className={cn("cursor-pointer text-sm", mati && "cursor-not-allowed")}>
-        {label}
-      </label>
-    </div>
+      >
+        <CheckboxIndicator aria-hidden="true" />
+      </Checkbox>
+      <FieldLabel className={cn("font-normal", mati && "opacity-60")}>{label}</FieldLabel>
+    </Field>
   )
 }
 
-/** Penggeser 0–100 dengan label dan persentase. */
 export function Geser({
   label,
   nilai,
@@ -116,62 +116,82 @@ export function Geser({
   testId?: string
 }) {
   return (
-    <div className="flex flex-col gap-2 text-sm">
-      <div className="flex justify-between">
-        <span>{label}</span>
-        <b>{persen}%</b>
-      </div>
+    <Field>
       <Slider
-        aria-label={label}
         data-testid={testId}
-        value={[nilai]}
+        value={nilai}
         min={0}
         max={100}
         step={5}
         onValueChange={(v) => onChange(Array.isArray(v) ? v[0] : v)}
-      />
-    </div>
+      >
+        <div className="flex justify-between">
+          <FieldLabel className="font-normal">{label}</FieldLabel>
+          <b className="text-sm">{persen}%</b>
+        </div>
+        <SliderControl>
+          <SliderTrack>
+            <SliderIndicator />
+            <SliderThumb />
+          </SliderTrack>
+        </SliderControl>
+      </Slider>
+    </Field>
   )
 }
 
-/**
- * Pencarian jurusan: ketik sebagian nama, pilih dari daftar. Hanya nilai yang ada
- * di data SSCASN yang bisa dipilih, jadi penulisannya selalu cocok.
- */
+const MAKS_TAMPIL = 60
+
 export function PilihJurusan({
   value,
   onChange,
   daftar,
+  label = "Jurusan",
 }: {
   value: string
   onChange: (v: string) => void
   daftar: string[]
+  label?: string
 }) {
+  const [query, setQuery] = useState(() => (value ? rapi(value) : ""))
+  const semua = useMemo(() => daftar.map((v) => ({ value: v, label: rapi(v), cari: v.toLowerCase() })), [daftar])
+
+  // The list holds ~1,700 majors, so the app narrows it and hands the combobox only the best matches.
+  const cocok = useMemo(() => {
+    const kata = query.trim().toLowerCase()
+    const pilihSaatIni = value && kata === rapi(value).toLowerCase()
+    const bagian = kata && !pilihSaatIni ? kata.split(/\s+/) : []
+    const hasil = bagian.length ? semua.filter((j) => bagian.every((k) => j.cari.includes(k))) : semua
+    return hasil.slice(0, MAKS_TAMPIL).map(({ value, label }) => ({ value, label }))
+  }, [semua, query, value])
+
   return (
     <Combobox
-      items={daftar}
+      items={cocok}
+      filter={false}
+      query={query}
+      onQueryChange={setQuery}
       value={value || null}
       onValueChange={(v) => onChange(typeof v === "string" ? v : "")}
-      itemToStringLabel={(v: string) => rapi(v)}
-      // Daftarnya ±1.700 jurusan; cukup tampilkan yang paling cocok dengan ketikan.
-      limit={60}
+      itemToLabel={(v) => rapi(String(v))}
       autoHighlight
     >
-      <ComboboxInput
-        data-testid="jurusan"
-        aria-label="Jurusan"
-        placeholder="Ketik, misalnya: teknik informatika"
-        showClear={!!value}
-        className="w-full"
-      />
+      <ComboboxLabel className="sr-only">{label}</ComboboxLabel>
+      <div className="relative">
+        <ComboboxInput data-testid="jurusan" placeholder="Ketik, misalnya: teknik informatika" className="w-full pr-9" />
+        <ComboboxClear aria-label="Hapus jurusan" className="absolute inset-y-0 right-1 my-auto border-0 bg-transparent">
+          <XIcon aria-hidden="true" />
+        </ComboboxClear>
+      </div>
       <ComboboxContent>
         <ComboboxEmpty>Jurusan tidak ditemukan. Coba kata lain.</ComboboxEmpty>
         <ComboboxList>
-          {(j: string) => (
-            <ComboboxItem key={j} value={j}>
-              {rapi(j)}
+          {cocok.map((j) => (
+            <ComboboxItem key={j.value} value={j.value} label={j.label}>
+              {j.label}
+              <ComboboxItemIndicator />
             </ComboboxItem>
-          )}
+          ))}
         </ComboboxList>
       </ComboboxContent>
     </Combobox>

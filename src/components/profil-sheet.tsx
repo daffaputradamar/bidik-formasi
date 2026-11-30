@@ -13,7 +13,7 @@ import type { Bobot, Profil } from "@/lib/types"
 const GESER: { k: keyof Bobot; judul: string }[] = [
   { k: "kebutuhan", judul: "Jumlah kursi" },
   { k: "saingan", judul: "Sedikitnya saingan" },
-  { k: "penempatan", judul: "Lokasi penempatan" },
+  { k: "penempatan", judul: "Daerah penempatan" },
 ]
 
 function Langkah({ n, judul, ket, children }: { n: number; judul: string; ket?: string; children: React.ReactNode }) {

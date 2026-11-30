@@ -1,4 +1,6 @@
+@layer ui-sdk;
 @import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@clerk/ui/themes/shadcn.css";
@@ -97,6 +99,32 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 2px);
   --radius-2xl: calc(var(--radius) + 8px);
+}
+
+/* ui-sdk's default look, mapped onto this app's theme so its controls match everything else. */
+:root {
+  color-scheme: light;
+  --ui-background: var(--card);
+  --ui-foreground: var(--foreground);
+  --ui-muted: var(--secondary);
+  --ui-muted-foreground: var(--muted-foreground);
+  --ui-border: var(--border);
+  --ui-input: var(--control-edge);
+  --ui-primary: var(--primary);
+  --ui-primary-foreground: var(--primary-foreground);
+  --ui-destructive: var(--destructive);
+  --ui-ring: color-mix(in oklch, var(--ring) 35%, transparent);
+  --ui-ring-border: var(--ring);
+  --ui-radius: 0.75rem;
+  --ui-spacing: 0.3125rem;
+  --ui-font-size: 0.875rem;
+  --ui-font-sans: var(--font-isi), system-ui, sans-serif;
+  /* 3:1 against the card surface, which the softer --input used for shadcn borders is not. */
+  --control-edge: oklch(0.62 0.015 250);
+}
+.dark {
+  color-scheme: dark;
+  --control-edge: oklch(0.6 0.02 250);
 }
 
 @layer base {

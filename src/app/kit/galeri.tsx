@@ -68,7 +68,7 @@ export function Galeri() {
     <main className="mx-auto flex max-w-3xl flex-col gap-4 p-5 sm:p-8">
       <h1 className="font-heading text-3xl font-extrabold">Galeri komponen</h1>
       <p className="text-muted-foreground">
-        Komponen dari <code>src/components/ui</code> (shadcn / Base UI) dan pembungkusnya di{" "}
+        Komponen dari ui-sdk (<code>@ui-sdk/react</code>) lewat pembungkus di{" "}
         <code>src/components/kolom.tsx</code>. Nilai saat ini ditampilkan di bawah tiap komponen.
       </p>
 
