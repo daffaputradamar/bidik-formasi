@@ -75,13 +75,14 @@ export function DetailSheet({
 
   return (
     <Sheet open={f != null} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full gap-0 overflow-y-auto data-[side=right]:sm:max-w-xl">
+      <SheetContent className="sm:max-w-xl">
         {f && s && (
           <>
+            <div className="min-h-0 flex-1 overflow-y-auto">
             <SheetHeader className="p-6 pb-4">
               <PilPeluang total={f.skor.total} besar />
-              <SheetTitle className="mt-2 pr-8 font-heading text-2xl leading-tight font-bold">{rapi(f.jabatan)}</SheetTitle>
-              <SheetDescription className="text-sm">{f.instansi}</SheetDescription>
+              <SheetTitle className="mt-2 pr-8 text-2xl leading-tight">{rapi(f.jabatan)}</SheetTitle>
+              <SheetDescription>{f.instansi}</SheetDescription>
             </SheetHeader>
 
             <div className="flex flex-col gap-6 px-6 pb-6">
@@ -192,11 +193,13 @@ export function DetailSheet({
               )}
             </div>
 
-            <div className="sticky bottom-0 mt-auto flex gap-2 border-t bg-popover p-4">
-              <Button size="lg" className="h-12 flex-1 text-base" onClick={onTanyaAi}>
+            </div>
+
+            <div className="flex gap-2 border-t bg-popover p-4">
+              <Button size="lg" className="flex-1" onClick={onTanyaAi}>
                 <SparkleIcon weight="fill" /> Minta pendapat AI
               </Button>
-              <Button size="lg" variant="outline" className="h-12 text-base" onClick={onSimpan}>
+              <Button size="lg" variant="outline" onClick={onSimpan}>
                 <HeartIcon weight={disimpan ? "fill" : "regular"} className={cn(disimpan && "text-rose-500")} />
                 {disimpan ? "Tersimpan" : "Simpan"}
               </Button>

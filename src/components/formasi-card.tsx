@@ -1,6 +1,8 @@
 "use client"
 
-import { HeartIcon, MapPinIcon, UsersThreeIcon, ScalesIcon, WalletIcon, CaretRightIcon } from "@phosphor-icons/react"
+import { MapPinIcon, UsersThreeIcon, ScalesIcon, WalletIcon, CaretRightIcon } from "@phosphor-icons/react"
+import { Button } from "@/components/ui/button"
+import { TombolSimpan } from "./kolom"
 import { cn, rapi, rentangGaji } from "@/lib/utils"
 import { WARNA_NADA, labelPeluang, labelSaingan, type RincianSkor } from "@/lib/skor"
 import type { FormasiSlim } from "@/lib/types"
@@ -59,22 +61,15 @@ export function FormasiCard({
     >
       <div className="flex items-start justify-between gap-3">
         <PilPeluang total={f.skor.total} />
-        <button
-          type="button"
-          onClick={onSimpan}
-          aria-pressed={disimpan}
-          aria-label={disimpan ? "Hapus dari Pilihanku" : "Simpan ke Pilihanku"}
-          title={disimpan ? "Hapus dari Pilihanku" : "Simpan ke Pilihanku"}
-          className={cn(
-            "-mt-1 -mr-1 rounded-full p-2 transition-colors",
-            disimpan ? "text-rose-500" : "text-muted-foreground hover:bg-muted hover:text-rose-500",
-          )}
-        >
-          <HeartIcon weight={disimpan ? "fill" : "regular"} className="size-5" />
-        </button>
+        <TombolSimpan
+          disimpan={disimpan}
+          onUbah={onSimpan}
+          nama={`${rapi(f.jabatan)} di ${rapi(f.unit || f.lokasi)}`}
+          className="-mt-2 -mr-2"
+        />
       </div>
 
-      <button type="button" onClick={onBuka} className="mt-2 flex flex-1 flex-col text-left">
+      <Button variant="plain" onClick={onBuka} className="mt-2 flex flex-1 flex-col items-stretch">
         <h3 className="font-heading text-lg leading-snug font-bold">{rapi(f.jabatan)}</h3>
         <p className="mt-0.5 text-sm text-muted-foreground">{f.instansi}</p>
 
@@ -116,7 +111,7 @@ export function FormasiCard({
         <span className="mt-auto flex items-center gap-1 pt-3 text-sm font-semibold text-primary">
           Lihat selengkapnya <CaretRightIcon weight="bold" className="size-3.5" />
         </span>
-      </button>
+      </Button>
     </article>
   )
 }

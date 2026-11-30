@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { MagicWandIcon, ArrowsClockwiseIcon, HeartIcon, MapPinIcon, SparkleIcon, WarningIcon } from "@phosphor-icons/react"
+import { MagicWandIcon, ArrowsClockwiseIcon, MapPinIcon, SparkleIcon, WarningIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { cn, rapi, rentangGaji } from "@/lib/utils"
@@ -9,6 +9,7 @@ import { useLocal } from "@/hooks/use-local"
 import { WARNA_NADA, labelSaingan } from "@/lib/skor"
 import type { Profil } from "@/lib/types"
 import { PilPeluang, type Baris } from "./formasi-card"
+import { Segmen, TombolSimpan } from "./kolom"
 
 interface Tersimpan {
   ringkasan: string
@@ -98,23 +99,14 @@ export function RekomendasiAi({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-semibold">Mau berapa pilihan?</span>
-          <div className="flex gap-1 rounded-full bg-muted p-1">
-            {PILIHAN_JUMLAH.map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={jumlah === n}
-                onClick={() => setJumlah(n)}
-                className={cn(
-                  "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
-                  jumlah === n ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-          <Button size="lg" className="h-11 sm:ml-auto" disabled={sibuk || kandidat.length === 0} onClick={buat}>
+          <Segmen
+            label="Jumlah pilihan"
+            testId="jumlah-pilihan"
+            value={String(jumlah)}
+            onChange={(v) => setJumlah(Number(v))}
+            opsi={PILIHAN_JUMLAH.map((n) => ({ value: String(n), isi: n }))}
+          />
+          <Button size="lg" className="sm:ml-auto" disabled={sibuk || kandidat.length === 0} onClick={buat}>
             {sibuk ? <Spinner /> : data ? <ArrowsClockwiseIcon weight="bold" /> : <SparkleIcon weight="fill" />}
             {sibuk ? "AI sedang menimbang…" : data ? "Buat ulang rekomendasi" : `Pilihkan ${jumlah} terbaik`}
           </Button>
@@ -167,18 +159,12 @@ export function RekomendasiAi({
                         <h3 className="font-heading text-lg leading-snug font-bold">{rapi(f.jabatan)}</h3>
                         <p className="text-sm text-muted-foreground">{f.instansi}</p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onSimpan(r.id)}
-                        aria-pressed={disimpan}
-                        aria-label={disimpan ? "Hapus dari Pilihanku" : "Simpan ke Pilihanku"}
-                        className={cn(
-                          "-mt-1 -mr-1 shrink-0 rounded-full p-2 transition-colors",
-                          disimpan ? "text-rose-500" : "text-muted-foreground hover:bg-muted hover:text-rose-500",
-                        )}
-                      >
-                        <HeartIcon weight={disimpan ? "fill" : "regular"} className="size-5" />
-                      </button>
+                      <TombolSimpan
+                        disimpan={disimpan}
+                        onUbah={() => onSimpan(r.id)}
+                        nama={`${rapi(f.jabatan)} di ${rapi(f.unit || f.lokasi)}`}
+                        className="-mt-2 -mr-2"
+                      />
                     </div>
 
                     <p className="mt-1.5 flex items-start gap-1.5 text-sm">

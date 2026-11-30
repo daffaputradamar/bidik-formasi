@@ -1,11 +1,11 @@
 "use client"
 
-import { CheckIcon } from "@phosphor-icons/react"
+import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio"
+import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Geser, PilihJurusan } from "./kolom"
-import { cn } from "@/lib/utils"
+import { Geser, Lipat, PilihJurusan } from "./kolom"
 import { WILAYAH } from "@/lib/wilayah"
 import { PRIORITAS, prioritasAktif } from "@/lib/skor"
 import type { Bobot, Profil } from "@/lib/types"
@@ -50,113 +50,122 @@ export function ProfilSheet({
   const aktif = prioritasAktif(profil.bobot)
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" className="w-full gap-0 overflow-y-auto data-[side=left]:sm:max-w-lg">
-        <SheetHeader className="p-6 pb-4">
-          <SheetTitle className="font-heading text-2xl font-bold">Ceritakan tentang kamu</SheetTitle>
-          <SheetDescription className="text-sm">
-            Empat pertanyaan singkat supaya kami bisa menunjukkan formasi yang paling pas. Bisa diubah kapan saja.
-          </SheetDescription>
-        </SheetHeader>
+    <Sheet side="left" open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="sm:max-w-lg">
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <SheetHeader className="p-6 pb-4">
+            <SheetTitle className="text-2xl">Ceritakan tentang kamu</SheetTitle>
+            <SheetDescription>
+              Empat pertanyaan singkat supaya kami bisa menunjukkan formasi yang paling pas. Bisa diubah kapan saja.
+            </SheetDescription>
+          </SheetHeader>
 
-        <div className="flex flex-col gap-7 px-6 pb-6">
-          <Langkah n={1} judul="Apa jurusanmu?" ket="Ketik sebagian nama jurusan di ijazahmu, lalu pilih dari daftar.">
-            <PilihJurusan
-              value={profil.jurusan}
-              onChange={(v) => setProfil((p) => ({ ...p, jurusan: v }))}
-              daftar={daftarJurusan}
-            />
-          </Langkah>
+          <div className="flex flex-col gap-7 px-6 pb-6">
+            <Langkah n={1} judul="Apa jurusanmu?" ket="Ketik sebagian nama jurusan di ijazahmu, lalu pilih dari daftar.">
+              <PilihJurusan
+                value={profil.jurusan}
+                onChange={(v) => setProfil((p) => ({ ...p, jurusan: v }))}
+                daftar={daftarJurusan}
+              />
+            </Langkah>
 
-          <Langkah n={2} judul="Berapa usiamu?" ket="Supaya formasi dengan batas usia yang tidak cocok bisa disembunyikan.">
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={17}
-              max={60}
-              value={profil.usia ?? ""}
-              onChange={(e) => setProfil((p) => ({ ...p, usia: e.target.value ? Number(e.target.value) : null }))}
-              placeholder="boleh dikosongkan"
-              className="w-40"
-            />
-          </Langkah>
+            <Langkah
+              n={2}
+              judul="Berapa usiamu?"
+              ket="Supaya formasi dengan batas usia yang tidak cocok bisa disembunyikan."
+            >
+              <Input
+                aria-label="Usia"
+                data-testid="usia"
+                inputMode="numeric"
+                value={profil.usia == null ? "" : String(profil.usia)}
+                onValueChange={(v) => {
+                  const angka = Number(v.replace(/\D/g, "").slice(0, 2))
+                  setProfil((p) => ({ ...p, usia: angka > 0 ? angka : null }))
+                }}
+                placeholder="boleh dikosongkan"
+                className="w-44"
+              />
+            </Langkah>
 
-          <Langkah n={3} judul="Ingin ditempatkan di mana?" ket="Boleh pilih lebih dari satu, atau kosongkan bila bebas.">
-            <div className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto">
-              {Object.keys(WILAYAH).map((w) => {
-                const dipilih = profil.provinsi.includes(w)
-                return (
-                  <button
+            <Langkah
+              n={3}
+              judul="Ingin ditempatkan di mana?"
+              ket="Boleh pilih lebih dari satu, atau kosongkan bila bebas."
+            >
+              <ToggleGroup
+                multiple
+                aria-label="Provinsi penempatan"
+                data-testid="provinsi"
+                value={profil.provinsi}
+                onValueChange={(v) => setProfil((p) => ({ ...p, provinsi: v as string[] }))}
+                className="flex max-h-56 flex-wrap gap-1.5 overflow-y-auto"
+              >
+                {Object.keys(WILAYAH).map((w) => (
+                  <Toggle
                     key={w}
-                    type="button"
-                    aria-pressed={dipilih}
-                    onClick={() =>
-                      setProfil((p) => ({
-                        ...p,
-                        provinsi: dipilih ? p.provinsi.filter((x) => x !== w) : [...p.provinsi, w],
-                      }))
-                    }
-                    className={cn(
-                      "rounded-full border px-3 py-1.5 text-sm transition-colors",
-                      dipilih ? "border-primary bg-primary font-semibold text-primary-foreground" : "bg-card hover:bg-muted",
-                    )}
+                    value={w}
+                    className="h-auto rounded-full! border-control-edge bg-card px-3 py-1.5 text-sm hover:bg-muted data-pressed:border-primary data-pressed:bg-primary data-pressed:font-semibold data-pressed:text-primary-foreground"
                   >
                     {w}
-                  </button>
-                )
-              })}
-            </div>
-            <Input
-              value={profil.kataKunciLokasi}
-              onChange={(e) => setProfil((p) => ({ ...p, kataKunciLokasi: e.target.value }))}
-              placeholder="atau ketik nama kota, pisahkan koma: Surabaya, Malang"
-            />
-          </Langkah>
-
-          <Langkah n={4} judul="Mana yang paling penting buatmu?">
-            <div className="grid gap-2 sm:grid-cols-2">
-              {PRIORITAS.map((p) => {
-                const dipilih = aktif?.id === p.id
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={dipilih}
-                    onClick={() => setProfil((l) => ({ ...l, bobot: p.bobot }))}
-                    className={cn(
-                      "relative rounded-xl border p-3 text-left transition-colors",
-                      dipilih ? "border-primary bg-secondary" : "bg-card hover:bg-muted",
-                    )}
-                  >
-                    {dipilih && <CheckIcon weight="bold" className="absolute top-3 right-3 size-4 text-primary" />}
-                    <span className="block text-sm font-bold">{p.judul}</span>
-                    <span className="block text-xs text-muted-foreground">{p.ket}</span>
-                  </button>
-                )
-              })}
-            </div>
-            <details className="text-sm">
-              <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-                Atur sendiri lebih rinci{!aktif && " (sedang dipakai)"}
-              </summary>
-              <div className="mt-3 flex flex-col gap-3">
-                {GESER.map(({ k, judul }) => (
-                  <Geser
-                    key={k}
-                    label={judul}
-                    nilai={profil.bobot[k]}
-                    persen={Math.round((profil.bobot[k] / total) * 100)}
-                    onChange={(v) => setProfil((p) => ({ ...p, bobot: { ...p.bobot, [k]: v } }))}
-                    testId={`bobot-${k}`}
-                  />
+                  </Toggle>
                 ))}
-              </div>
-            </details>
-          </Langkah>
+              </ToggleGroup>
+              <Input
+                aria-label="Kota atau kata kunci lokasi"
+                data-testid="kata-kunci-lokasi"
+                value={profil.kataKunciLokasi}
+                onValueChange={(v) => setProfil((p) => ({ ...p, kataKunciLokasi: v }))}
+                placeholder="atau ketik nama kota, pisahkan koma: Surabaya, Malang"
+              />
+            </Langkah>
+
+            <Langkah n={4} judul="Mana yang paling penting buatmu?">
+              <RadioGroup
+                aria-label="Yang paling penting"
+                data-testid="prioritas"
+                value={aktif?.id ?? null}
+                onValueChange={(v) => {
+                  const pilih = PRIORITAS.find((p) => p.id === v)
+                  if (pilih) setProfil((l) => ({ ...l, bobot: pilih.bobot }))
+                }}
+                className="grid gap-2 sm:grid-cols-2"
+              >
+                {PRIORITAS.map((p) => (
+                  <label
+                    key={p.id}
+                    className="flex cursor-pointer items-start justify-between gap-2 rounded-xl border bg-card p-3 transition-colors hover:bg-muted has-data-checked:border-primary has-data-checked:bg-secondary"
+                  >
+                    <span>
+                      <span className="block text-sm font-bold">{p.judul}</span>
+                      <span className="block text-xs text-muted-foreground">{p.ket}</span>
+                    </span>
+                    <Radio value={p.id}>
+                      <RadioIndicator />
+                    </Radio>
+                  </label>
+                ))}
+              </RadioGroup>
+              <Lipat judul={`Atur sendiri lebih rinci${aktif ? "" : " (sedang dipakai)"}`}>
+                <div className="mt-3 flex flex-col gap-4">
+                  {GESER.map(({ k, judul }) => (
+                    <Geser
+                      key={k}
+                      label={judul}
+                      nilai={profil.bobot[k]}
+                      persen={Math.round((profil.bobot[k] / total) * 100)}
+                      onChange={(v) => setProfil((p) => ({ ...p, bobot: { ...p.bobot, [k]: v } }))}
+                      testId={`bobot-${k}`}
+                    />
+                  ))}
+                </div>
+              </Lipat>
+            </Langkah>
+          </div>
         </div>
 
-        <div className="sticky bottom-0 mt-auto border-t bg-popover p-4">
-          <Button size="lg" className="h-12 w-full text-base" onClick={() => onOpenChange(false)}>
+        <div className="border-t bg-popover p-4">
+          <Button size="lg" className="w-full" onClick={() => onOpenChange(false)}>
             Tampilkan formasi untukku
           </Button>
         </div>

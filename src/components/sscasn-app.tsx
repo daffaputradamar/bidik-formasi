@@ -28,7 +28,8 @@ import { DetailSheet } from "./detail-sheet"
 import { AiSheet, type LingkupAi } from "./ai-sheet"
 import { RekomendasiAi } from "./rekomendasi-ai"
 import { Merek } from "./merek"
-import { Cek, Pilih } from "./kolom"
+import { Field, FieldLabel } from "@ui-sdk/react/field"
+import { Cek, Lipat, Pilih, Segmen } from "./kolom"
 
 type Urut = "skor" | "kebutuhan" | "jurusan" | "gaji"
 const HALAMAN = 40
@@ -232,14 +233,13 @@ export function SscasnApp({ userId }: { userId: string }) {
         <h1 className="text-xl font-bold">Data formasi belum bisa dibuka</h1>
         <p className="text-muted-foreground">Coba muat ulang halaman ini beberapa saat lagi.</p>
         <Button onClick={() => location.reload()}>Muat ulang</Button>
-        <details className="mt-4 text-left text-xs text-muted-foreground">
-          <summary className="cursor-pointer">Info teknis</summary>
+        <Lipat judul="Info teknis" className="mt-4 text-left text-xs text-muted-foreground">
           <p className="mt-2">{galat}</p>
           <p className="mt-1">
             Pastikan database menyala (<code>pnpm db:up</code>), tabel sudah dibuat (<code>pnpm db:migrate</code>), dan
             data sudah diambil (<code>pnpm scrape</code>).
           </p>
-        </details>
+        </Lipat>
       </main>
     )
   }
@@ -282,7 +282,7 @@ export function SscasnApp({ userId }: { userId: string }) {
             <b>{(prioritasAktif(profil.bobot)?.judul ?? "pengaturan sendiri").toLowerCase()}</b>.
           </p>
         </div>
-        <Button size="lg" className="h-12 text-base" onClick={() => setBukaProfil(true)}>
+        <Button size="lg" onClick={() => setBukaProfil(true)}>
           <PencilSimpleIcon weight="bold" /> Ubah data diri
         </Button>
       </section>
@@ -293,32 +293,35 @@ export function SscasnApp({ userId }: { userId: string }) {
         </p>
       )}
 
-      <nav className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-muted p-1 whitespace-nowrap">
-        {(
-          [
-            ["jelajah", "Cari formasi", null],
-            ["ai", "Rekomendasi AI", null],
-            ["shortlist", "Pilihanku", tersimpan.length],
-          ] as const
-        ).map(([k, label, n]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setTab(k)}
-            className={cn(
-              "flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors",
-              tab === k ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {k === "shortlist" && <HeartIcon weight="fill" className="size-4 text-rose-500" />}
-            {k === "ai" && <SparkleIcon weight="fill" className="size-4 text-primary" />}
-            {label}
-            {n != null && n > 0 && (
-              <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">{n}</span>
-            )}
-          </button>
-        ))}
-      </nav>
+      <Segmen
+        label="Bagian"
+        testId="bagian"
+        value={tab}
+        onChange={setTab}
+        className="overflow-x-auto"
+        opsi={[
+          { value: "jelajah", isi: "Cari formasi" },
+          {
+            value: "ai",
+            isi: (
+              <>
+                <SparkleIcon weight="fill" className="size-4 text-primary" /> Rekomendasi AI
+              </>
+            ),
+          },
+          {
+            value: "shortlist",
+            isi: (
+              <>
+                <HeartIcon weight="fill" className="size-4 text-rose-500" /> Pilihanku
+                {tersimpan.length > 0 && (
+                  <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">{tersimpan.length}</span>
+                )}
+              </>
+            ),
+          },
+        ]}
+      />
 
       {!data || !profilSiap ? (
         <p className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
@@ -330,8 +333,11 @@ export function SscasnApp({ userId }: { userId: string }) {
             <div className="relative">
               <MagnifyingGlassIcon className="absolute top-3.5 left-4 size-5 text-muted-foreground" />
               <Input
+                type="search"
+                aria-label="Cari formasi"
+                data-testid="cari"
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onValueChange={setQ}
                 placeholder="Cari nama jabatan, instansi, atau kota…"
                 className="h-12 rounded-2xl pl-12 text-base md:text-base"
               />
@@ -373,11 +379,15 @@ export function SscasnApp({ userId }: { userId: string }) {
               />
             </div>
 
-            <details className="rounded-2xl border bg-card px-4 py-3 text-sm">
-              <summary className="cursor-pointer font-semibold">
-                Filter lainnya{filterLain > 0 && <span className="text-primary"> ({filterLain} aktif)</span>}
-              </summary>
-              <div className="mt-3 grid items-end gap-3 sm:grid-cols-2">
+            <Lipat
+              className="rounded-2xl border bg-card px-4 py-2 text-sm"
+              judul={
+                <>
+                  Filter lainnya{filterLain > 0 && <span className="text-primary"> ({filterLain} aktif)</span>}
+                </>
+              }
+            >
+              <div className="mt-1 mb-2 grid items-end gap-3 sm:grid-cols-2">
                 <Pilih
                   label="Jalur"
                   testId="filter-jalur"
@@ -403,7 +413,7 @@ export function SscasnApp({ userId }: { userId: string }) {
                   testId="hanya-usia"
                 />
               </div>
-            </details>
+            </Lipat>
           </section>
 
           <section className="flex flex-wrap items-center justify-between gap-3">
@@ -419,15 +429,16 @@ export function SscasnApp({ userId }: { userId: string }) {
           {ringkas.perInstansi.length > 1 && (
             <div className="-mt-2 flex flex-wrap gap-1.5">
               {ringkas.perInstansi.slice(0, 8).map(([nama, x]) => (
-                <button
+                <Button
                   key={nama}
-                  type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setInstansi(nama)}
-                  className="rounded-full border bg-card px-3 py-1.5 text-sm transition-colors hover:border-primary"
+                  className="rounded-full font-normal"
                   title={`${x.n} formasi`}
                 >
                   {nama} <span className="text-muted-foreground">· {x.kursi.toLocaleString("id-ID")} kursi</span>
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -529,15 +540,16 @@ export function SscasnApp({ userId }: { userId: string }) {
                       </Button>
                     </div>
                   </div>
-                  <label className="flex flex-col gap-1.5 text-sm">
-                    <span className="font-semibold">Catatanku</span>
+                  <Field>
+                    <FieldLabel>Catatanku</FieldLabel>
                     <Textarea
+                      aria-label={`Catatan untuk ${rapi(f.jabatan)} di ${rapi(f.unit || f.lokasi)}`}
                       value={shortlist[f.id] ?? ""}
-                      onChange={(e) => ubahCatatan(f.id, e.target.value)}
+                      onValueChange={(v) => ubahCatatan(f.id, v)}
                       placeholder="Misalnya: dekat rumah orang tua, perlu sertifikat…"
                       className="min-h-24 flex-1"
                     />
-                  </label>
+                  </Field>
                 </article>
               )
             })}

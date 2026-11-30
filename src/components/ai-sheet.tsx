@@ -101,9 +101,9 @@ export function AiSheet({
 
   return (
     <Sheet open={lingkup != null} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full data-[side=right]:sm:max-w-2xl">
+      <SheetContent className="sm:max-w-2xl">
         <SheetHeader>
-          <SheetTitle className="text-xl font-bold">Pendapat AI</SheetTitle>
+          <SheetTitle className="text-xl">Pendapat AI</SheetTitle>
           <SheetDescription>{lingkup?.judul}</SheetDescription>
         </SheetHeader>
 
@@ -115,14 +115,14 @@ export function AiSheet({
                 data dirimu, lalu memberi pendapat. Pilih pertanyaan di bawah atau tulis sendiri.
               </p>
               {saran.map((s) => (
-                <button
+                <Button
                   key={s}
-                  type="button"
+                  variant="outline"
                   onClick={() => kirim(s)}
-                  className="rounded-xl border bg-card p-3 text-left text-sm font-medium transition-colors hover:border-primary hover:bg-secondary"
+                  className="h-auto justify-start p-3 text-left font-medium whitespace-normal"
                 >
                   {s}
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -156,7 +156,8 @@ export function AiSheet({
         >
           <Textarea
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onValueChange={setInput}
+            aria-label="Pertanyaan untuk AI"
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault()

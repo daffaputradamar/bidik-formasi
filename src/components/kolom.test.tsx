@@ -1,9 +1,9 @@
 import { useState } from "react"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { createAgent } from "@ui-sdk/react/agent"
 import { expect, test, vi } from "vitest"
-import { Cek, Geser, Pilih, PilihJurusan } from "./kolom"
+import { Cek, Geser, Lipat, Pilih, PilihJurusan, Segmen, TombolSimpan } from "./kolom"
 
 const JURUSAN = ["D-IV AKUNTANSI", "S-1 HUKUM", "S-1 SISTEM INFORMASI", "S-1 TEKNIK INFORMATIKA"]
 const LOKASI = ["Jawa Timur", "Jawa Tengah"].map((x) => ({ value: x, label: x }))
@@ -124,6 +124,80 @@ test("slider: arrow keys move the weight in steps of 5", async () => {
   expect(catat).toHaveBeenLastCalledWith("bobot", 40)
   await user.keyboard("{ArrowLeft}{ArrowLeft}")
   expect(catat).toHaveBeenLastCalledWith("bobot", 30)
+})
+
+function Lainnya({ catat }: { catat: (kunci: string, nilai: unknown) => void }) {
+  const [bagian, setBagian] = useState<"jelajah" | "ai">("jelajah")
+  const [simpan, setSimpan] = useState(false)
+  return (
+    <>
+      <Segmen
+        label="Bagian"
+        value={bagian}
+        onChange={(v) => {
+          catat("bagian", v)
+          setBagian(v)
+        }}
+        opsi={[
+          { value: "jelajah", isi: "Cari formasi" },
+          { value: "ai", isi: "Rekomendasi AI" },
+        ]}
+      />
+      <TombolSimpan
+        disimpan={simpan}
+        nama="Pranata Komputer di Surabaya"
+        onUbah={() => {
+          catat("simpan", !simpan)
+          setSimpan((s) => !s)
+        }}
+      />
+      <Lipat judul="Filter lainnya">
+        <p>Isi tersembunyi</p>
+      </Lipat>
+    </>
+  )
+}
+
+test("segmented control: click and arrow keys switch sections", async () => {
+  const user = userEvent.setup()
+  const catat = vi.fn()
+  render(<Lainnya catat={catat} />)
+
+  const grup = screen.getByRole("radiogroup", { name: "Bagian" })
+  const cari = within(grup).getByRole("radio", { name: "Cari formasi" })
+  expect(cari.getAttribute("aria-checked")).toBe("true")
+
+  await user.click(within(grup).getByRole("radio", { name: "Rekomendasi AI" }))
+  expect(catat).toHaveBeenLastCalledWith("bagian", "ai")
+
+  within(grup).getByRole("radio", { name: "Rekomendasi AI" }).focus()
+  await user.keyboard("{ArrowLeft}")
+  expect(catat).toHaveBeenLastCalledWith("bagian", "jelajah")
+})
+
+test("save heart: keeps one name and reports pressed state", async () => {
+  const user = userEvent.setup()
+  const catat = vi.fn()
+  render(<Lainnya catat={catat} />)
+
+  const hati = screen.getByRole("button", { name: "Simpan Pranata Komputer di Surabaya" })
+  expect(hati.getAttribute("aria-pressed")).toBe("false")
+  hati.focus()
+  await user.keyboard(" ")
+  expect(catat).toHaveBeenLastCalledWith("simpan", true)
+  expect(hati.getAttribute("aria-pressed")).toBe("true")
+  expect(hati.getAttribute("aria-label")).toBe("Simpan Pranata Komputer di Surabaya")
+})
+
+test("collapsible: content shows only after its trigger is pressed", async () => {
+  const user = userEvent.setup()
+  render(<Lainnya catat={vi.fn()} />)
+
+  const buka = screen.getByRole("button", { name: "Filter lainnya" })
+  expect(buka.getAttribute("aria-expanded")).toBe("false")
+  await user.click(buka)
+  expect(buka.getAttribute("aria-expanded")).toBe("true")
+  expect(screen.getByText("Isi tersembunyi").isConnected).toBe(true)
 })
 
 test("an agent can find and change every field", async () => {

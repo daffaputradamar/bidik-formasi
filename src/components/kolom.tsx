@@ -13,7 +13,10 @@ import {
   ComboboxLabel,
   ComboboxList,
 } from "@ui-sdk/react/combobox"
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
+import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
+import { Toggle, ToggleIcon } from "@ui-sdk/react/toggle"
 import {
   Select,
   SelectContent,
@@ -23,7 +26,7 @@ import {
   SelectValue,
 } from "@ui-sdk/react/select"
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider"
-import { XIcon } from "@phosphor-icons/react"
+import { CaretDownIcon, HeartIcon, XIcon } from "@phosphor-icons/react"
 import { cn, rapi } from "@/lib/utils"
 
 export interface Opsi {
@@ -195,5 +198,93 @@ export function PilihJurusan({
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
+  )
+}
+
+export function TombolSimpan({
+  disimpan,
+  onUbah,
+  nama,
+  className,
+}: {
+  disimpan: boolean
+  onUbah: () => void
+  /** What is being saved, so each heart on the page has its own name. */
+  nama: string
+  className?: string
+}) {
+  return (
+    <Toggle
+      aria-label={`Simpan ${nama}`}
+      pressed={disimpan}
+      onPressedChange={() => onUbah()}
+      className={cn(
+        "size-10 shrink-0 rounded-full border-0 bg-transparent p-0 text-muted-foreground hover:bg-muted hover:text-rose-500 data-pressed:bg-transparent data-pressed:text-rose-500",
+        className,
+      )}
+    >
+      <ToggleIcon>
+        <HeartIcon weight={disimpan ? "fill" : "regular"} className="size-5" />
+      </ToggleIcon>
+    </Toggle>
+  )
+}
+
+export function Segmen<T extends string>({
+  label,
+  value,
+  onChange,
+  opsi,
+  testId,
+  className,
+}: {
+  label: string
+  value: T
+  onChange: (v: T) => void
+  opsi: { value: T; isi: React.ReactNode }[]
+  testId?: string
+  className?: string
+}) {
+  return (
+    <SegmentedControl
+      aria-label={label}
+      data-testid={testId}
+      value={value}
+      onValueChange={(v) => {
+        if (typeof v === "string") onChange(v as T)
+      }}
+      className={cn("w-fit max-w-full rounded-full bg-muted p-1", className)}
+    >
+      <SegmentedControlIndicator className="rounded-full border-0 bg-card shadow-sm" />
+      {opsi.map((o) => (
+        <SegmentedControlItem
+          key={o.value}
+          value={o.value}
+          className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap text-muted-foreground data-checked:text-foreground"
+        >
+          {o.isi}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  )
+}
+
+export function Lipat({
+  judul,
+  children,
+  className,
+}: {
+  judul: React.ReactNode
+  children: React.ReactNode
+  className?: string
+}) {
+  return (
+    <Collapsible className={className}>
+      <CollapsibleTrigger className="group gap-1.5 border-0 bg-transparent p-0 text-sm font-semibold">
+        <CaretDownIcon aria-hidden="true" className="size-4 transition-transform group-data-open:rotate-180" />
+        {judul}
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="text-foreground">{children}</CollapsiblePanel>
+    </Collapsible>
   )
 }

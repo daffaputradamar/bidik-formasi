@@ -7,8 +7,7 @@ import {
   ScalesIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/dist/ssr"
-import { buttonVariants } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import { Merek } from "./merek"
 
 const FITUR = [
@@ -40,9 +39,9 @@ export function Sambutan() {
     <div className="mx-auto flex min-h-screen max-w-5xl flex-col gap-10 p-5 sm:p-8">
       <header className="flex items-center justify-between gap-3">
         <Merek />
-        <Link href="/sign-in" className={buttonVariants({ variant: "ghost" })}>
+        <Button variant="ghost" render={<Link href="/sign-in" />}>
           Masuk
-        </Link>
+        </Button>
       </header>
 
       <section className="rounded-[2rem] bg-secondary p-7 text-secondary-foreground sm:p-12">
@@ -57,12 +56,12 @@ export function Sambutan() {
           penempatan, lalu menyarankan pilihan terbaik sesuai jurusanmu.
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/sign-up" className={cn(buttonVariants({ size: "lg" }), "h-13 px-6 text-base")}>
+          <Button size="lg" className="h-13 px-6" render={<Link href="/sign-up" />}>
             Mulai gratis <ArrowRightIcon weight="bold" />
-          </Link>
-          <Link href="/sign-in" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-13 px-6 text-base")}>
+          </Button>
+          <Button size="lg" variant="outline" className="h-13 px-6" render={<Link href="/sign-in" />}>
             Saya sudah punya akun
-          </Link>
+          </Button>
         </div>
       </section>
 

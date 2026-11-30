@@ -84,6 +84,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-control-edge: var(--control-edge);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-fair: var(--fair);
@@ -149,3 +150,4 @@
 .md th { background: var(--muted); }
 .md code { background: var(--muted); padding: 0 0.25rem; border-radius: 4px; }
 .md hr { border-color: var(--border); }
+

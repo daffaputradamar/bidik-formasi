@@ -2,9 +2,14 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Cek, Geser, Pilih, PilihJurusan } from "@/components/kolom"
+import { Input } from "@/components/ui/input"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Textarea } from "@/components/ui/textarea"
+import { Cek, Geser, Lipat, Pilih, PilihJurusan, Segmen, TombolSimpan } from "@/components/kolom"
 import { FormasiCard, PilPeluang, type Baris } from "@/components/formasi-card"
+import { ProfilSheet } from "@/components/profil-sheet"
 import { hitungSkor } from "@/lib/skor"
+import { PROFIL_AWAL, type Profil } from "@/lib/types"
 
 const JURUSAN = [
   "D-III TEKNIK INFORMATIKA",
@@ -63,6 +68,11 @@ export function Galeri() {
   const [cek, setCek] = useState(true)
   const [geser, setGeser] = useState(35)
   const [simpan, setSimpan] = useState(false)
+  const [bagian, setBagian] = useState<"jelajah" | "ai" | "shortlist">("jelajah")
+  const [cari, setCari] = useState("")
+  const [panel, setPanel] = useState(false)
+  const [bukaProfil, setBukaProfil] = useState(false)
+  const [profil, setProfil] = useState<Profil>(PROFIL_AWAL)
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 p-5 sm:p-8">
@@ -111,6 +121,60 @@ export function Galeri() {
         <Geser label="Jumlah kursi" nilai={geser} persen={geser} onChange={setGeser} testId="bobot-kebutuhan" />
         <output data-testid="nilai-cek" className="text-sm text-muted-foreground">
           centang: {String(cek)} · geser: {geser}
+        </output>
+      </Bagian>
+
+      <Bagian judul="Segmen, TombolSimpan, Lipat">
+        <Segmen
+          label="Bagian"
+          testId="bagian"
+          value={bagian}
+          onChange={setBagian}
+          opsi={[
+            { value: "jelajah", isi: "Cari formasi" },
+            { value: "ai", isi: "Rekomendasi AI" },
+            { value: "shortlist", isi: "Pilihanku" },
+          ]}
+        />
+        <div className="flex items-center gap-2">
+          <TombolSimpan disimpan={simpan} onUbah={() => setSimpan((s) => !s)} nama="contoh formasi" />
+          <span className="text-sm text-muted-foreground">tekan hati untuk menyimpan</span>
+        </div>
+        <Lipat judul="Filter lainnya">
+          <p className="py-2 text-sm">Isi yang tersembunyi sampai dibuka.</p>
+        </Lipat>
+        <output data-testid="nilai-segmen" className="text-sm text-muted-foreground">
+          bagian: {bagian} · disimpan: {String(simpan)}
+        </output>
+      </Bagian>
+
+      <Bagian judul="Input, Textarea, panel samping">
+        <Input aria-label="Cari formasi" type="search" value={cari} onValueChange={setCari} placeholder="Cari nama jabatan…" />
+        <Textarea aria-label="Catatan" placeholder="Catatan…" />
+        <Button variant="outline" className="w-fit" onClick={() => setPanel(true)}>
+          Buka panel samping
+        </Button>
+        <Sheet open={panel} onOpenChange={setPanel}>
+          <SheetContent>
+            <SheetHeader>
+              <SheetTitle>Judul panel</SheetTitle>
+              <SheetDescription>Keterangan singkat panel.</SheetDescription>
+            </SheetHeader>
+            <p className="px-4">Isi panel. Escape atau tombol tutup menutupnya.</p>
+          </SheetContent>
+        </Sheet>
+        <Button variant="outline" className="w-fit" onClick={() => setBukaProfil(true)}>
+          Buka panel data diri
+        </Button>
+        <ProfilSheet
+          open={bukaProfil}
+          onOpenChange={setBukaProfil}
+          profil={profil}
+          setProfil={setProfil}
+          daftarJurusan={JURUSAN}
+        />
+        <output data-testid="nilai-cari" className="text-sm text-muted-foreground">
+          cari: {cari || "(kosong)"}
         </output>
       </Bagian>
 
