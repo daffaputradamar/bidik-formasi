@@ -1,0 +1,71 @@
+import { desc, eq, inArray } from "drizzle-orm"
+import { db, schema } from "@/db"
+import { padatkan } from "./payload"
+import type { FormasiDetail, FormasiRaw, Meta } from "./types"
+
+// Payload daftar (~9 ribu baris) disusun sekali per sinkronisasi lalu disimpan di memori.
+let cache: { kunci: number; json: string } | null = null
+
+export async function payloadJson(): Promise<string> {
+  const [sinkron] = await db
+    .select()
+    .from(schema.sinkronisasi)
+    .orderBy(desc(schema.sinkronisasi.id))
+    .limit(1)
+  if (!sinkron) throw new Error("Database masih kosong. Jalankan `pnpm scrape` dulu.")
+  if (cache?.kunci === sinkron.id) return cache.json
+
+  const f = schema.formasi
+  const rows = await db
+    .select({
+      id: f.id,
+      instansi: f.instansi,
+      pengadaan: f.pengadaan,
+      jenis: f.jenis,
+      jabatan: f.jabatan,
+      jenjang: f.jenjang,
+      pendidikan: f.pendidikan,
+      lokasi: f.lokasi,
+      jumlah: f.jumlah,
+      usiaMin: f.usiaMin,
+      usiaMax: f.usiaMax,
+      gajiMin: f.gajiMin,
+      gajiMax: f.gajiMax,
+    })
+    .from(f)
+
+  const meta: Meta = {
+    sumber: sinkron.sumber,
+    diambil: sinkron.diambil.toISOString(),
+    totalFormasi: sinkron.totalFormasi,
+    totalKebutuhan: sinkron.totalKebutuhan,
+    totalInstansi: sinkron.totalInstansi,
+  }
+  cache = { kunci: sinkron.id, json: JSON.stringify(padatkan(meta, rows)) }
+  return cache.json
+}
+
+async function lengkapi(rows: FormasiRaw[]): Promise<FormasiDetail[]> {
+  const ids = [...new Set(rows.flatMap((r) => r.syarat))]
+  const daftar = ids.length
+    ? await db.select().from(schema.persyaratan).where(inArray(schema.persyaratan.id, ids))
+    : []
+  const peta = new Map(daftar.map((s) => [s.id, { nama: s.nama, wajib: s.wajib }]))
+  return rows.map((r) => ({
+    ...r,
+    persyaratan: r.syarat.map((s) => peta.get(s)).filter((x) => x !== undefined),
+  }))
+}
+
+export async function detail(id: string): Promise<FormasiDetail | null> {
+  const [r] = await db.select().from(schema.formasi).where(eq(schema.formasi.id, id)).limit(1)
+  return r ? (await lengkapi([r]))[0] : null
+}
+
+/** Detail banyak formasi sekaligus, urutannya mengikuti `ids`. */
+export async function detailBanyak(ids: string[]): Promise<FormasiDetail[]> {
+  if (ids.length === 0) return []
+  const rows = await db.select().from(schema.formasi).where(inArray(schema.formasi.id, ids))
+  const lengkap = new Map((await lengkapi(rows)).map((d) => [d.id, d]))
+  return ids.map((id) => lengkap.get(id)).filter((d) => d !== undefined)
+}

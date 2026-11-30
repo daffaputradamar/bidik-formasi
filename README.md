@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bidik Formasi — CASN 2026
 
-## Getting Started
+Menjelajah seluruh formasi dari [sscasn.bkn.go.id/daftar-formasi](https://sscasn.bkn.go.id/daftar-formasi/),
+menilai peluangnya (jumlah kursi · saingan jurusan · penempatan), menyimpan pilihan, dan meminta
+Claude menyusun 10–20 rekomendasi terbaik.
 
-First, run the development server:
+Next.js 16 · Clerk · Drizzle + Postgres (Neon) · Claude API · di-deploy ke Vercel, data diperbarui oleh GitHub Actions.
+
+## Menjalankan di komputer sendiri
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env     # isi nilainya, lihat tabel di bawah
+pnpm install
+pnpm db:up               # Postgres lokal lewat Docker (lewati bila DATABASE_URL sudah menunjuk ke Neon)
+pnpm db:migrate          # buat tabel
+pnpm scrape              # ambil ±9.000 formasi ke database (aman diulang)
+pnpm dev                 # http://localhost:3005
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variabel | Untuk apa |
+|---|---|
+| `DATABASE_URL` | Postgres. Lokal: dari `compose.yaml`. Produksi: connection string **pooled** Neon |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Login (dashboard.clerk.com → API keys) |
+| `ANTHROPIC_API_KEY` | Fitur AI |
+| `AI_DAILY_QUOTA` | Batas permintaan AI per pengguna per hari (default 20) |
+| `ANTHROPIC_MODEL` | Opsional, default `claude-opus-5-5` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Produksi
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Neon** — buat project, salin connection string pooled ke `DATABASE_URL`, lalu `pnpm db:migrate && pnpm scrape` sekali dari lokal.
+2. **GitHub** — tambahkan secret `DATABASE_URL` di repo. Workflow `.github/workflows/scrape.yml` menjalankan migrasi
+   dan scraper dua kali sehari, dan bisa dijalankan manual dari tab Actions.
+3. **Vercel** — import repo, isi semua variabel di tabel atas (kecuali `POSTGRES_*`), deploy. Region `sin1`.
+4. **Clerk** — di dashboard, tambahkan domain Vercel. Untuk membatasi siapa yang boleh mendaftar, aktifkan
+   *Restrictions → Allowlist*.
 
-## Learn More
+## Isi
 
-To learn more about Next.js, take a look at the following resources:
+| Bagian | Lokasi |
+|---|---|
+| Scraper (API publik portal → Postgres, upsert) | `scripts/scrape.ts` |
+| Skema Drizzle: `formasi`, `persyaratan`, `sinkronisasi`, `shortlist`, `profil`, `ai_pemakaian` | `src/db/schema.ts` |
+| Sesi Clerk, pemeriksaan login, kuota AI | `src/proxy.ts`, `src/lib/auth.ts` |
+| Rumus peluang | `src/lib/skor.ts` |
+| Deteksi provinsi dari nama unit kerja | `src/lib/wilayah.ts` |
+| Kiriman daftar formasi yang dipadatkan | `src/lib/payload.ts` |
+| Claude: tanya-jawab (streaming) dan rekomendasi terstruktur | `src/app/api/ai/` |
+| Layar utama, halaman sambutan | `src/components/sscasn-app.tsx`, `src/components/sambutan.tsx` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Shortlist, catatan, dan data diri tersimpan per akun di database. Daftar formasi bersifat publik dan disimpan CDN 10 menit.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Catatan data
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- "Saingan" hanyalah perkiraan dari jumlah jurusan yang boleh melamar — BKN belum merilis jumlah pelamar.
+- Lokasi di SSCASN berupa teks nama unit kerja. Provinsi ditebak dari nama daerah di teks itu; unit
+  pusat tanpa nama daerah tampil sebagai "Kantor pusat / belum jelas".

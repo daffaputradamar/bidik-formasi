@@ -1,0 +1,37 @@
+# Mengambil ulang data formasi dari portal SSCASN ke database (Neon) secara terjadwal.
+# Repositori ini publik, jadi menit GitHub Actions gratis tanpa batas bulanan.
+#
+# Secret yang dibutuhkan (Settings → Secrets and variables → Actions):
+#   DATABASE_URL  connection string Neon
+name: Scrape formasi
+
+on:
+  schedule:
+    # Dua kali sehari: 05:17 dan 17:17 WIB. Sengaja bukan tepat jam, karena GitHub paling sering menunda jadwal :00.
+    - cron: "17 22,10 * * *"
+  workflow_dispatch: {} # tombol "Run workflow" untuk menjalankan manual
+
+concurrency:
+  group: scrape
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Terapkan migrasi database
+        run: pnpm db:migrate
+      - name: Ambil formasi dari SSCASN
+        run: pnpm scrape

@@ -1,0 +1,209 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { HeartIcon, SparkleIcon } from "@phosphor-icons/react"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import { cn, rapi, rentangGaji } from "@/lib/utils"
+import { WARNA_NADA, labelSaingan, type Nada } from "@/lib/skor"
+import type { FormasiDetail } from "@/lib/types"
+import { PilPeluang, type Baris } from "./formasi-card"
+
+const nadaDari = (n: number): Nada => (n >= 60 ? "good" : n >= 35 ? "fair" : "hard")
+
+function Alasan({ judul, nilai, ket }: { judul: string; nilai: number | null; ket: string }) {
+  const nada = nilai == null ? "hard" : nadaDari(nilai)
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-semibold">{judul}</span>
+        <span className={cn("text-right text-sm", WARNA_NADA[nada].teks)}>{ket}</span>
+      </div>
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+        <div className={cn("h-full rounded-full", WARNA_NADA[nada].isi)} style={{ width: `${Math.max(4, nilai ?? 0)}%` }} />
+      </div>
+    </div>
+  )
+}
+
+function Fakta({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-xl bg-muted/60 p-3">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-semibold">{children}</dd>
+    </div>
+  )
+}
+
+const bersih = (html: string) => html.replace(/<[^>]+>/g, "").trim()
+
+export function DetailSheet({
+  f,
+  jurusanSaya,
+  onClose,
+  disimpan,
+  onSimpan,
+  onTanyaAi,
+}: {
+  f: Baris | null
+  jurusanSaya: string
+  onClose: () => void
+  disimpan: boolean
+  onSimpan: () => void
+  onTanyaAi: () => void
+}) {
+  const [muatan, setMuatan] = useState<{ id: string; d?: FormasiDetail; galat?: string } | null>(null)
+  const id = f?.id
+  // Hasil fetch formasi lain (yang sebelumnya dibuka) tidak pernah ditampilkan.
+  const d = muatan?.id === id ? muatan?.d ?? null : null
+  const galat = muatan?.id === id ? muatan?.galat ?? null : null
+
+  useEffect(() => {
+    if (!id) return
+    const ac = new AbortController()
+    fetch(`/api/formasi/${id}`, { signal: ac.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Server membalas ${r.status}`))))
+      .then((d: FormasiDetail) => setMuatan({ id, d }))
+      .catch((e) => {
+        if (e.name !== "AbortError") setMuatan({ id, galat: e.message })
+      })
+    return () => ac.abort()
+  }, [id])
+
+  const s = f ? labelSaingan(f.nJurusan, f.semuaJurusan) : null
+
+  return (
+    <Sheet open={f != null} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent className="w-full gap-0 overflow-y-auto data-[side=right]:sm:max-w-xl">
+        {f && s && (
+          <>
+            <SheetHeader className="p-6 pb-4">
+              <PilPeluang total={f.skor.total} besar />
+              <SheetTitle className="mt-2 pr-8 font-heading text-2xl leading-tight font-bold">{rapi(f.jabatan)}</SheetTitle>
+              <SheetDescription className="text-sm">{f.instansi}</SheetDescription>
+            </SheetHeader>
+
+            <div className="flex flex-col gap-6 px-6 pb-6">
+              <section className="flex flex-col gap-4 rounded-2xl border p-4">
+                <h4 className="text-sm font-bold text-muted-foreground">Kenapa dinilai begitu?</h4>
+                <Alasan
+                  judul="Jumlah kursi"
+                  nilai={f.skor.kebutuhan}
+                  ket={`${f.jumlah.toLocaleString("id-ID")} orang dibutuhkan`}
+                />
+                <Alasan judul="Saingan" nilai={f.skor.saingan} ket={s.rinci} />
+                <Alasan
+                  judul="Lokasi"
+                  nilai={f.skor.penempatan}
+                  ket={
+                    f.skor.penempatan == null
+                      ? "kamu belum memilih daerah"
+                      : f.cocokLokasi
+                        ? "sesuai daerah pilihanmu"
+                        : "di luar daerah pilihanmu"
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  Saingan diperkirakan dari banyaknya jurusan yang boleh melamar, karena jumlah pelamar belum diumumkan.
+                </p>
+              </section>
+
+              <section>
+                <h4 className="mb-2 font-bold">Lokasi penempatan</h4>
+                <p className="font-semibold">{f.prov ?? "Kantor pusat / belum jelas"}</p>
+                <p className="text-sm text-muted-foreground">
+                  {f.lokasi
+                    .split("|")
+                    .map((x) => rapi(x.trim()))
+                    .join(" › ")}
+                </p>
+                {!f.prov && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Nama daerah tidak tertulis; biasanya ini unit di kantor pusat (umumnya Jakarta). Pastikan di
+                    pengumuman instansi.
+                  </p>
+                )}
+              </section>
+
+              <dl className="grid grid-cols-2 gap-2 text-sm">
+                <Fakta label="Penghasilan per bulan">{rentangGaji(f.gajiMin, f.gajiMax)}</Fakta>
+                <Fakta label="Batas usia">
+                  <span className={cn(f.cocokUsia === false && "text-destructive")}>
+                    {f.usiaMin ?? "?"}–{f.usiaMax ?? "?"} tahun
+                  </span>
+                </Fakta>
+                <Fakta label="Jalur">
+                  {f.pengadaan} · {rapi(f.jenis)}
+                </Fakta>
+                <Fakta label="Pendidikan">{f.jenjang.join(", ") || "-"}</Fakta>
+              </dl>
+
+              {galat && <p className="text-sm text-destructive">Rincian gagal dimuat: {galat}</p>}
+              {!d && !galat && (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Spinner /> Memuat tugas & persyaratan…
+                </p>
+              )}
+
+              {d && (
+                <>
+                  {d.jobdesc && (
+                    <section>
+                      <h4 className="mb-2 font-bold">Apa pekerjaannya?</h4>
+                      <p className="text-sm leading-relaxed whitespace-pre-line">{d.jobdesc}</p>
+                    </section>
+                  )}
+
+                  <section>
+                    <h4 className="mb-2 font-bold">Jurusan yang boleh melamar ({d.pendidikan.length})</h4>
+                    {d.pendidikan.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Tidak dicantumkan di portal.</p>
+                    ) : (
+                      <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto">
+                        {d.pendidikan.map((p) => (
+                          <span
+                            key={p}
+                            className={cn(
+                              "rounded-full border px-2.5 py-1 text-xs",
+                              p === jurusanSaya && "border-primary bg-primary font-semibold text-primary-foreground",
+                            )}
+                          >
+                            {rapi(p)}
+                            {p === jurusanSaya && " · jurusanmu"}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  <section>
+                    <h4 className="mb-2 font-bold">Dokumen yang perlu disiapkan ({d.persyaratan.length})</h4>
+                    <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-sm">
+                      {d.persyaratan.map((p, i) => (
+                        <li key={i} className="leading-relaxed whitespace-pre-line">
+                          {bersih(p.nama)}
+                          {!p.wajib && <span className="text-muted-foreground"> (tidak wajib)</span>}
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                </>
+              )}
+            </div>
+
+            <div className="sticky bottom-0 mt-auto flex gap-2 border-t bg-popover p-4">
+              <Button size="lg" className="h-12 flex-1 text-base" onClick={onTanyaAi}>
+                <SparkleIcon weight="fill" /> Minta pendapat AI
+              </Button>
+              <Button size="lg" variant="outline" className="h-12 text-base" onClick={onSimpan}>
+                <HeartIcon weight={disimpan ? "fill" : "regular"} className={cn(disimpan && "text-rose-500")} />
+                {disimpan ? "Tersimpan" : "Simpan"}
+              </Button>
+            </div>
+          </>
+        )}
+      </SheetContent>
+    </Sheet>
+  )
+}

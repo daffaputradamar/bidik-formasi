@@ -1,0 +1,74 @@
+/** Satu baris formasi seperti tersimpan di data/formasi.json. */
+export interface FormasiRaw {
+  id: string
+  event: string
+  instansi: string
+  pengadaan: string
+  jenis: string
+  jabatanKode: string
+  jabatan: string
+  jenjang: string[]
+  pendidikan: string[]
+  lokasi: string
+  unit: string
+  disabilitas: boolean
+  jumlah: number
+  usiaMin: number | null
+  usiaMax: number | null
+  jobdesc: string | null
+  gajiMin: number | null
+  gajiMax: number | null
+  butuhStr: boolean
+  syarat: string[]
+}
+
+/** Versi ringkas untuk daftar di browser: pendidikan berupa indeks ke kamus. */
+export type FormasiSlim = Pick<
+  FormasiRaw,
+  "id" | "instansi" | "pengadaan" | "jenis" | "jabatan" | "jenjang" | "lokasi" | "unit" | "jumlah" | "usiaMin" | "usiaMax" | "gajiMin" | "gajiMax"
+> & {
+  p: number[]
+}
+
+export interface FormasiPayload {
+  meta: Meta
+  pendidikan: string[]
+  rows: FormasiSlim[]
+}
+
+export interface FormasiDetail extends FormasiRaw {
+  persyaratan: { nama: string; wajib: boolean }[]
+}
+
+export interface Meta {
+  sumber: string
+  diambil: string
+  totalFormasi: number
+  totalKebutuhan: number
+  totalInstansi: number
+}
+
+export interface Bobot {
+  kebutuhan: number
+  saingan: number
+  penempatan: number
+}
+
+export interface Profil {
+  jurusan: string
+  usia: number | null
+  provinsi: string[]
+  kataKunciLokasi: string
+  bobot: Bobot
+  /** false sampai pengguna menutup layar perkenalan pertama kali. */
+  sudahDiisi: boolean
+}
+
+export const PROFIL_AWAL: Profil = {
+  jurusan: "S-1 TEKNIK INFORMATIKA",
+  usia: null,
+  provinsi: ["Jawa Timur"],
+  kataKunciLokasi: "",
+  bobot: { kebutuhan: 35, saingan: 35, penempatan: 30 },
+  sudahDiisi: false,
+}
