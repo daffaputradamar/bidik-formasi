@@ -1,0 +1,213 @@
+// User journeys for the verification harness. Each one drives the real UI as the Clerk test
+// user, asserts what a person would see, and records evidence through `ev`.
+// Feature-by-feature recipes live in .claude/skills/verify-bidik-formasi/features/.
+
+const TIMEOUT = 20_000
+
+function expect(cond, msg) {
+  if (!cond) throw new Error(msg)
+}
+
+// Every journey starts with no saved profile, so the first-visit panel always opens once the
+// profile request settles. Close it with its defaults, then wait until the page takes input again.
+async function signInAndDismiss({ page, signIn, ev }) {
+  await page.goto(await signIn())
+  await page.getByRole("button", { name: "Ubah data diri" }).waitFor({ timeout: 60_000 })
+  ev.step("signed in as the test user")
+  const sambutan = page.getByRole("dialog", { name: "Ceritakan tentang kamu" })
+  await sambutan.waitFor({ timeout: 60_000 })
+  await sambutan.getByRole("button", { name: "Tampilkan formasi untukku" }).click()
+  await sambutan.waitFor({ state: "hidden", timeout: TIMEOUT })
+  await page.waitForFunction(() => !document.querySelector("[inert]"), null, { timeout: TIMEOUT })
+  ev.step("closed the first-visit profile panel with its defaults")
+  await hasilCount(page)
+}
+
+async function hasilCount(page) {
+  const teks = page.getByText(/^Ada [\d.]+ formasi yang cocok/)
+  await teks.waitFor({ timeout: 60_000 })
+  return Number((await teks.innerText()).match(/Ada ([\d.]+)/)[1].replace(/\./g, ""))
+}
+
+async function countChanges(page, before) {
+  const end = Date.now() + TIMEOUT
+  for (;;) {
+    const now = await hasilCount(page)
+    if (now !== before) return now
+    if (Date.now() > end) throw new Error(`result count stayed at ${before}`)
+    await page.waitForTimeout(250)
+  }
+}
+
+async function pick(page, label, option) {
+  await page.getByRole("combobox", { name: label, exact: true }).click()
+  const cari = page.getByRole("combobox", { name: `Cari ${label.toLowerCase()}` })
+  await cari.fill(option.toLowerCase())
+  await page.getByRole("option", { name: option, exact: true }).click()
+}
+
+export const JOURNEYS = {
+  "profil-first-visit": {
+    feature: "profil",
+    async run({ page, signIn, userId, ev }) {
+      await page.goto(await signIn())
+      const panel = page.getByRole("dialog", { name: "Ceritakan tentang kamu" })
+      await panel.waitFor({ timeout: 60_000 })
+      ev.step("first visit opens the profile panel by itself")
+      await ev.shot("01-first-visit-panel")
+
+      await panel.getByRole("textbox", { name: "Usia" }).fill("29")
+      await panel.getByRole("group", { name: "Provinsi penempatan" }).getByRole("button", { name: "Bali", exact: true }).click()
+      await panel.getByRole("radiogroup", { name: "Yang paling penting" }).getByRole("radio", { name: /Dekat rumah/ }).click()
+      ev.step("set age 29, added Bali, chose 'Dekat rumah'")
+      await ev.shot("02-filled")
+
+      await panel.getByRole("button", { name: "Tampilkan formasi untukku" }).click()
+      await panel.waitFor({ state: "hidden", timeout: TIMEOUT })
+      const hero = page.getByText(/^Untuk lulusan/)
+      await hero.waitFor({ timeout: TIMEOUT })
+      const heroTeks = await hero.innerText()
+      expect(/usia 29 tahun/.test(heroTeks), `hero does not show the new age: ${heroTeks}`)
+      expect(/Bali/.test(heroTeks), `hero does not show Bali: ${heroTeks}`)
+      expect(/dekat rumah/.test(heroTeks), `hero does not show the priority: ${heroTeks}`)
+      ev.step(`hero reads: ${heroTeks}`)
+      await ev.shot("03-after-close")
+
+      await page.waitForTimeout(1500)
+      const [row] = await ev.db("select data from profil where user_id = $1", [userId])
+      expect(row, "no profil row was saved for the test user")
+      expect(row.data.usia === 29, `stored usia is ${row.data.usia}`)
+      expect(row.data.provinsi.includes("Bali"), `stored provinsi is ${row.data.provinsi}`)
+      expect(row.data.sudahDiisi === true, "stored sudahDiisi is not true")
+      expect(row.data.bobot.penempatan === 60, `stored bobot is ${JSON.stringify(row.data.bobot)}`)
+      ev.save("04-db-profil", row.data)
+      ev.step("profil row stored with usia 29, Bali, bobot penempatan 60")
+
+      await page.reload()
+      await page.getByText(/^Untuk lulusan/).waitFor({ timeout: 60_000 })
+      expect(/usia 29 tahun/.test(await page.getByText(/^Untuk lulusan/).innerText()), "age lost after reload")
+      await page.waitForTimeout(1000)
+      expect(!(await panel.isVisible()), "the first-visit panel opened again after reload")
+      ev.step("after reload the panel stays closed and the profile is kept")
+      await ev.shot("05-after-reload")
+    },
+  },
+
+  "cari-formasi": {
+    feature: "cari-formasi",
+    async run({ page, signIn, ev }) {
+      await signInAndDismiss({ page, signIn, ev })
+      const awal = await hasilCount(page)
+      ev.step(`baseline: ${awal} formasi for the default profile`)
+
+      await page.getByRole("searchbox", { name: "Cari formasi" }).fill("pranata komputer")
+      const setelahCari = await countChanges(page, awal)
+      expect(setelahCari > 0 && setelahCari < awal, `search gave ${setelahCari}`)
+      const judul = await page.getByRole("heading", { level: 3 }).first().innerText()
+      expect(/pranata komputer/i.test(judul), `first card is "${judul}"`)
+      ev.step(`search "pranata komputer": ${setelahCari} formasi, first "${judul}"`)
+      await ev.shot("01-search")
+
+      await pick(page, "Lokasi", "Jawa Timur")
+      const setelahLokasi = await countChanges(page, setelahCari)
+      expect(setelahLokasi > 0 && setelahLokasi < setelahCari, `Lokasi Jawa Timur gave ${setelahLokasi}`)
+      expect(
+        (await page.getByRole("combobox", { name: "Lokasi", exact: true }).innerText()).includes("Jawa Timur"),
+        "Lokasi trigger does not show Jawa Timur",
+      )
+      ev.step(`Lokasi = Jawa Timur via the searchable select: ${setelahLokasi} formasi`)
+      await ev.shot("02-lokasi")
+
+      await page.getByRole("button", { name: /Filter lainnya/ }).click()
+      await page.getByRole("checkbox", { name: "Hanya yang menerima jurusanku" }).click()
+      const semuaJurusan = await countChanges(page, setelahLokasi)
+      expect(semuaJurusan > setelahLokasi, `unticking the jurusan filter gave ${semuaJurusan}`)
+      ev.step(`unticked 'Hanya yang menerima jurusanku': ${semuaJurusan} formasi`)
+      await ev.shot("03-all-majors")
+
+      await page.getByRole("searchbox", { name: "Cari formasi" }).fill("zzzz tidak ada")
+      await page.getByText("Belum ada formasi yang cocok").waitFor({ timeout: TIMEOUT })
+      ev.step("a query with no match shows the empty state")
+      await ev.shot("04-empty")
+    },
+  },
+
+  "detail-formasi": {
+    feature: "detail-formasi",
+    async run({ page, signIn, ev }) {
+      await signInAndDismiss({ page, signIn, ev })
+      const kartu = page.getByRole("button", { name: /Lihat selengkapnya/ }).first()
+      const judul = (await page.getByRole("heading", { level: 3 }).first().innerText()).trim()
+      await kartu.click()
+      const panel = page.getByRole("dialog", { name: judul })
+      await panel.waitFor({ timeout: TIMEOUT })
+      ev.step(`opened the detail panel for "${judul}"`)
+      await panel.getByText("Kenapa dinilai begitu?").waitFor({ timeout: TIMEOUT })
+      await panel.getByRole("heading", { name: /Dokumen yang perlu disiapkan \(\d+\)/ }).waitFor({ timeout: TIMEOUT })
+      const dokumen = await panel.getByRole("heading", { name: /Dokumen yang perlu disiapkan/ }).innerText()
+      ev.step(`panel shows the score reasons and "${dokumen}"`)
+      await ev.shot("01-detail")
+
+      await panel.getByRole("button", { name: "Tutup" }).click()
+      await panel.waitFor({ state: "hidden", timeout: TIMEOUT })
+      ev.step("the close button closes it")
+      await ev.shot("02-closed")
+    },
+  },
+
+  pilihanku: {
+    feature: "pilihanku",
+    async run({ page, signIn, userId, ev }) {
+      await signInAndDismiss({ page, signIn, ev })
+      const hati = page.getByRole("button", { name: /^Simpan / }).first()
+      const nama = (await hati.getAttribute("aria-label")).replace(/^Simpan /, "")
+      await hati.click()
+      await page.waitForFunction((el) => el.getAttribute("aria-pressed") === "true", await hati.elementHandle(), { timeout: TIMEOUT })
+      ev.step(`saved "${nama}" with its heart`)
+      await ev.shot("01-saved")
+
+      await page.getByRole("radio", { name: /Pilihanku/ }).click()
+      const catatan = page.getByRole("textbox", { name: `Catatanku untuk ${nama}` })
+      await catatan.waitFor({ timeout: TIMEOUT })
+      await catatan.fill("catatan dari verifikasi")
+      await page.waitForTimeout(1500)
+      const rows = await ev.db("select formasi_id, catatan from shortlist where user_id = $1", [userId])
+      expect(rows.length === 1 && rows[0].catatan === "catatan dari verifikasi", `stored shortlist: ${JSON.stringify(rows)}`)
+      ev.save("02-db-shortlist", rows)
+      ev.step("note typed in Pilihanku is stored")
+
+      await page.reload()
+      await page.getByRole("radio", { name: /Pilihanku/ }).click()
+      const lagi = page.getByRole("textbox", { name: `Catatanku untuk ${nama}` })
+      await lagi.waitFor({ timeout: 60_000 })
+      expect((await lagi.inputValue()) === "catatan dari verifikasi", "note lost after reload")
+      ev.step("note survives a reload")
+      await ev.shot("03-after-reload")
+
+      await page.getByRole("button", { name: "Hapus", exact: true }).click()
+      await page.getByText("Belum ada pilihan tersimpan").waitFor({ timeout: TIMEOUT })
+      await page.waitForTimeout(800)
+      const sisa = await ev.db("select count(*)::int as n from shortlist where user_id = $1", [userId])
+      expect(sisa[0].n === 0, `shortlist rows left: ${sisa[0].n}`)
+      ev.step("Hapus empties Pilihanku and removes the row")
+      await ev.shot("04-removed")
+    },
+  },
+
+  "rekomendasi-ai": {
+    feature: "rekomendasi-ai",
+    costsMoney: true,
+    async run({ page, signIn, ev }) {
+      await signInAndDismiss({ page, signIn, ev })
+      await page.getByRole("radio", { name: /Rekomendasi AI/ }).click()
+      await page.getByRole("radiogroup", { name: "Jumlah pilihan" }).getByRole("radio", { name: "10" }).click()
+      await page.getByRole("button", { name: /Pilihkan 10 terbaik/ }).click()
+      ev.step("asked Claude for 10 recommendations")
+      await page.getByText("Kata AI").waitFor({ timeout: 240_000 })
+      const n = await page.getByRole("button", { name: /^Simpan / }).count()
+      expect(n === 10, `got ${n} recommendations`)
+      ev.step(`${n} recommendations listed`)
+      await ev.shot("01-rekomendasi")
+    },
+  },
+}

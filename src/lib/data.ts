@@ -5,7 +5,7 @@ import { tandaDari, urutkanTanda } from "./tanda"
 import type { FormasiDetail, FormasiRaw, Meta } from "./types"
 
 // Payload daftar (~9 ribu baris) disusun sekali per sinkronisasi lalu disimpan di memori.
-let cache: { kunci: number; json: string } | null = null
+let cache: { kunci: string; json: string } | null = null
 
 export async function payloadJson(): Promise<string> {
   const [sinkron] = await db
@@ -14,7 +14,9 @@ export async function payloadJson(): Promise<string> {
     .orderBy(desc(schema.sinkronisasi.id))
     .limit(1)
   if (!sinkron) throw new Error("Database masih kosong. Jalankan `pnpm scrape` dulu.")
-  if (cache?.kunci === sinkron.id) return cache.json
+  // Id alone is not enough: a database restored or copied from elsewhere can reuse an id.
+  const kunci = `${sinkron.id}:${sinkron.diambil.toISOString()}`
+  if (cache?.kunci === kunci) return cache.json
 
   const f = schema.formasi
   const rows = await db
@@ -50,7 +52,7 @@ export async function payloadJson(): Promise<string> {
     totalKebutuhan: sinkron.totalKebutuhan,
     totalInstansi: sinkron.totalInstansi,
   }
-  cache = { kunci: sinkron.id, json: JSON.stringify(padatkan(meta, sumber)) }
+  cache = { kunci, json: JSON.stringify(padatkan(meta, sumber)) }
   return cache.json
 }
 

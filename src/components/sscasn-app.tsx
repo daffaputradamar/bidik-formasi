@@ -271,6 +271,9 @@ export function SscasnApp({ userId }: { userId: string }) {
           <h1 className="font-heading text-3xl leading-[1.1] font-extrabold tracking-tight sm:text-4xl">
             Temukan formasi yang paling pas untukmu
           </h1>
+          {!profilSiap ? (
+            <p className="mt-2 text-base opacity-70">Memuat data dirimu…</p>
+          ) : (
           <p className="mt-2 text-base">
             Untuk lulusan <b>{profil.jurusan ? rapi(profil.jurusan) : "semua jurusan"}</b>
             {profil.usia != null && (
@@ -281,6 +284,7 @@ export function SscasnApp({ userId }: { userId: string }) {
             , penempatan <b>{prefLokasi.join(", ") || "di mana saja"}</b>. Mengutamakan{" "}
             <b>{(prioritasAktif(profil.bobot)?.judul ?? "pengaturan sendiri").toLowerCase()}</b>.
           </p>
+          )}
         </div>
         <Button size="lg" onClick={() => setBukaProfil(true)}>
           <PencilSimpleIcon weight="bold" /> Ubah data diri
@@ -545,9 +549,14 @@ export function SscasnApp({ userId }: { userId: string }) {
                     </div>
                   </div>
                   <Field>
-                    <FieldLabel>Catatanku</FieldLabel>
+                    <FieldLabel>
+                      Catatanku
+                      <span className="sr-only">
+                        {" "}
+                        untuk {rapi(f.jabatan)} di {rapi(f.unit || f.lokasi)}
+                      </span>
+                    </FieldLabel>
                     <Textarea
-                      aria-label={`Catatan untuk ${rapi(f.jabatan)} di ${rapi(f.unit || f.lokasi)}`}
                       value={shortlist[f.id] ?? ""}
                       onValueChange={(v) => ubahCatatan(f.id, v)}
                       placeholder="Misalnya: dekat rumah orang tua, perlu sertifikat…"
