@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Bricolage_Grotesque, Onest } from "next/font/google"
 import { ClerkProvider } from "@clerk/nextjs"
 import { idID } from "@clerk/localizations"
+import { shadcn } from "@clerk/ui/themes"
 import "./globals.css"
 import { cn } from "@/lib/utils"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -16,33 +17,28 @@ export const metadata: Metadata = {
     "Cari formasi CASN 2026 yang paling pas: lihat jumlah kursi, perkiraan saingan, dan lokasi penempatan, lalu minta pendapat AI.",
 }
 
-const tampilanClerk = {
-  variables: {
-    colorPrimary: "#0f7b72",
-    borderRadius: "0.9rem",
-    fontFamily: "var(--font-isi), system-ui, sans-serif",
-  },
-}
+// Tema shadcn membuat komponen Clerk mengikuti warna & radius aplikasi (lihat globals.css).
+const tampilanClerk = { theme: shadcn }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // Halaman masuk/daftar milik sendiri, supaya tautan Clerk tetap di dalam aplikasi.
-    <ClerkProvider
-      localization={idID}
-      appearance={tampilanClerk}
-      signInUrl="/sign-in"
-      signUpUrl="/sign-up"
-      signInFallbackRedirectUrl="/"
-      signUpFallbackRedirectUrl="/"
-      afterSignOutUrl="/"
-    >
-      <html lang="id" suppressHydrationWarning className={cn(judul.variable, isi.variable)}>
-        <body className="min-h-screen antialiased">
+    <html lang="id" suppressHydrationWarning className={cn(judul.variable, isi.variable)}>
+      <body className="min-h-screen antialiased">
+        {/* Halaman masuk/daftar milik sendiri, supaya tautan Clerk tetap di dalam aplikasi. */}
+        <ClerkProvider
+          localization={idID}
+          appearance={tampilanClerk}
+          signInUrl="/sign-in"
+          signUpUrl="/sign-up"
+          signInFallbackRedirectUrl="/"
+          signUpFallbackRedirectUrl="/"
+          afterSignOutUrl="/"
+        >
           <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
             {children}
           </ThemeProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+        </ClerkProvider>
+      </body>
+    </html>
   )
 }
