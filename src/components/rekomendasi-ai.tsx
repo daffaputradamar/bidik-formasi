@@ -8,7 +8,8 @@ import { cn, rapi, rentangGaji } from "@/lib/utils"
 import { useLocal } from "@/hooks/use-local"
 import { WARNA_NADA, labelSaingan } from "@/lib/skor"
 import type { Profil } from "@/lib/types"
-import { PilPeluang, type Baris } from "./formasi-card"
+import { PilPeluang } from "./formasi-card"
+import type { Baris } from "@/lib/nilai"
 import { Segmen, TombolSimpan } from "./kolom"
 
 interface Tersimpan {

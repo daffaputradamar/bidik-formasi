@@ -39,6 +39,12 @@ async function countChanges(page, before) {
   }
 }
 
+async function chip(page, group, option) {
+  const tombol = page.getByRole("group", { name: group }).getByRole("button", { name: option, exact: true })
+  await tombol.click()
+  await page.waitForFunction((el) => el.getAttribute("aria-pressed") === "true", await tombol.elementHandle(), { timeout: TIMEOUT })
+}
+
 async function pick(page, label, option) {
   await page.getByRole("combobox", { name: label, exact: true }).click()
   const cari = page.getByRole("combobox", { name: `Cari ${label.toLowerCase()}` })
@@ -99,6 +105,14 @@ export const JOURNEYS = {
       await signInAndDismiss({ page, signIn, ev })
       const awal = await hasilCount(page)
       ev.step(`baseline: ${awal} formasi for the default profile`)
+
+      await chip(page, "Jalur", "CPNS")
+      const pppk = await countChanges(page, awal)
+      expect(pppk < awal, `Jalur CPNS gave ${pppk} of ${awal}`)
+      ev.step(`Jalur chip "CPNS" above the search: ${pppk} formasi`)
+      await ev.shot("00-jalur-chip")
+      await chip(page, "Jalur", "Semua jalur")
+      await countChanges(page, pppk)
 
       await page.getByRole("searchbox", { name: "Cari formasi" }).fill("pranata komputer")
       const setelahCari = await countChanges(page, awal)
@@ -240,7 +254,7 @@ export const JOURNEYS = {
 
       await page.getByRole("checkbox", { name: "Hanya yang menerima jurusanku" }).click()
       const semua = await countChanges(page, awal)
-      await pick(page, "Jenis formasi", "Lulusan Terbaik")
+      await chip(page, "Jenis formasi", "Lulusan Terbaik")
       await page.getByText("Belum ada formasi yang cocok").waitFor({ timeout: TIMEOUT })
       ev.step(`all majors (${semua}) then Jenis = Lulusan Terbaik: none left, since prodi B fails A/Unggul`)
       await ev.shot("05-lulusan-terbaik-hidden")
@@ -268,6 +282,44 @@ export const JOURNEYS = {
       await page.getByText(/^Untuk lulusan/).waitFor({ timeout: 60_000 })
       expect(/akreditasi kampus A, prodi B/.test(await page.getByText(/^Untuk lulusan/).innerText()), "akreditasi lost after reload")
       ev.step("akreditasi survives a reload")
+    },
+  },
+
+  "tanya-ai": {
+    feature: "tanya-ai",
+    costsMoney: true,
+    async run({ page, signIn, ev }) {
+      await signInAndDismiss({ page, signIn, ev })
+      await page.getByRole("button", { name: "Tanya AI", exact: true }).click()
+      const panel = page.getByRole("dialog", { name: /Tanya AI/ })
+      await panel.waitFor({ timeout: TIMEOUT })
+      await ev.shot("01-empty")
+      await panel.getByRole("button", { name: /Carikan 5 formasi/ }).click()
+      ev.step("asked the starter question 'Carikan 5 formasi dengan peluang terbaik…'")
+      const log = panel.getByRole("log", { name: "Percakapan dengan AI" })
+      await log.getByText(/^Mencari formasi/).first().waitFor({ timeout: 120_000 })
+      ev.step(`AI searched: ${await log.getByText(/^Mencari formasi/).first().innerText()}`)
+      const hati = log.getByRole("button", { name: /^Simpan / })
+      await hati.first().waitFor({ timeout: 240_000 })
+      await panel.getByRole("button", { name: "Kirim" }).waitFor({ timeout: 240_000 })
+      const n = await hati.count()
+      expect(n >= 1, "no formasi cards in the chat")
+      const kartu = await log.getByRole("article").count()
+      const lanjutan = (await log.getByRole("button").count()) - 2 * kartu
+      ev.step(`${n} formasi cards and ${lanjutan} follow-up buttons in the chat`)
+      await ev.shot("02-answer")
+      await hati.first().click()
+      await page.waitForFunction((el) => el.getAttribute("aria-pressed") === "true", await hati.first().elementHandle(), { timeout: TIMEOUT })
+      ev.step("saved the first card from inside the chat")
+      await log.getByRole("button", { name: /Lihat selengkapnya/ }).first().click()
+      await panel.waitFor({ state: "hidden", timeout: TIMEOUT })
+      await page.getByText("Kenapa dinilai begitu?").waitFor({ timeout: TIMEOUT })
+      ev.step("'Lihat selengkapnya' on a chat card opens its detail panel")
+      await page.getByRole("button", { name: "Minta pendapat AI" }).click()
+      await panel.waitFor({ timeout: TIMEOUT })
+      expect((await hati.count()) === n, "the conversation was lost when reopening the chat")
+      ev.step("reopening the chat from the detail panel keeps the conversation")
+      await ev.shot("03-reopened")
     },
   },
 

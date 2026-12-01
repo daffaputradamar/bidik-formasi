@@ -36,4 +36,5 @@ Each feature file starts with an H1 title and one paragraph describing the behav
 - [Formasi detail](./detail-formasi.md): card contents and the detail panel; journey `detail-formasi`.
 - [Pilihanku](./pilihanku.md): save with the heart, notes, remove; journey `pilihanku`.
 - [Akreditasi and IPK](./akreditasi.md): akreditasi and IPK in the profile, per-instansi announcement rules on cards, filter, detail section; journey `akreditasi`.
+- [Tanya AI chat](./tanya-ai.md): chat that searches every formasi with tools and shows cards and follow-ups; journey `tanya-ai`, paid, opt-in.
 - [AI recommendations](./rekomendasi-ai.md): ranked 10/15/20 picks from Claude; journey `rekomendasi-ai`, paid, opt-in.

@@ -4,24 +4,11 @@ import { GraduationCapIcon, IdentificationCardIcon, MapPinIcon, TranslateIcon, U
 import { Button } from "@/components/ui/button"
 import { TombolSimpan } from "./kolom"
 import { cn, rapi, rapiIpk, rentangGaji } from "@/lib/utils"
-import { WARNA_NADA, labelPeluang, labelSaingan, type RincianSkor } from "@/lib/skor"
-import type { FormasiSlim } from "@/lib/types"
+import { WARNA_NADA, labelPeluang, labelSaingan } from "@/lib/skor"
+import type { Baris } from "@/lib/nilai"
 import type { SyaratAkreditasi } from "@/lib/akreditasi"
-import { teksMinimal, type Ketentuan } from "@/lib/aturan"
+import { teksMinimal } from "@/lib/aturan"
 
-export interface Baris extends FormasiSlim {
-  nJurusan: number
-  semuaJurusan: boolean
-  cocokJurusan: boolean
-  cocokUsia: boolean | null
-  cocokAkreditasi: boolean | null
-  cocokIpk: boolean | null
-  /** Ketentuan dari pengumuman instansi yang berlaku untuk formasi ini; [0] yang paling khusus. */
-  ketentuan: Ketentuan[]
-  prov: string | null
-  cocokLokasi: boolean | null
-  skor: RincianSkor
-}
 
 export function PilPeluang({ total, besar }: { total: number; besar?: boolean }) {
   const p = labelPeluang(total)

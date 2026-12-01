@@ -18,26 +18,24 @@ import { Textarea } from "@/components/ui/textarea"
 import { Spinner } from "@/components/ui/spinner"
 import { cn, rapi, rapiIpk, rentangGaji } from "@/lib/utils"
 import { useProfil } from "@/hooks/use-profil"
-import { WARNA_NADA, hitungSkor, labelSaingan, prioritasAktif } from "@/lib/skor"
-import { WILAYAH, buatRegex, tebakProvinsi } from "@/lib/wilayah"
+import { WARNA_NADA, labelSaingan, prioritasAktif } from "@/lib/skor"
 import { urai, type PayloadPadat } from "@/lib/payload"
 import type { FormasiPayload } from "@/lib/types"
 import { ringkasAkreditasi } from "@/lib/akreditasi"
-import { ketentuanUntuk, nilaiSyarat } from "@/lib/aturan"
-import { aturanUntuk } from "@/lib/aturan-data"
-import { FormasiCard, PilPeluang, type Baris } from "./formasi-card"
+import { JENIS_FORMASI } from "@/lib/aturan"
+import { FormasiCard, PilPeluang } from "./formasi-card"
+import { TANPA_PROV, nilaiSemua, saring, type Baris, type Urut } from "@/lib/nilai"
 import { ProfilSheet } from "./profil-sheet"
 import { DetailSheet } from "./detail-sheet"
-import { AiSheet, type LingkupAi } from "./ai-sheet"
+import { AiSheet } from "./ai-sheet"
+import type { KonteksAi } from "@/lib/ai/peristiwa"
 import { RekomendasiAi } from "./rekomendasi-ai"
 import { Merek } from "./merek"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
-import { Cek, Lipat, Pilih, Segmen } from "./kolom"
+import { Cek, Lipat, Pilih, PilihChip, Segmen } from "./kolom"
 
-type Urut = "skor" | "kebutuhan" | "jurusan" | "gaji"
 const HALAMAN = 40
-const MAKS_AI = 20
-const TANPA_PROV = "(tidak terdeteksi / pusat)"
+const MAKS_FOKUS = 20
 const PILIHANKU = "__pilihanku"
 
 export function SscasnApp({ userId }: { userId: string }) {
@@ -88,7 +86,8 @@ export function SscasnApp({ userId }: { userId: string }) {
 
   const [bukaProfil, setBukaProfil] = useState(false)
   const [dibuka, setDibuka] = useState<string | null>(null)
-  const [ai, setAi] = useState<LingkupAi | null>(null)
+  const [bukaAi, setBukaAi] = useState(false)
+  const [konteksAi, setKonteksAi] = useState<KonteksAi>({ judul: "Semua formasi", fokus: [], saringan: "" })
   const { resolvedTheme, setTheme } = useTheme()
 
   useEffect(() => {
@@ -98,100 +97,26 @@ export function SscasnApp({ userId }: { userId: string }) {
       .catch((e) => setGalat(e.message))
   }, [])
 
-  // Semua baris + skor, dihitung ulang saat data atau profil berubah.
-  const semua = useMemo<Baris[]>(() => {
-    if (!data) return []
-    const kamus = data.pendidikan
-    const jur = profil.jurusan.trim().toUpperCase()
-    const jenjang = jur.split(" ")[0]
-    const idxSemua = new Set<number>()
-    const idxCocok = new Set<number>()
-    kamus.forEach((p, i) => {
-      if (p.endsWith("SEMUA JURUSAN")) {
-        idxSemua.add(i)
-        if (jur && p.startsWith(jenjang + " ")) idxCocok.add(i)
-      }
-      if (p === jur) idxCocok.add(i)
-    })
-
-    const kk = [
-      ...profil.provinsi.flatMap((p) => WILAYAH[p] ?? []),
-      ...profil.kataKunciLokasi.split(","),
-    ]
-    const reLokasi = buatRegex(kk)
-    const cacheLokasi = new Map<string, boolean>()
-    const cocokLok = (l: string) => {
-      let v = cacheLokasi.get(l)
-      if (v === undefined) {
-        v = reLokasi!.test(l.includes("|") ? l.slice(l.indexOf("|") + 1) : l)
-        cacheLokasi.set(l, v)
-      }
-      return v
-    }
-
-    return data.rows.map((r) => {
-      const ketentuan = ketentuanUntuk(aturanUntuk(r), r)
-      const syarat = nilaiSyarat(r.ak, ketentuan[0], profil.akreditasi, profil.ipk)
-      const semuaJurusan = r.p.some((i) => idxSemua.has(i))
-      const cocokLokasi = reLokasi ? cocokLok(r.lokasi) : null
-      return {
-        ...r,
-        nJurusan: r.p.length,
-        semuaJurusan,
-        cocokJurusan: !jur || r.p.some((i) => idxCocok.has(i)),
-        cocokUsia:
-          profil.usia == null
-            ? null
-            : (r.usiaMin == null || profil.usia >= r.usiaMin) && (r.usiaMax == null || profil.usia <= r.usiaMax),
-        ketentuan,
-        cocokAkreditasi: syarat.akreditasi,
-        cocokIpk: syarat.ipk,
-        prov: tebakProvinsi(r.lokasi),
-        cocokLokasi,
-        skor: hitungSkor(r.jumlah, r.p.length, semuaJurusan, cocokLokasi, profil.bobot),
-      }
-    })
-  }, [data, profil])
+  const semua = useMemo<Baris[]>(() => (data ? nilaiSemua(data, profil) : []), [data, profil])
+  const perId = useMemo(() => new Map(semua.map((b) => [b.id, b])), [semua])
 
   const opsi = useMemo(() => {
     const u = (f: (b: Baris) => string) => [...new Set(semua.map(f))].sort()
     return {
       instansi: u((b) => b.instansi),
       pengadaan: u((b) => b.pengadaan),
-      jenis: u((b) => b.jenis),
+      jenis: JENIS_FORMASI.filter((j) => semua.some((b) => b.jenis === j)),
       prov: [...new Set(semua.map((b) => b.prov ?? TANPA_PROV))].sort(),
     }
   }, [semua])
 
   const daftarJurusan = useMemo(() => (data ? [...data.pendidikan].sort() : []), [data])
 
-  const hasil = useMemo(() => {
-    const kata = qTunda.toLowerCase().split(/\s+/).filter(Boolean)
-    const out = semua.filter((b) => {
-      if (hanyaJurusan && !b.cocokJurusan) return false
-      if (hanyaLokasi && b.cocokLokasi !== true) return false
-      if (hanyaUsia && b.cocokUsia === false) return false
-      if (hanyaAkreditasi && (b.cocokAkreditasi === false || b.cocokIpk === false)) return false
-      if (instansi && b.instansi !== instansi) return false
-      if (pengadaan && b.pengadaan !== pengadaan) return false
-      if (jenis && b.jenis !== jenis) return false
-      if (prov && (b.prov ?? TANPA_PROV) !== prov) return false
-      if (kata.length) {
-        const teks = `${b.jabatan} ${b.instansi} ${b.lokasi}`.toLowerCase()
-        if (!kata.every((k) => teks.includes(k))) return false
-      }
-      return true
-    })
-    const cmp: Record<Urut, (a: Baris, b: Baris) => number> = {
-      skor: (a, b) => b.skor.total - a.skor.total || b.jumlah - a.jumlah,
-      kebutuhan: (a, b) => b.jumlah - a.jumlah || b.skor.total - a.skor.total,
-      jurusan: (a, b) =>
-        (a.semuaJurusan ? 999 : a.nJurusan || 999) - (b.semuaJurusan ? 999 : b.nJurusan || 999) ||
-        b.jumlah - a.jumlah,
-      gaji: (a, b) => (b.gajiMax ?? 0) - (a.gajiMax ?? 0) || b.skor.total - a.skor.total,
-    }
-    return out.sort(cmp[urut])
-  }, [semua, qTunda, instansi, pengadaan, jenis, prov, hanyaJurusan, hanyaLokasi, hanyaUsia, hanyaAkreditasi, urut])
+  const hasil = useMemo(
+    () =>
+      saring(semua, { kata: qTunda, instansi, pengadaan, jenis, prov, hanyaJurusan, hanyaLokasi, hanyaUsia, hanyaAkreditasi, urut }),
+    [semua, qTunda, instansi, pengadaan, jenis, prov, hanyaJurusan, hanyaLokasi, hanyaUsia, hanyaAkreditasi, urut],
+  )
 
   // Jumlah yang ditampilkan kembali ke awal setiap kali hasil filter berubah.
   const tampil = halaman.untuk === hasil ? halaman.n : HALAMAN
@@ -213,7 +138,7 @@ export function SscasnApp({ userId }: { userId: string }) {
     () => semua.filter((b) => b.id in shortlist).sort((a, b) => b.skor.total - a.skor.total),
     [semua, shortlist],
   )
-  const barisDibuka = useMemo(() => semua.find((b) => b.id === dibuka) ?? null, [semua, dibuka])
+  const barisDibuka = dibuka ? (perId.get(dibuka) ?? null) : null
 
   const toggleSimpan = (id: string) => {
     clearTimeout(tundaCatatan.current.get(id))
@@ -232,9 +157,23 @@ export function SscasnApp({ userId }: { userId: string }) {
     tundaCatatan.current.set(id, setTimeout(() => simpanCatatan(id, catatan), 600))
   }
 
-  const tanyaAi = (judul: string, baris: Baris[]) => {
+  const saringanTeks = [
+    pengadaan && `jalur ${pengadaan}`,
+    jenis && `jenis ${rapi(jenis)}`,
+    prov && `lokasi ${prov}`,
+    instansi && `instansi ${instansi}`,
+    qTunda && `kata "${qTunda}"`,
+    !hanyaJurusan && "termasuk yang tidak menerima jurusanku",
+    `urut ${urut}`,
+    `${hasil.length} hasil`,
+  ]
+    .filter(Boolean)
+    .join("; ")
+
+  const tanyaAi = (judul: string, fokus: Baris[]) => {
     setDibuka(null)
-    setAi({ judul, ids: baris.slice(0, MAKS_AI).map((b) => b.id) })
+    setKonteksAi({ judul, fokus: fokus.slice(0, MAKS_FOKUS).map((b) => b.id), saringan: saringanTeks })
+    setBukaAi(true)
   }
 
   if (galat) {
@@ -255,9 +194,8 @@ export function SscasnApp({ userId }: { userId: string }) {
   }
 
   const prefLokasi = [...profil.provinsi, ...profil.kataKunciLokasi.split(",").map((x) => x.trim()).filter(Boolean)]
-  const nAi = Math.min(MAKS_AI, hasil.length)
   const akreditasiSaya = ringkasAkreditasi(profil.akreditasi)
-  const filterLain = [pengadaan, jenis, !hanyaJurusan, !hanyaUsia && profil.usia != null, !hanyaAkreditasi && (akreditasiSaya != null || profil.ipk != null)].filter(Boolean).length
+  const filterLain = [!hanyaJurusan, !hanyaUsia && profil.usia != null, !hanyaAkreditasi && (akreditasiSaya != null || profil.ipk != null)].filter(Boolean).length
 
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-5 p-4 sm:p-8">
@@ -355,6 +293,22 @@ export function SscasnApp({ userId }: { userId: string }) {
       ) : tab === "jelajah" ? (
         <>
           <section className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:gap-8">
+              <PilihChip
+                label="Jalur"
+                value={pengadaan}
+                onChange={setPengadaan}
+                semua="Semua jalur"
+                opsi={opsi.pengadaan.map((x) => ({ value: x, label: x }))}
+              />
+              <PilihChip
+                label="Jenis formasi"
+                value={jenis}
+                onChange={setJenis}
+                semua="Semua jenis"
+                opsi={opsi.jenis.map((x) => ({ value: x, label: rapi(x) }))}
+              />
+            </div>
             <div className="relative">
               <MagnifyingGlassIcon className="absolute top-3.5 left-4 size-5 text-muted-foreground" />
               <Input
@@ -415,24 +369,6 @@ export function SscasnApp({ userId }: { userId: string }) {
               }
             >
               <div className="mt-1 mb-2 grid items-end gap-3 sm:grid-cols-2">
-                <Pilih
-                  label="Jalur"
-                  cari
-                  testId="filter-jalur"
-                  value={pengadaan}
-                  onChange={setPengadaan}
-                  semua="CPNS & PPPK"
-                  opsi={opsi.pengadaan.map((x) => ({ value: x, label: x }))}
-                />
-                <Pilih
-                  label="Jenis formasi"
-                  cari
-                  testId="filter-jenis"
-                  value={jenis}
-                  onChange={setJenis}
-                  semua="Semua jenis"
-                  opsi={opsi.jenis.map((x) => ({ value: x, label: rapi(x) }))}
-                />
                 <Cek on={hanyaJurusan} set={setHanyaJurusan} label="Hanya yang menerima jurusanku" testId="hanya-jurusan" />
                 <Cek
                   on={hanyaUsia}
@@ -457,8 +393,8 @@ export function SscasnApp({ userId }: { userId: string }) {
               Ada <b>{hasil.length.toLocaleString("id-ID")} formasi</b> yang cocok, dengan total{" "}
               <b>{ringkas.kursi.toLocaleString("id-ID")} kursi</b>.
             </p>
-            <Button disabled={hasil.length === 0} onClick={() => tanyaAi(`${nAi} formasi teratas dari pencarianmu`, hasil)}>
-              <SparkleIcon weight="fill" /> Minta AI pilihkan dari {nAi} teratas
+            <Button onClick={() => tanyaAi("Pencarianmu saat ini", [])}>
+              <SparkleIcon weight="fill" /> Tanya AI
             </Button>
           </section>
 
@@ -541,7 +477,7 @@ export function SscasnApp({ userId }: { userId: string }) {
             <p className="text-base">
               <b>{tersimpan.length} formasi</b> tersimpan, diurutkan dari peluang terbaik.
             </p>
-            <Button onClick={() => tanyaAi(`${Math.min(MAKS_AI, tersimpan.length)} formasi di Pilihanku`, tersimpan)}>
+            <Button onClick={() => tanyaAi(`${tersimpan.length} formasi di Pilihanku`, tersimpan)}>
               <SparkleIcon weight="fill" /> Minta AI bantu memilih
             </Button>
           </section>
@@ -635,7 +571,19 @@ export function SscasnApp({ userId }: { userId: string }) {
         onSimpan={() => dibuka && toggleSimpan(dibuka)}
         onTanyaAi={() => barisDibuka && tanyaAi(`${rapi(barisDibuka.jabatan)} — ${barisDibuka.instansi}`, [barisDibuka])}
       />
-      <AiSheet key={ai?.ids.join(",") ?? "tutup"} lingkup={ai} profil={profil} onClose={() => setAi(null)} />
+      <AiSheet
+        open={bukaAi}
+        konteks={konteksAi}
+        profil={profil}
+        perId={perId}
+        disimpan={(id) => id in shortlist}
+        onSimpan={toggleSimpan}
+        onBuka={(id) => {
+          setBukaAi(false)
+          setDibuka(id)
+        }}
+        onClose={() => setBukaAi(false)}
+      />
     </div>
   )
 }

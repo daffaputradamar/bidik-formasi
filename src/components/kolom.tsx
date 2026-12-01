@@ -16,7 +16,7 @@ import {
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
-import { Toggle, ToggleIcon } from "@ui-sdk/react/toggle"
+import { Toggle, ToggleGroup, ToggleIcon } from "@ui-sdk/react/toggle"
 import {
   Select,
   SelectContent,
@@ -253,6 +253,46 @@ export function TombolSimpan({
         <HeartIcon weight={disimpan ? "fill" : "regular"} className="size-5" />
       </ToggleIcon>
     </Toggle>
+  )
+}
+
+/** Pilihan tunggal berupa deretan chip; menekan chip yang aktif kembali ke "semua". */
+export function PilihChip({
+  label,
+  value,
+  onChange,
+  semua,
+  opsi,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  semua: string
+  opsi: Opsi[]
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold">{label}</span>
+      <ToggleGroup
+        aria-label={label}
+        value={[value || KOSONG]}
+        onValueChange={(v) => {
+          const pilih = (v as string[])[0]
+          onChange(!pilih || pilih === KOSONG ? "" : pilih)
+        }}
+        className="flex flex-wrap gap-1.5"
+      >
+        {[{ value: KOSONG, label: semua }, ...opsi].map((o) => (
+          <Toggle
+            key={o.value}
+            value={o.value}
+            className="h-auto rounded-full! border-control-edge bg-card px-3.5 py-1.5 text-sm hover:bg-muted data-pressed:border-primary data-pressed:bg-primary data-pressed:font-semibold data-pressed:text-primary-foreground"
+          >
+            {o.label}
+          </Toggle>
+        ))}
+      </ToggleGroup>
+    </div>
   )
 }
 

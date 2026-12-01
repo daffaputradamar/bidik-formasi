@@ -1,9 +1,9 @@
 import { desc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "@/db"
-import { padatkan } from "./payload"
+import { padatkan, urai } from "./payload"
 import { syaratAkreditasi } from "./akreditasi"
 import { tandaDari, urutkanTanda } from "./tanda"
-import type { FormasiDetail, FormasiRaw, Meta } from "./types"
+import type { FormasiDetail, FormasiPayload, FormasiRaw, Meta } from "./types"
 
 // Payload daftar (~9 ribu baris) disusun sekali per sinkronisasi lalu disimpan di memori.
 let cache: { kunci: string; json: string } | null = null
@@ -83,4 +83,13 @@ export async function detailBanyak(ids: string[]): Promise<FormasiDetail[]> {
   const rows = await db.select().from(schema.formasi).where(inArray(schema.formasi.id, ids))
   const lengkap = new Map((await lengkapi(rows)).map((d) => [d.id, d]))
   return ids.map((id) => lengkap.get(id)).filter((d) => d !== undefined)
+}
+
+let cacheUrai: { json: string; data: FormasiPayload } | null = null
+
+/** Daftar formasi yang sudah diurai, untuk dinilai di server (alat cari milik AI). */
+export async function dataFormasi(): Promise<FormasiPayload> {
+  const json = await payloadJson()
+  if (cacheUrai?.json !== json) cacheUrai = { json, data: urai(JSON.parse(json)) }
+  return cacheUrai.data
 }
