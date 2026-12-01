@@ -1,6 +1,6 @@
 # AI recommendations
 
-The "Rekomendasi AI" section asks Claude to rank the best 10, 15 or 20 formasi from the current search, each with a reason and a caution, after a one-paragraph summary. The result stays on the device until the user asks again. Each request counts toward the user's 20 AI requests a day.
+The "Rekomendasi AI" section asks Claude to rank the best 10, 15 or 20 formasi from the current search, each with a reason and a caution, after a one-paragraph summary. The result stays on the device until the user asks again. Each request counts toward the user's 50 AI requests a day.
 
 ## Sub-features
 
@@ -31,4 +31,4 @@ Preconditions:
 
 - A request takes a minute or more; the journey allows four.
 - The AI may legitimately return fewer picks than asked when the search has fewer formasi.
-- Never run this journey in a loop: there is no mock, and the quota stops it after 20 requests a day.
+- Never run this journey in a loop: there is no mock, and the quota stops it after 50 requests a day.

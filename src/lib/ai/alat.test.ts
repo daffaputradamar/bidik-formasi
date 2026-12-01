@@ -84,9 +84,3 @@ test("tampilkan_formasi shows only known formasi as cards", async () => {
   expect(peristiwa).toEqual([{ t: "formasi", judul: "Pilihan terbaik", ids: ["bps-bali"] }])
   expect((await alat.jalankan("tampilkan_formasi", { judul: "x", ids: ["tidak-ada"] })).is_error).toBe(true)
 })
-
-test("saran_lanjutan sends the follow-up questions to the panel", async () => {
-  const { alat, peristiwa } = siapkan()
-  await alat.jalankan("saran_lanjutan", { pertanyaan: ["Yang di Bali?", "Dokumennya apa saja?"] })
-  expect(peristiwa).toEqual([{ t: "saran", d: ["Yang di Bali?", "Dokumennya apa saja?"] }])
-})

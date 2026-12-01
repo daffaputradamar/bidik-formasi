@@ -91,4 +91,4 @@ It stops only the process this harness started (the pid in `verify-state.json`, 
 - **Two dev servers.** Next 16 refuses a second `next dev` in the same folder. The verification instance works only because of `NEXT_DIST_DIR` in `next.config.ts`; keep that line.
 - **First visit.** With no saved profile, the profile panel opens by itself once the profile request settles, a moment after sign-in, and makes the rest of the page inert until it closes. Journeys wait for it and close it; a journey that clicks before then hangs on an inert element.
 - **Debounced saves.** Notes and profile changes save about 0.7 s after the last keystroke. Wait about 1.5 s before reading the database.
-- **AI quota.** Each `rekomendasi-ai` run uses one of the test user's 20 daily AI requests and costs real money; cleanup resets the count.
+- **AI quota.** Each `rekomendasi-ai`, `tanya-ai` or `tanya-ai-sumber` run uses one of the test user's 50 daily AI requests and costs real money; cleanup resets the count.

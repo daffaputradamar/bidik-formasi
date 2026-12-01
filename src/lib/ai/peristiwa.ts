@@ -4,13 +4,20 @@ export type Peristiwa =
   | { t: "langkah"; d: string }
   | { t: "formasi"; judul: string; ids: string[] }
   | { t: "saran"; d: string[] }
+  | { t: "sumber"; d: Tautan[] }
   | { t: "galat"; d: string }
+
+export interface Tautan {
+  url: string
+  judul: string
+}
 
 /** Isi satu balasan AI, urut seperti yang dialami pengguna. */
 export type Bagian =
   | { jenis: "teks"; teks: string }
   | { jenis: "langkah"; teks: string }
   | { jenis: "formasi"; judul: string; ids: string[] }
+  | { jenis: "sumber"; tautan: Tautan[] }
 
 export interface Pesan {
   role: "user" | "assistant"
@@ -24,11 +31,23 @@ export interface KonteksAi {
   saringan: string
 }
 
-/** Riwayat dikirim ke server sebagai teks; kartu yang pernah ditampilkan ditulis dengan id-nya. */
+/** 50 tanya-jawab: satu pesan pengguna dan satu balasan AI masing-masing. */
+export const MAKS_RIWAYAT = 100
+
+function bagianKeTeks(b: Bagian): string {
+  switch (b.jenis) {
+    case "teks":
+      return b.teks
+    case "formasi":
+      return `[Kartu ditampilkan: ${b.judul} — ${b.ids.join(", ")}]`
+    case "sumber":
+      return `[Sumber: ${b.tautan.map((t) => t.url).join(", ")}]`
+    case "langkah":
+      return ""
+  }
+}
+
+/** Riwayat dikirim ke server sebagai teks; kartu dan sumber yang pernah ditampilkan ditulis dengan id atau alamatnya. */
 export function pesanKeTeks(p: Pesan): string {
-  return p.bagian
-    .flatMap((b) =>
-      b.jenis === "teks" ? [b.teks] : b.jenis === "formasi" ? [`[Kartu ditampilkan: ${b.judul} — ${b.ids.join(", ")}]`] : [],
-    )
-    .join("\n\n")
+  return p.bagian.map(bagianKeTeks).filter(Boolean).join("\n\n")
 }

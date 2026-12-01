@@ -323,6 +323,34 @@ export const JOURNEYS = {
     },
   },
 
+  "tanya-ai-sumber": {
+    feature: "tanya-ai",
+    costsMoney: true,
+    async run({ page, signIn, ev }) {
+      await signInAndDismiss({ page, signIn, ev })
+      await page.getByRole("button", { name: "Tanya AI", exact: true }).click()
+      const panel = page.getByRole("dialog", { name: /Tanya AI/ })
+      await panel.waitFor({ timeout: TIMEOUT })
+      await panel
+        .getByRole("textbox", { name: "Pertanyaan untuk AI" })
+        .fill("Di mana alamat kantor Balai Besar Perbenihan dan Perlindungan Tanaman Perkebunan Surabaya?")
+      await panel.getByRole("button", { name: "Kirim" }).click()
+      ev.step("asked for the office address of BBPPTP Surabaya, which the formasi data does not contain")
+      const log = panel.getByRole("log", { name: "Percakapan dengan AI" })
+      await log.getByText(/^Mencari di internet/).first().waitFor({ timeout: 120_000 })
+      ev.step(`AI searched the web: ${await log.getByText(/^Mencari di internet/).first().innerText()}`)
+      await panel.getByRole("button", { name: "Kirim" }).waitFor({ timeout: 240_000 })
+      // Only the answer's own text counts; follow-up buttons can mention Jombang too.
+      const jawaban = (await log.getByRole("paragraph").allInnerTexts()).filter((t) => !t.startsWith("Mencari")).join("\n")
+      expect(/Jombang/i.test(jawaban), `answer does not name Jombang: ${jawaban.slice(-800)}`)
+      expect(!/setahuku|dugaanku/i.test(jawaban), "answer still uses 'setahuku' or 'dugaanku'")
+      const sumber = log.getByRole("region", { name: "Sumber dari internet" }).getByRole("link")
+      expect((await sumber.count()) >= 1, "no source links under the answer")
+      ev.step(`answer names Jombang and cites ${await sumber.count()} source(s), first ${await sumber.first().getAttribute("href")}`)
+      await ev.shot("01-sumber")
+    },
+  },
+
   "rekomendasi-ai": {
     feature: "rekomendasi-ai",
     costsMoney: true,

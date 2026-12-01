@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
-import { ArrowClockwiseIcon, CaretRightIcon, CheckCircleIcon, MagnifyingGlassIcon, PaperPlaneRightIcon, StopIcon } from "@phosphor-icons/react"
+import { ArrowClockwiseIcon, ArrowSquareOutIcon, CaretRightIcon, CheckCircleIcon, MagnifyingGlassIcon, PaperPlaneRightIcon, StopIcon } from "@phosphor-icons/react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Spinner } from "@/components/ui/spinner"
 import { cn, rapi } from "@/lib/utils"
-import { pesanKeTeks, type Bagian, type KonteksAi, type Peristiwa, type Pesan } from "@/lib/ai/peristiwa"
+import { MAKS_RIWAYAT, pesanKeTeks, type Bagian, type KonteksAi, type Peristiwa, type Pesan } from "@/lib/ai/peristiwa"
 import type { Baris } from "@/lib/nilai"
 import type { Profil } from "@/lib/types"
 import { PilPeluang } from "./formasi-card"
@@ -42,6 +42,8 @@ function terapkan(bagian: Bagian[], p: Peristiwa): Bagian[] {
       return [...bagian, { jenis: "langkah", teks: p.d }]
     case "formasi":
       return [...bagian, { jenis: "formasi", judul: p.judul, ids: p.ids }]
+    case "sumber":
+      return [...bagian, { jenis: "sumber", tautan: p.d }]
     case "galat":
       return [...bagian, { jenis: "teks", teks: `\n\n**Gagal:** ${p.d}` }]
     case "saran":
@@ -114,7 +116,10 @@ export function AiSheet({
   async function kirim(teks: string) {
     const pertanyaan = teks.trim()
     if (!pertanyaan || sibuk) return
-    const riwayat = pesan.map((p) => ({ role: p.role, content: pesanKeTeks(p) })).filter((p) => p.content)
+    const riwayat = pesan
+      .map((p) => ({ role: p.role, content: pesanKeTeks(p) }))
+      .filter((p) => p.content)
+      .slice(-MAKS_RIWAYAT)
     setPesan((p) => [...p, { role: "user", bagian: [{ jenis: "teks", teks: pertanyaan }] }, { role: "assistant", bagian: [] }])
     setSaran([])
     setInput("")
@@ -203,6 +208,22 @@ export function AiSheet({
                         {jalan ? <Spinner /> : b.teks.startsWith("Mencari") ? <MagnifyingGlassIcon weight="bold" /> : <CheckCircleIcon weight="bold" />}
                         {b.teks}
                       </p>
+                    )
+                  }
+                  if (b.jenis === "sumber") {
+                    return (
+                      <section key={j} aria-label="Sumber dari internet" className="flex flex-col gap-1 rounded-xl bg-muted/60 p-3 text-xs">
+                        <p className="font-semibold">Sumber</p>
+                        <ul className="flex flex-col gap-1">
+                          {b.tautan.map((t) => (
+                            <li key={t.url}>
+                              <a href={t.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline">
+                                {t.judul} <ArrowSquareOutIcon weight="bold" className="size-3" />
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
                     )
                   }
                   if (b.jenis === "formasi") {

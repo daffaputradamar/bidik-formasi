@@ -30,10 +30,6 @@ const Tampilkan = z.object({
   ids: z.array(z.string()).min(1).max(12).describe("id formasi, urut dari yang paling direkomendasikan"),
 })
 
-const Saran = z.object({
-  pertanyaan: z.array(z.string()).min(2).max(4).describe("Pertanyaan lanjutan singkat dari sudut pandang pelamar"),
-})
-
 const skema = (s: z.ZodType) => {
   const json = z.toJSONSchema(s) as Record<string, unknown>
   delete json.$schema
@@ -59,11 +55,6 @@ export const DEFINISI_ALAT: Anthropic.Beta.BetaTool[] = [
       "Menampilkan formasi sebagai kartu interaktif di obrolan (pengguna bisa menyimpan dan membuka rinciannya). Pakai ini setiap kali kamu merekomendasikan atau membandingkan formasi, alih-alih menulis daftar panjang di teks.",
     input_schema: skema(Tampilkan),
   },
-  {
-    name: "saran_lanjutan",
-    description: "Menampilkan 2-4 pertanyaan lanjutan sebagai tombol yang bisa diklik pengguna. Panggil sekali di akhir setiap jawaban.",
-    input_schema: skema(Saran),
-  },
 ]
 
 const temukan = (daftar: string[], dicari: string) => {
@@ -78,7 +69,7 @@ function ringkasBaris(b: Baris) {
     jabatan: rapi(b.jabatan),
     instansi: b.instansi,
     unit: rapi(b.unit || b.lokasi),
-    provinsi: b.prov ?? "kantor pusat / belum jelas",
+    provinsi: b.prov ?? "tidak terdeteksi dari nama unit",
     jalur: `${b.pengadaan} / ${rapi(b.jenis)}`,
     kursi: b.jumlah,
     jurusanBolehMelamar: b.semuaJurusan ? "semua jurusan" : b.nJurusan,
@@ -105,7 +96,7 @@ function hitungTeratas(baris: Baris[], kunci: (b: Baris) => string) {
 type Hasil = { content: string; is_error?: boolean }
 const galat = (pesan: string): Hasil => ({ content: pesan, is_error: true })
 
-/** Alat untuk satu giliran obrolan; `kirim` meneruskan langkah, kartu dan saran ke panel. */
+/** Alat untuk satu giliran obrolan; `kirim` meneruskan langkah dan kartu ke panel. */
 export function buatAlat(semua: Baris[], kirim: (p: Peristiwa) => void) {
   const perId = new Map(semua.map((b) => [b.id, b]))
   const unik = (f: (b: Baris) => string) => [...new Set(semua.map(f))]
@@ -143,7 +134,7 @@ export function buatAlat(semua: Baris[], kirim: (p: Peristiwa) => void) {
         total: hasil.length,
         totalKursi: hasil.reduce((n, b) => n + b.jumlah, 0),
         perInstansi: hitungTeratas(hasil, (b) => b.instansi),
-        perProvinsi: hitungTeratas(hasil, (b) => b.prov ?? "kantor pusat / belum jelas"),
+        perProvinsi: hitungTeratas(hasil, (b) => b.prov ?? "tidak terdeteksi dari nama unit"),
         formasi: potong.map(ringkasBaris),
         sisa: Math.max(0, hasil.length - lewati - potong.length),
       }),
@@ -200,11 +191,6 @@ export function buatAlat(semua: Baris[], kirim: (p: Peristiwa) => void) {
         return pakai(Rincian, rincian)
       case "tampilkan_formasi":
         return pakai(Tampilkan, tampilkan)
-      case "saran_lanjutan":
-        return pakai(Saran, (a) => {
-          kirim({ t: "saran", d: a.pertanyaan })
-          return { content: "Saran ditampilkan." }
-        })
       default:
         return galat(`Alat "${nama}" tidak dikenal.`)
     }

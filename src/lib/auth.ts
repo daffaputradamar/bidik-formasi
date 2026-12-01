@@ -10,7 +10,7 @@ export async function penggunaSekarang(): Promise<string | null> {
 
 export const belumMasuk = () => Response.json({ error: "Silakan masuk dulu." }, { status: 401 })
 
-const KUOTA = Math.max(1, Number(process.env.AI_DAILY_QUOTA) || 20)
+const KUOTA = Math.max(1, Number(process.env.AI_DAILY_QUOTA) || 50)
 
 /**
  * Mencatat satu permintaan AI. Mengembalikan false bila jatah harian pengguna habis.

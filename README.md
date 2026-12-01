@@ -26,7 +26,7 @@ semuanya dengan data contoh tanpa perlu login (hanya di mode dev).
 | `DATABASE_URL` | Postgres. Lokal: dari `compose.yaml`. Produksi: connection string **pooled** Neon |
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Login (dashboard.clerk.com → API keys) |
 | `ANTHROPIC_API_KEY` | Fitur AI |
-| `AI_DAILY_QUOTA` | Batas permintaan AI per pengguna per hari (default 20) |
+| `AI_DAILY_QUOTA` | Batas permintaan AI per pengguna per hari (default 50) |
 | `ANTHROPIC_MODEL` | Opsional, default `claude-opus-5-5` |
 
 ## Aturan dari pengumuman instansi
