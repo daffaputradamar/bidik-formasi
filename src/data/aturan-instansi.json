@@ -1,0 +1,1124 @@
+[
+  {
+    "instansi": "Badan Gizi Nasional",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://drive.google.com/file/d/15rhLSxg2MdqSynsw23b4m_PRjCuQHhyz/view?usp=sharing",
+      "judul": "Pengumuman tentang Pelaksanaan Seleksi Pengadaan Calon Pegawai Negeri Sipil Badan Gizi Nasional Tahun Anggaran 2026",
+      "nomor": "001/PANSELNAS.BGN/XI/2026",
+      "tanggal": "2026-11-27"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "baik-sekali",
+        "akreditasiProdi": "baik-sekali",
+        "ipkMin": 3,
+        "kutipan": "perguruan tinggi dan program studi yang terakreditasi paling rendah B/Baik Sekali pada Badan Akreditasi Nasional Perguruan Tinggi"
+      },
+      {
+        "jenis": [
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "baik-sekali",
+        "akreditasiProdi": "baik-sekali",
+        "ipkMin": 2.75,
+        "kutipan": "memiliki IPK paling rendah 2,75 (dua koma tujuh lima) pada skala 4,00"
+      },
+      {
+        "jenis": [
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "unggul",
+        "akreditasiProdi": "unggul",
+        "ipkMin": 3,
+        "kutipan": "berasal dari perguruan tinggi terakreditasi A/Unggul dan program studi terakreditasi A/Unggul"
+      }
+    ],
+    "lainnya": [
+      "Semua formasi mensyaratkan ijazah S-1 atau D-IV; Surat Keterangan Lulus atau ijazah sementara tidak berlaku.",
+      "Wajib bersedia ditempatkan di seluruh wilayah NKRI dan seluruh satuan kerja Badan Gizi Nasional (ada surat pernyataan penempatan bermeterai).",
+      "Tidak boleh mengajukan pindah antarsatuan kerja atau pindah instansi dengan alasan pribadi paling singkat 5 tahun sejak diangkat CPNS.",
+      "Pelamar cum laude wajib berpredikat 'dengan pujian' dan jenjang paling rendah S-1/D-IV."
+    ],
+    "catatan": "Sumber adalah PDF di Google Drive yang ditautkan dari halaman resmi https://www.bgn.go.id/news/pengumuman/pengumuman-seleksi-cpns-badan-gizi-nasional-tahun-anggaran-2026. Disabilitas dan Papua memenuhi persyaratan umum huruf A kecuali IPK, sehingga akreditasi B/Baik Sekali tetap berlaku dan IPK turun ke 2,75. Cum laude memenuhi huruf A termasuk IPK 3,00, ditambah akreditasi A/Unggul."
+  },
+  {
+    "instansi": "Badan Intelijen Negara",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://bin.go.id/Dokumen/DownloadFile?ID=ff356f73-0556-425d-9365-e5df6fe56d44&Extension=.pdf&FileName=ff356f73-0556-425d-9365-e5df6fe56d44",
+      "judul": "Pengumuman Seleksi Penerimaan Calon Pegawai Negeri Sipil Badan Intelijen Negara Tahun Anggaran 2026",
+      "nomor": "PENG-01/PANSEL CPNS/XI/2026",
+      "tanggal": "November 2026"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [
+          "D-III",
+          "D-IV",
+          "S-1",
+          "S-2"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3.3,
+        "kutipan": "Bagi lulusan Perguruan Tinggi Negeri dan/atau Perguruan Tinggi Swasta Akreditasi Unggul, IPK (skala 4) minimal 3,30 (tiga koma tiga nol)."
+      }
+    ],
+    "lainnya": [
+      "Lulusan perguruan tinggi swasta yang tidak berakreditasi Unggul wajib IPK minimal 3,50.",
+      "Lulusan SLTA wajib nilai rata-rata ijazah minimal 90 dan ijazah bukan Paket C.",
+      "Belum pernah menikah dan bersedia tidak menikah selama berstatus CPNS.",
+      "Tinggi badan pria minimal 160 cm dan wanita minimal 155 cm dengan berat badan ideal.",
+      "Tidak buta warna, kacamata maksimal plus/minus 1,0, dan tidak bertato/bertindik (wanita boleh di telinga) kecuali karena agama atau adat.",
+      "Bersedia ditempatkan di seluruh wilayah Indonesia atau negara lain yang ditentukan BIN."
+    ],
+    "catatan": "Hanya formasi umum. IPK minimal bergantung jenis kampus: 3,30 untuk PTN atau PTS berakreditasi Unggul, 3,50 untuk PTS selain Unggul; ipkMin diisi 3,30 sebagai batas terendah. bin.go.id menolak curl (tantangan bot F5), jadi peng.pdf diunduh dari salinan formasi-cpns.web.id/static/pdf/skb-2026/27-bin.pdf; SHA-256-nya sama persis dengan berkas resmi yang diambil lewat browser dari tautan sumber. Halaman 1 PDF hasil pindai tanpa lapisan teks (dibaca dari gambar: dasar, usia, belum menikah); halaman 2 dst. punya teks OCR dengan salah ketik kecil. Lampiran (jabatan dan persyaratan khusus per jabatan) tidak diperiksa."
+  },
+  {
+    "instansi": "Badan Pemeriksa Keuangan",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://rekrutmen-asn.bpk.go.id/wp-content/uploads/2026/11/1-S.Peng-Pengumuman-Tentang-Pengadaan-Calon-Pegawai-Negeri-Sipil-Pada-Pelaksana-Badan-Pemeriksa-Keuangan-TA-2026.pdf",
+      "judul": "Pengumuman tentang Pengadaan Calon Pegawai Negeri Sipil pada Pelaksana Badan Pemeriksa Keuangan Tahun Anggaran 2026",
+      "nomor": "01/B/S.Peng/SETJEN/KPG.02.01/11/2026",
+      "tanggal": "27 November 2026"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3,
+        "kutipan": "dalam negeri dan/atau program studi yang terakreditasi pada Badan Akreditasi Nasional Perguruan Tinggi dan/atau Lembaga Akreditasi Mandiri pada saat kelulusan dengan ketentuan IPK minimal 3,00 (tiga koma nol nol)."
+      }
+    ],
+    "lainnya": [
+      "Ikatan wajib kerja 5 tahun: tidak boleh menolak atau menunda penempatan pertama dan tidak boleh mengajukan pindah tempat tugas.",
+      "CPNS yang ditempatkan pertama kali di Regional Kalimantan atau Sulawesi, Maluku, Papua, Bali, dan Nusa Tenggara wajib berkarier di regional itu minimal 8 tahun.",
+      "Formasi Putra/Putri Papua hanya bisa memilih Regional Sulawesi, Maluku, Papua, Bali, dan Nusa Tenggara.",
+      "Pelamar memilih regional penempatan di SSCASN dan wajib bersedia ditempatkan di unit kerja mana pun dalam regional itu.",
+      "Formasi disabilitas: harus mampu beraktivitas mandiri, berkomunikasi lisan dan tulisan, memakai komputer, dan mengunggah video kemampuan.",
+      "Usia maksimal 35 tahun 0 bulan 0 hari saat mendaftar."
+    ],
+    "catatan": "Hanya ada formasi Umum, Putra/Putri Papua, dan Penyandang Disabilitas (tidak ada formasi lulusan terbaik). Syarat IPK 3,00 dan akreditasi berlaku sama untuk semua jenis dan jenjang (S-1/D-IV dan D-III); tidak ada peringkat akreditasi minimal, hanya \"perguruan tinggi dalam negeri dan/atau program studi yang terakreditasi\"."
+  },
+  {
+    "instansi": "Badan Pengawasan Keuangan dan Pembangunan",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://storage-sdm.bpkp.go.id/rekrutmen/cms-public/assets/42831bd0a1570ec06f14c3985ee3d08314e11fdcf84323737e6a097634f9cd4b.pdf",
+      "judul": "Pengumuman tentang Pengadaan Pegawai Negeri Sipil Badan Pengawasan Keuangan dan Pembangunan Tahun Anggaran 2026",
+      "nomor": "KP.00.01/PENG-2/SU/02/2026",
+      "tanggal": "2026-11-27"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3,
+        "kutipan": "institusi perguruan tinggi dan program studi yang telah terakreditasi pada pangkalan data Badan Akreditasi Nasional Perguruan Tinggi (BAN-PT); g. Memiliki Indeks Prestasi Kumulatif (IPK) paling rendah 3.00 (dari skala 4.00);"
+      }
+    ],
+    "lainnya": [
+      "CPNS BPKP wajib menjalani ikatan wajib kerja selama 5 tahun.",
+      "Mengundurkan diri selama ikatan wajib kerja dikenai ganti rugi Rp50.000.000.",
+      "Bersedia ditempatkan di seluruh wilayah NKRI atau negara lain yang ditentukan BPKP.",
+      "Hanya ada formasi Umum dan Penyandang Disabilitas, tanpa formasi Putra/Putri Papua atau Lulusan Terbaik."
+    ],
+    "catatan": "PDF resmi dari portal rekrutmen.bpkp.go.id (halaman /rekrutmen/cpns-2026, berkas \"00 Pengumuman Pengadaan PNS BPKP TA 2026_signed.pdf\"). Tidak ada peringkat akreditasi minimal; cukup perguruan tinggi dan program studi terakreditasi BAN-PT. Nomor pengumuman memang tertulis .../02/2026 walau ditandatangani 27 November 2026."
+  },
+  {
+    "instansi": "Badan Pusat Statistik",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://casn.bps.go.id/assets/docs/2026/20261129-Pengumuman-Lowongan-CPNS-BPS-Tahun-2026.pdf",
+      "judul": "Pengumuman Seleksi Pengadaan Calon Pegawai Negeri Sipil (CPNS) di Lingkungan Badan Pusat Statistik Tahun Anggaran 2026",
+      "nomor": "B-2/02000/KP.100/2026",
+      "tanggal": "2026-11-29"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.75,
+        "kutipan": "dengan Indeks Prestasi Kumulatif (IPK) minimal 2,75 (dua koma tujuh lima) skala 4,00 (empat koma nol);"
+      }
+    ],
+    "lainnya": [
+      "Bersedia ditempatkan di Badan Pusat Statistik di seluruh wilayah Indonesia.",
+      "Mampu mengoperasikan komputer dan bekerja dalam mobilitas yang tinggi.",
+      "Bukti akreditasi program studi wajib diunggah saat pendaftaran.",
+      "Pelamar disabilitas wajib mengirim tautan video singkat (maksimal 10 menit) yang memperlihatkan kondisi fisik dan kemampuan mengoperasikan komputer."
+    ],
+    "catatan": "Akreditasi: perguruan tinggi dalam negeri dan/atau program studi yang terakreditasi BAN-PT pada saat kelulusan, tanpa peringkat minimal. BPS 2026 tidak membuka formasi Lulusan Terbaik; hanya Umum, Disabilitas, dan Putra/Putri Papua untuk Pranata Komputer Ahli Pertama dan Statistisi Ahli Pertama."
+  },
+  {
+    "instansi": "Badan Siber dan Sandi Negara",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://www.bssn.go.id/media/uploads/2026/11/PUM-Seleksi-Pengadaan-CPNS-BSSN-TA-2026_sign_signed.pdf",
+      "judul": "Pengumuman tentang Seleksi Pengadaan Calon Pegawai Negeri Sipil (CPNS) Badan Siber dan Sandi Negara Tahun Anggaran 2026",
+      "nomor": "PENG.102/BSSN/SU/KP.02.01/11/2026",
+      "tanggal": "2026-11-26"
+    },
+    "ketentuan": [],
+    "lainnya": [
+      "Seluruh formasi untuk lulusan SMA/MA/SMK sederajat, jadi tidak ada syarat IPK atau akreditasi.",
+      "Nilai rapor Matematika dan Bahasa Inggris masing-masing minimal 80,00 pada semester I sampai VI.",
+      "Tidak buta warna, baik parsial maupun total.",
+      "Bersedia ditempatkan pada unit kerja dengan pola piket 24/7, termasuk hari libur.",
+      "Tidak mengajukan pindah dengan alasan pribadi paling singkat 5 tahun sejak diangkat PNS.",
+      "Bersedia ditempatkan di seluruh wilayah NKRI atau negara lain yang ditentukan."
+    ],
+    "catatan": "Pengumuman resmi ditemukan, tetapi formasinya hanya kualifikasi SLTA sederajat (Umum dan Penyandang Disabilitas), sehingga tidak ada ketentuan akreditasi atau IPK yang bisa dicatat."
+  },
+  {
+    "instansi": "Kejaksaan Republik Indonesia",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://rekrutmen.kejaksaan.go.id/media/pengumuman/2026/PENG-1_2026_Pengadaan_CPNS_2026_signed.pdf",
+      "judul": "Pengumuman Pelaksanaan Seleksi Pengadaan Calon Pegawai Negeri Sipil Kejaksaan Republik Indonesia Tahun Anggaran 2026",
+      "nomor": "PENG-1/C/Cp.2/11/2026",
+      "tanggal": "November 2026"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "baik-sekali",
+        "akreditasiProdi": "baik-sekali",
+        "ipkMin": 3,
+        "kutipan": "Formasi Umum 3,00 dari skala 4,00"
+      },
+      {
+        "jenis": [
+          "PENYANDANG DISABILITAS"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "baik-sekali",
+        "akreditasiProdi": "baik-sekali",
+        "ipkMin": 2.75,
+        "kutipan": "Formasi Disabilitas 2,75 dari skala 4,00"
+      },
+      {
+        "jenis": [
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.75,
+        "kutipan": "Formasi Putra/Putri Papua Terakreditasi"
+      },
+      {
+        "jenis": [
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "unggul",
+        "akreditasiProdi": "unggul",
+        "ipkMin": null,
+        "kutipan": "pelamar harus berasal dari perguruan tinggi dan program studi terakreditasi A/Unggul pada saat kelulusan."
+      }
+    ],
+    "lainnya": [
+      "Tinggi badan minimal 160 cm (putra) dan 155 cm (putri), kecuali formasi disabilitas.",
+      "Tidak buta warna parsial maupun total dan tidak bertato; putra juga tidak bertindik (kecuali formasi disabilitas).",
+      "Jaksa Ahli Pertama: usia maksimal 24 tahun, belum pernah menikah, dan bersedia tidak menikah sampai diangkat PNS.",
+      "Wajib sertifikat bahasa Inggris, mis. TOEFL Prediction minimal 450 (S-1/D-IV/S-2/Profesi) atau 400 (D-III).",
+      "Tidak boleh pindah satuan kerja atau instansi dengan alasan pribadi minimal 5 tahun sejak diangkat CPNS.",
+      "Bersedia ditempatkan di seluruh wilayah Indonesia atau negara lain yang ditentukan Kejaksaan."
+    ],
+    "catatan": "Akreditasi berlaku untuk perguruan tinggi dan program studi sekaligus (satu kolom di tabel). Formasi cum laude tidak punya IPK minimal; syaratnya predikat cum laude dari PT dan prodi A/Unggul. Tanggal tanda tangan terbaca buruk di teks PDF (\".2t November 2026\")."
+  },
+  {
+    "instansi": "Kementerian Agama",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://cms2025.kemenag.go.id/storage/files/Pengumuman%20tentang%20Pengadaan%20Calon%20Pegawai%20Negeri%20Sipil%20Kementerian%20Agama%20Tahun%20Anggaran%202026.pdf",
+      "judul": "Pengumuman tentang Pengadaan Calon Pegawai Negeri Sipil Kementerian Agama Republik Indonesia Tahun Anggaran 2026",
+      "nomor": "1/SJ/KP.00.1/Peng/11/2026",
+      "tanggal": "30 November 2026"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": null,
+        "kutipan": "memiliki ijazah dari perguruan tinggi dalam negeri dan/atau program studi yang terakreditasi pada Badan Akreditasi Nasional Perguruan Tinggi dan/atau Lembaga Akreditasi Mandiri pada saat kelulusan"
+      }
+    ],
+    "lainnya": [
+      "Seluruh 5.840 formasi adalah dosen PTKN (Asisten Ahli dan Lektor) dengan kualifikasi S-2 atau S-3.",
+      "Tidak boleh mengajukan pindah unit kerja atau instansi dengan alasan pribadi paling singkat 5 tahun sejak diangkat CPNS.",
+      "Bersedia ditempatkan di seluruh wilayah NKRI atau negara lain yang ditentukan instansi.",
+      "Formasi di UIII wajib skor bahasa Inggris minimal IELTS 7.0 / TOEFL iBT 94 / TOEFL ITP 600 / PTE Academic 65, diutamakan lulusan luar negeri.",
+      "Wajib mengunggah tangkapan layar status akreditasi program studi dari laman BAN-PT atau surat akreditasi perguruan tinggi.",
+      "SKB berbobot 60%: CAT BKN 50%, praktik dan sikap kerja berwawasan moderasi beragama 40%, wawancara moderasi beragama 10%."
+    ],
+    "catatan": "PDF resmi dari kemenag.go.id (halaman https://kemenag.go.id/informasi/pengumuman-pengadaan-calon-pegawai-negeri-sipil-kementerian-agama-republik-indonesia-tahun-anggaran-2026, berkas di cms2025.kemenag.go.id). PDF berupa pindaian tanpa lapisan teks, sehingga peng.txt adalah transkripsi manual halaman yang relevan. Pengumuman dan Lampiran II (rincian formasi, 171 halaman, ada teksnya) tidak menyebut IPK minimal maupun peringkat akreditasi minimal; syaratnya hanya terakreditasi BAN-PT/LAM pada saat kelulusan. Formasi Kemenag belum ada di snapshot portal 30 November 2026 (pengumuman terbit 30 November 2026), jadi penulisan jenjang di portal belum bisa dicocokkan. Tidak ada formasi Lulusan Terbaik."
+  },
+  {
+    "instansi": "Kementerian Hak Asasi Manusia",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://cdn3.kemenham.go.id/Pengumuman%20Pengadaan%20CPNS%20Kementerian%20HAM%20TA%202026.pdf",
+      "judul": "Pengumuman tentang Pengadaan Calon Pegawai Negeri Sipil (CPNS) Kementerian Hak Asasi Manusia Republik Indonesia Tahun 2026",
+      "nomor": "SEK-1143.KP.02.01 Tahun 2026",
+      "tanggal": "2026-11-27"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "S-2",
+          "S-1",
+          "D-IV"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.75,
+        "kutipan": "Program Studi yang terakreditasi dalam Badan Akreditasi Nasional Perguruan Tinggi (BAN-PT) dan/atau Lembaga Akreditasi Mandiri (LAM) pada saat kelulusan dibuktikan dengan tanggal kelulusan yang tertulis pada ijazah dengan Indeks Prestasi Kumulatif (IPK) minimal 2,75"
+      },
+      {
+        "jenis": [
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [
+          "S-1",
+          "D-IV"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "unggul",
+        "akreditasiProdi": "unggul",
+        "ipkMin": 2.75,
+        "kutipan": "negeri terakreditasi A/unggul dan program studi terakreditasi A/unggul pada saat kelulusan"
+      }
+    ],
+    "lainnya": [
+      "Formasi Lulusan Terbaik wajib berpredikat cum laude, dan nilai SKD kumulatif minimal 311 dengan TIU minimal 85.",
+      "Bersedia ditempatkan di unit kerja Kementerian HAM di seluruh wilayah NKRI.",
+      "Pelamar boleh memakai nilai SKD tahun anggaran 2024 jika melamar dengan NIK dan jenjang pendidikan yang sama.",
+      "Yang mengundurkan diri setelah lulus akhir atau mendapat NI CPNS dilarang melamar ASN selama 2 tahun anggaran berikutnya.",
+      "Widyaiswara Ahli Pertama mensyaratkan S-2; Pengadministrasi Perkantoran menerima lulusan SLTA sederajat."
+    ],
+    "catatan": "Untuk Umum, Disabilitas dan Papua tidak ada peringkat akreditasi minimal: PT \"dan/atau\" prodi terakreditasi BAN-PT/LAM pada saat lulus. IPK 2,75 tertulis di persyaratan umum per jabatan (S-2 Widyaiswara dan S-1/D-IV jabatan ahli pertama) dan tidak dikecualikan untuk Lulusan Terbaik, tetapi Lulusan Terbaik juga wajib predikat cum laude dari PT dan prodi terakreditasi A/Unggul. Pengadministrasi Perkantoran (SLTA) tidak punya syarat IPK atau akreditasi."
+  },
+  {
+    "instansi": "Kementerian Hukum",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://casn.kemenkum.go.id/download/1",
+      "judul": "Pengumuman Seleksi Pengadaan Calon Pegawai Negeri Sipil Kementerian Hukum Republik Indonesia Tahun Anggaran 2026",
+      "nomor": "SEK.2-KP.02.01-326",
+      "tanggal": "2026-11-27"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "S-2",
+          "S-1",
+          "D-IV",
+          "D-III"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.75,
+        "kutipan": "S-2, S-1, D-IV, atau D-III dari perguruan tinggi dan/atau program studi yang terakreditasi, dengan indeks prestasi kumulatif (IPK) paling sedikit 2,75"
+      },
+      {
+        "jenis": [
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [
+          "S-2",
+          "S-1",
+          "D-IV"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "unggul",
+        "akreditasiProdi": "unggul",
+        "ipkMin": 2.75,
+        "kutipan": "berasal dari perguruan tinggi (negeri maupun swasta) dan program studi yang terakreditasi A atau unggul pada tahun kelulusan pelamar;"
+      }
+    ],
+    "lainnya": [
+      "Batas usia per 27 November 2026: S-2/S-1/D-IV maksimal 35 tahun, D-III maksimal 30 tahun, SLTA maksimal 28 tahun.",
+      "Tidak sedang menjalani perjanjian/kontrak kerja/ikatan dinas dengan pihak mana pun saat melamar.",
+      "Bersedia ditempatkan pada unit kerja Kementerian Hukum di seluruh Indonesia.",
+      "Formasi Penyandang Disabilitas hanya untuk disabilitas fisik yang mampu beraktivitas mandiri tanpa alat bantu khusus.",
+      "Cum laude yang lulus mulai 28 Agustus 2025 wajib melampirkan dokumen kriteria predikat kelulusan dari perguruan tinggi.",
+      "Formasi Orang Asli Papua (OAP) mensyaratkan surat keterangan keturunan dari lurah/kepala desa/kepala suku/Ketua MRP."
+    ],
+    "catatan": "PDF resmi dari casn.kemenkum.go.id (halaman Pengumuman, tautan Buka PDF). Akreditasi formasi umum, disabilitas, dan OAP: perguruan tinggi dan/atau program studi yang terakreditasi, tanpa peringkat minimal. IPK 2,75 untuk Lulusan Terbaik diambil dari syarat umum (angka 13a); bagian cum laude sendiri tidak menyebut IPK. Pengumuman menyebut jenis Orang Asli Papua (OAP), dipetakan ke PUTRA/PUTRI PAPUA."
+  },
+  {
+    "instansi": "Kementerian Imigrasi dan Pemasyarakatan",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://seleksicasn.kemenimipas.go.id/lampiran/3/unduh",
+      "judul": "Pengumuman Seleksi Pengadaan Calon Pegawai Negeri Sipil Kementerian Imigrasi dan Pemasyarakatan Tahun Anggaran 2026",
+      "nomor": "SDM/SA.02.01/19/2026",
+      "tanggal": "27 November 2026"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "D-III",
+          "D-IV",
+          "S-1",
+          "S-2"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.75,
+        "kutipan": "dari perguruan tinggi dan/atau program studi yang terakreditasi, dengan Indeks Prestasi Kumulatif (IPK) paling sedikit 2,75 (dua koma tujuh lima); dan"
+      },
+      {
+        "jenis": [
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "unggul",
+        "akreditasiProdi": "unggul",
+        "ipkMin": null,
+        "kutipan": "berasal dari perguruan tinggi (negeri maupun swasta) dan program studi yang terakreditasi A atau unggul pada tahun kelulusan pelamar."
+      }
+    ],
+    "lainnya": [
+      "Tinggi badan minimal: jabatan SLTA pria 168 cm dan wanita 160 cm; jabatan D-III ke atas pria 160 cm dan wanita 155 cm (formasi disabilitas dikecualikan).",
+      "Tidak bertato/bekas tato dan tidak bertindik (perempuan boleh satu tindik per telinga), kecuali tato/tindik adat.",
+      "Jabatan keimigrasian, pengamanan pemasyarakatan, dan pembimbing kemasyarakatan: tidak buta warna dan tidak pernah patah tulang yang mengganggu tugas.",
+      "Formasi disabilitas hanya untuk disabilitas paling tinggi derajat 1.",
+      "Usia maksimal 35 tahun dihitung per 21 Desember 2026.",
+      "Bersedia ditempatkan pada unit kerja di seluruh wilayah Indonesia."
+    ],
+    "catatan": "PDF resmi ada di laman seleksicasn.kemenimipas.go.id (pengumuman 30 November 2026), tetapi laman itu dilindungi tantangan JavaScript sehingga tidak bisa diunduh dengan curl. Teks diambil dari salinan di media.pejuangpns.com (kemenimipas-pengumuman-b7da02ef692b.pdf); ukuran berkasnya berbeda dari berkas resmi, tetapi jumlah halaman (28), producer, CreationDate dan ModDate sama. Akreditasi ditulis \"perguruan tinggi dan/atau program studi yang terakreditasi\", tanpa peringkat minimal. Formasi lulusan terbaik tidak menyebut IPK minimal."
+  },
+  {
+    "instansi": "Kementerian Kehutanan",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://drive.google.com/file/d/1I1fNjdkKrQl8Hs0q2OzSr9_CaiVfAyhz/view",
+      "judul": "Pengumuman Pengadaan Calon Pegawai Negeri Sipil Kementerian Kehutanan Tahun Anggaran 2026",
+      "nomor": "PG.2/MENHUT-SETJEN/ROSDM/PEG.02/11/2026",
+      "tanggal": "28 November 2026"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "Diploma III/Sarjana Muda"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3,
+        "kutipan": "Lulusan DIII, Indeks Prestasi Kumulatif (IPK) minimal 3,00 (tiga koma nol nol) dari skala 4 (empat)"
+      },
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "Diploma IV",
+          "S-1/Sarjana"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3,
+        "kutipan": "Lulusan S1, Indeks Prestasi Kumulatif (IPK) minimal 3,00 (tiga koma nol nol) dari skala 4 (empat)"
+      },
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "S-2"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3.25,
+        "kutipan": "Lulusan S2, Indeks Prestasi Kumulatif (IPK) minimal 3,25 (tiga koma dua lima) dari skala 4 (empat)"
+      },
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "Profesi"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": null,
+        "kutipan": "memiliki ijazah dari perguruan tinggi dalam negeri dan/atau program studi yang terakreditasi pada Badan Akreditasi Nasional Perguruan Tinggi dan/atau Lembaga Akreditasi Mandiri pada saat kelulusan"
+      }
+    ],
+    "lainnya": [
+      "Lulusan SMK/SLTA wajib memiliki nilai rata-rata ijazah minimal 7,00 (bukan nilai Ujian Nasional).",
+      "Polisi Kehutanan dan Manggala Agni wajib tinggi badan minimal 165 cm (pria) dan 160 cm (wanita) untuk jenjang Ahli Pertama dan Terampil, serta 162 cm dan 158 cm untuk jenjang Pemula, dengan IMT ideal.",
+      "Pelamar Manggala Agni tidak boleh buta warna, berkacamata (minus/plus), atau cacat badan.",
+      "Pelamar perempuan Polisi Kehutanan dan Manggala Agni tidak boleh dalam kondisi hamil saat seleksi.",
+      "Formasi disabilitas hanya untuk penyandang disabilitas daksa dan/atau sensorik rungu.",
+      "Sertifikat kompetensi, pelatihan, atau magang di bidang kehutanan/karhutla menambah nilai 10% dari nilai maksimal SKB untuk jabatan teknis kehutanan."
+    ],
+    "catatan": "PDF resmi ditautkan dari casn.kehutanan.go.id (Google Drive milik portal CASN Kemenhut). PDF berupa pindaian tanpa lapisan teks, sehingga peng.txt adalah transkripsi manual halaman yang relevan, bukan keluaran pdftotext. Akreditasi: ijazah dari perguruan tinggi dalam negeri dan/atau program studi yang terakreditasi BAN-PT/LAM pada saat kelulusan, tanpa peringkat minimal (kutipan akreditasi di peng.txt hal. 8 butir 6.b). Pengumuman hanya menyebut IPK untuk DIII, S1 dan S2; D-IV digabung dengan S1 karena tabel kebutuhan memakai kolom 'S-1/D-IV'. Jenjang Profesi (Apoteker, Medik Veteriner) tidak disebut IPK-nya, sehingga ketentuannya hanya memuat syarat akreditasi. Tidak ada formasi Lulusan Terbaik."
+  },
+  {
+    "instansi": "Kementerian Kelautan dan Perikanan",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://media.pejuangpns.com/dokumen/formasi-cpns-2026/kkp-pengumuman-34f955951cac.pdf",
+      "judul": "Pengumuman tentang Pengadaan Pegawai Negeri Sipil di Lingkungan Kementerian Kelautan dan Perikanan Tahun Anggaran 2026",
+      "nomor": "B.1389/SJ/KP.310/XI/2026",
+      "tanggal": "2026-11-27"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": null,
+        "kutipan": "memiliki ijazah dari perguruan tinggi dalam negeri dan/atau program studi yang terakreditasi pada Badan Akreditasi Nasional Perguruan Tinggi dan/atau Lembaga Akreditasi Mandiri pada saat kelulusan"
+      }
+    ],
+    "lainnya": [
+      "Tidak bertato atau memiliki bekas tato, dan pelamar laki-laki tidak bertindik atau memiliki bekas tindik berlubang, kecuali karena adat.",
+      "Wajib bersedia ditempatkan di seluruh wilayah NKRI atau negara lain yang ditentukan KKP.",
+      "Dilarang mengajukan pindah ke instansi lain dengan alasan pribadi paling singkat 5 tahun sejak diangkat CPNS.",
+      "Jabatan awak kapal negara wajib sertifikat BST/BST-F atau ANKAPIN/ATKAPIN II, tidak buta warna, dan tinggi badan minimal 160 cm.",
+      "Penata Kelola Kelautan dan Perikanan di Pelabuhan Perikanan wajib sertifikat ANKAPIN I atau ATKAPIN I.",
+      "Analis Kerja Sama wajib TOEFL ITP 500 atau IELTS 5,5; Penerjemah Bahasa Inggris wajib TOEFL ITP 550 atau IELTS 6."
+    ],
+    "catatan": "Situs resmi https://sdmao.kkp.go.id/article/pengumuman/pengadaan-pegawai-negeri-sipil-di-lingkungan-kementerian-kelautan-dan-perikanan-tahun-anggaran-2026/detail/ membalas 502 saat diunduh, sehingga dipakai salinan PDF di media.pejuangpns.com (dokumen bertanda tangan elektronik BSrE, nomor dan tanggal sama dengan halaman resmi). Pengumuman tidak menyebut IPK minimal dan tidak menyebut peringkat akreditasi minimal; cukup perguruan tinggi dan/atau program studi terakreditasi. Tidak ada formasi lulusan terbaik/cum laude."
+  },
+  {
+    "instansi": "Kementerian Kependudukan Dan Pembangunan Keluarga/Badan Kependudukan Dan Keluarga Berencana Nasional",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://kkbdrive.bkkbn.go.id/public.php/dav/files/PEXPm8DLNGFsLMA/?accept=zip",
+      "judul": "Pengumuman Pelaksanaan Seleksi Pengadaan Calon Pegawai Negeri Sipil Kemendukbangga/BKKBN Tahun Anggaran 2026",
+      "nomor": "7608/KP.02.02/B4/2026",
+      "tanggal": "28 November 2026"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3,
+        "kutipan": "yang dilamar dengan Indeks Prestasi Kumulatif (IPK) paling rendah 3,00 (tiga koma nol nol) dalam skala 4 (empat)."
+      },
+      {
+        "jenis": [
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.75,
+        "kutipan": "Khusus kebutuhan putra/putri papua paling rendah 2,75 (dua koma tujuh lima) dalam skala 4 (empat)."
+      },
+      {
+        "jenis": [
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "unggul",
+        "akreditasiProdi": "unggul",
+        "ipkMin": 3.51,
+        "kutipan": "Kumulatif (IPK) paling rendah 3,51 (tiga koma lima satu) dalam skala 4 (empat) dan berasal dari perguruan tinggi terakreditasi A/Unggul dan program Studi terakreditasi A/Unggul pada saat kelulusan"
+      }
+    ],
+    "lainnya": [
+      "Wajib skor TOEFL ITP/prediction minimal 450 atau IELTS minimal 5.0 dari 2 tahun terakhir, kecuali formasi Putra/Putri Papua.",
+      "Tidak boleh pindah ke instansi lain dengan alasan pribadi minimal 5 tahun sejak diangkat CPNS.",
+      "Bersedia ditempatkan di seluruh wilayah Indonesia atau negara lain yang ditentukan instansi.",
+      "Formasi lulusan terbaik hanya untuk jenjang minimal S-1/D-IV dengan predikat cum laude.",
+      "Formasi disabilitas wajib melampirkan surat dokter RS Pemerintah/Puskesmas dan video singkat aktivitas sesuai jabatan."
+    ],
+    "catatan": "Berkas resmi diunduh dari tautan di halaman https://www.kemendukbangga.go.id/penerimaan-casn (ZIP berisi pengumuman dan tiga lampiran); peng.pdf adalah berkas pengumuman utama dari ZIP itu. Akreditasi umum ditulis \"perguruan tinggi dalam negeri dan/atau program studi yang terakreditasi pada saat kelulusan\", tanpa peringkat minimal."
+  },
+  {
+    "instansi": "Kementerian Kesehatan",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://casn.kemkes.go.id/documents26/cpns/Pengumuman_Pengadaan_CPNS_2026.pdf",
+      "judul": "Pengumuman Pengadaan Calon Pegawai Negeri Sipil di Lingkungan Kementerian Kesehatan Tahun 2026",
+      "nomor": "KP.01.02/A/19423/2026",
+      "tanggal": "2026-11-30"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA",
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": null,
+        "kutipan": "Pelamar wajib memiliki ijazah dari Perguruan Tinggi dan/atau program studi yang terakreditasi pada Badan Akreditasi Nasional Perguruan Tinggi (BAN-PT)/Pusat Pendidikan Tenaga Kesehatan/Lembaga Akreditasi Mandiri Pendidikan Tinggi Kesehatan (LAMPTKes) pada saat kelulusan"
+      }
+    ],
+    "lainnya": [
+      "Wajib memiliki STR yang masih berlaku sesuai jabatan (bukan STR internsip) bagi jabatan yang mensyaratkan STR.",
+      "Dokter/dokter gigi spesialis dan dokter pendidik klinis boleh melamar sampai usia 40 tahun; jabatan lain maksimal 35 tahun.",
+      "Tidak boleh mengajukan pindah unit kerja atau ke instansi lain karena alasan pribadi selama 5 tahun sejak diangkat CPNS.",
+      "Bersedia ditempatkan di seluruh wilayah Indonesia, termasuk fasilitas pelayanan kesehatan di daerah, dan dipindahkan sesuai kebutuhan.",
+      "Tidak merokok, termasuk rokok elektrik.",
+      "Seluruh media sosial wajib berstatus publik selama proses seleksi."
+    ],
+    "catatan": "Pengumuman ini khusus CPNS dan tidak menyebut IPK minimal maupun peringkat akreditasi minimal, juga tidak mengatur jenis Lulusan Terbaik secara khusus; syaratnya hanya terakreditasi (BAN-PT/Pusdiknakes/LAMPTKes) pada saat kelulusan. Teksnya 'Perguruan Tinggi dan/atau program studi', jadi kedua kolom diisi terakreditasi. Kualifikasi pendidikan per jabatan fungsional kesehatan ada di Lampiran II (SE Dirjen SDM Kesehatan Nomor HK.02.02/F/4023/2026, https://casn.kemkes.go.id/documents26/cpns/Lampiran_2_SE_Persyaratan_Kualdik_dan_STR_CPNS_2026.pdf), yang juga tidak memuat akreditasi atau IPK minimal."
+  },
+  {
+    "instansi": "Kementerian Keuangan",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://rekrutmen.kemenkeu.go.id/api/Pengumuman/DokumenPengumuman/fc64ddd7-7a0d-40a1-9f47-07e5f11396ef",
+      "judul": "Pengumuman Rekrutmen Calon Pegawai Negeri Sipil di Lingkungan Kementerian Keuangan Tahun 2026",
+      "nomor": "PENG-1/PANREK/2026",
+      "tanggal": "2026-11-29"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [
+          "S-1",
+          "D-IV",
+          "D-III"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3,
+        "kutipan": "S-1/D-IV dengan IPK minimal 3,00 dari skala 4,00. b. D-III dengan IPK minimal 3,00 dari skala 4,00."
+      },
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [
+          "D-III"
+        ],
+        "jabatan": "Masinis II Kapal Kelas I",
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.65,
+        "kutipan": "untuk jabatan Masinis II Kapal Kelas I dan Mualim II Kapal Kelas I untuk jenjang D-III, syarat IPK minimal 2,65 dari skala 4,00."
+      },
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [
+          "D-III"
+        ],
+        "jabatan": "Mualim II Kapal Kelas I",
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.65,
+        "kutipan": "untuk jabatan Masinis II Kapal Kelas I dan Mualim II Kapal Kelas I untuk jenjang D-III, syarat IPK minimal 2,65 dari skala 4,00."
+      },
+      {
+        "jenis": [
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "S-1",
+          "D-IV"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.65,
+        "kutipan": "Bagi pelamar kebutuhan khusus Penyandang Disabilitas dan Putra/Putri Papua untuk jenjang S-1/D-IV"
+      },
+      {
+        "jenis": [
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "D-III"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3,
+        "kutipan": "D-III dengan IPK minimal 3,00 dari skala 4,00."
+      },
+      {
+        "jenis": [
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [
+          "S-1",
+          "D-IV"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "unggul",
+        "akreditasiProdi": "unggul",
+        "ipkMin": 3,
+        "kutipan": "berasal dari perguruan tinggi terakreditasi A/unggul dan program studi terakreditasi A/unggul pada saat kelulusan"
+      }
+    ],
+    "lainnya": [
+      "Batas usia lebih ketat: S-1/D-IV maksimal 28 tahun, D-III 25 tahun, SLTA 22 tahun (Disabilitas/Papua lulusan S-1 dan SLTA sampai 35 tahun).",
+      "Lulusan SLTA wajib nilai rata-rata ujian tertulis minimal 7,00 (6,50 untuk Juru Mesin, Kelasi, dan Papua pada Petugas Lalu Lintas Barang).",
+      "Petugas Lalu Lintas Barang Impor, Ekspor, dan BKC: tinggi minimal 165 cm (pria) / 157 cm (wanita), IMT 17-29,9, tidak buta warna, tidak bertato, bukan penyandang disabilitas.",
+      "Awak kapal patroli DJBC (Masinis, Mualim, Juru Mesin, Kelasi): khusus laki-laki, tinggi minimal 163 cm, wajib sertifikat BST yang masih berlaku.",
+      "Tidak boleh mengajukan pindah ke instansi lain dengan alasan pribadi paling singkat 5 tahun sejak diangkat CPNS.",
+      "Pelamar penyandang disabilitas tidak dapat melamar di unit penempatan DJBC."
+    ],
+    "catatan": "Sumber dari portal resmi rekrutmen.kemenkeu.go.id (endpoint dokumen yang dipakai halaman Pengumuman). Akreditasi umum: perguruan tinggi dalam negeri dan/atau program studi yang terakreditasi pada saat kelulusan, tanpa peringkat minimal. Pengecualian IPK 2,65 untuk Masinis II/Mualim II D-III ditafsirkan berlaku untuk formasi Umum, karena kedua jabatan hanya ada di Kebutuhan Umum pada lampiran, walau kalimat aslinya digabung dengan Disabilitas/Papua. IPK 3,00 untuk Lulusan Terbaik diambil dari syarat umum S-1/D-IV (angka 18a), bukan dari bagian cum laude. Lulusan SLTA memakai nilai rata-rata ujian, bukan IPK, sehingga tidak dimasukkan ke ketentuan."
+  },
+  {
+    "instansi": "Kementerian Koperasi",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://drive.google.com/file/d/1xGK4JtiuXvDd3IkIkDz196pasE2HCsWP/view?usp=sharing",
+      "judul": "Pengumuman tentang Pengadaan Calon Pegawai Negeri Sipil di Lingkungan Kementerian Koperasi Tahun Anggaran 2026",
+      "nomor": "12/Pum/SM.KOP/2026",
+      "tanggal": "2026-11-26"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.75,
+        "kutipan": "Indeks Prestasi Kumulatif (IPK) paling rendah 2.75 (dua koma tujuh lima) dari skala 4.00"
+      },
+      {
+        "jenis": [
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "unggul",
+        "akreditasiProdi": "unggul",
+        "ipkMin": 2.75,
+        "kutipan": "berasal dari perguruan tinggi terakreditasi A/unggul dan program studi terakreditasi A/unggul pada saat kelulusan yang dibuktikan dengan tanggal kelulusan"
+      }
+    ],
+    "lainnya": [
+      "Formasi disabilitas tidak menerima disabilitas sensorik netra, rungu, wicara, disabilitas mental, intelektual, dan ganda.",
+      "Wajib ijazah; surat keterangan lulus tidak berlaku.",
+      "Calon PNS tidak boleh mengundurkan diri atau pindah instansi dengan alasan apa pun sebelum masa kerja minimal 5 tahun.",
+      "Wajib bersedia ditempatkan di seluruh wilayah NKRI atau negara lain yang ditentukan instansi.",
+      "Formasi lulusan terbaik hanya untuk jenjang paling rendah sarjana dengan predikat cum laude."
+    ],
+    "catatan": "Situs resmi kop.go.id menolak unduhan otomatis (Cloudflare, HTTP 403), jadi dipakai salinan PDF di Google Drive yang ditautkan blog ainamulyana.com (https://www.ainamulyana.com/2026/11/pengumuman-formasi-cpns-kementerian-koperasi-2026.html); keasliannya belum dicek ke kop.go.id. Salinan kedua di cdn.drillo.id (https://cdn.drillo.id/blog-file/d06bc488-b745-446e-8a08-025865197e8b/pengumuman-cpns-kemenkop-2026.pdf, 20 halaman tanpa lampiran) memuat nomor dan ketentuan IPK yang sama. Akreditasi ditulis 'perguruan tinggi dalam negeri dan/atau program studi yang terakreditasi' tanpa peringkat minimal. IPK 2,75 adalah persyaratan umum sehingga berlaku juga untuk formasi khusus."
+  },
+  {
+    "instansi": "Kementerian Luar Negeri",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://e-casn.kemlu.go.id/assets/lib/2026/00006-PENGUMUMAN%20PEMBUKAAN%20SELEKSI%20PENGADAAN%20CPNS%20KEMLU%20TA%202026-signed.pdf",
+      "judul": "Pengumuman tentang Seleksi Pengadaan Calon Pegawai Negeri Sipil Kementerian Luar Negeri Tahun Anggaran 2026",
+      "nomor": "PENGUMUMAN/00006/KP/11/2026/03",
+      "tanggal": "2026-11-28"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PUTRA/PUTRI PAPUA",
+          "PENYANDANG DISABILITAS"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.8,
+        "kutipan": "Memiliki nilai Indeks Prestasi Kumulatif (IPK) paling rendah 2,80 (dua koma delapan nol) dalam skala 4 (empat) untuk semua jenis kebutuhan."
+      }
+    ],
+    "lainnya": [
+      "Bersedia ditempatkan di Perwakilan RI di luar negeri, termasuk negara dengan tingkat risiko keamanan tertentu.",
+      "Tidak boleh mengajukan pindah ke instansi lain dengan alasan pribadi paling singkat 5 tahun sejak diangkat CPNS.",
+      "Diplomat Ahli Pertama formasi Umum wajib TOEFL ITP/PBT minimal 550 (IELTS 6.5); Putra/Putri Papua minimal 500 (IELTS 5.5).",
+      "Pelamar Diplomat lulusan S-1 bahasa Mandarin, Rusia, Arab, atau Prancis wajib TOEFL ITP minimal 525 dan sertifikat bahasa asing tersebut.",
+      "Jabatan selain Diplomat wajib TOEFL ITP/PBT minimal 475 (IELTS 4.5)."
+    ],
+    "catatan": "PDF resmi dari e-casn.kemlu.go.id adalah hasil pindaian tanpa lapisan teks, jadi pdftotext kosong. peng.txt berisi transkripsi manual halaman 1, 8, 9, 10, 11 dan 19 yang dibaca dari gambar halaman, dan kutipan diambil dari transkripsi itu. Akreditasi: ijazah dari perguruan tinggi \"dan/atau\" program studi terakreditasi BAN-PT/LAM pada saat kelulusan, tanpa peringkat minimal. IPK 2,80 berlaku untuk Diplomat Ahli Pertama (semua jenis kebutuhan) dan juga untuk jabatan fungsional lainnya dan pelaksana (hal. 11). Tidak ada formasi Lulusan Terbaik."
+  },
+  {
+    "instansi": "Kementerian Pertanian",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://casn.pertanian.go.id/berkas/01a229d1-adaa-7c41-9d0c-3d29e7ffad16/pengumuman-cpns-kementan-tahun-2026.pdf",
+      "judul": "Pengumuman Seleksi Pengadaan Calon Pegawai Negeri Sipil Kementerian Pertanian Republik Indonesia Tahun Anggaran 2026",
+      "nomor": "B-3728/KP.110/A2/11/2026",
+      "tanggal": "2026-11-28"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [
+          "S-2"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3.25,
+        "kutipan": "Akreditasi Nasional Perguruan Tinggi (BAN-PT) pada saat kelulusan, dengan lndeks Prestasi Kumulatif (IPK) minimal 3,25 (tiga koma dua lima);"
+      },
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "S-1",
+          "D-IV",
+          "D-III"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3,
+        "kutipan": "Diploma IV/-D-IV, atau Diploma III/D-III dari perguruan tinggi dan/atau program studi yang terakreditasi dalam pangkalan data pendidikan tinggi"
+      },
+      {
+        "jenis": [
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [
+          "S-2",
+          "S-1",
+          "D-IV"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "unggul",
+        "akreditasiProdi": "unggul",
+        "ipkMin": null,
+        "kutipan": "Perguruan Tinggi terakreditasi A/Unggul dan Program Studi terakreditasi A/Unggul pada saat kelulusan."
+      }
+    ],
+    "lainnya": [
+      "Lulusan SLTA/sederajat wajib memiliki nilai rata-rata ijazah minimal 7,50 (skala 10) atau 75,00 (skala 100).",
+      "Pelamar jabatan fungsional Guru wajib S-1/D-IV dan memiliki Sertifikat Pendidik yang linier dengan mata pelajaran.",
+      "Pelamar tenaga kesehatan wajib memiliki Surat Tanda Registrasi (STR).",
+      "Surat Keterangan Bebas Narkoba dari rumah sakit pemerintah wajib dilengkapi setelah dinyatakan lulus akhir.",
+      "Pelamar yang lulus dan sudah mendapat persetujuan NIP lalu mengundurkan diri tidak dapat mendaftar CPNS selama 2 tahun anggaran berikutnya."
+    ],
+    "catatan": "Akreditasi ditulis 'perguruan tinggi dan/atau program studi yang terakreditasi' tanpa peringkat minimal untuk UMUM, disabilitas, dan Papua; dicatat sebagai terakreditasi untuk keduanya. Formasi disabilitas dan Papua hanya menyebut S-1, D-IV, dan D-III untuk lulusan perguruan tinggi. Lulusan terbaik tidak diberi IPK minimal tertulis. IPK yang sama berlaku untuk lulusan luar negeri yang ijazahnya disetarakan."
+  },
+  {
+    "instansi": "Kementerian Sosial",
+    "event": "Seleksi CASN Guru Agama Sekolah Rakyat 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://drive.google.com/file/d/1lyS4O7Vxk47hBcUAViV99sRrMu8MOIfE/view",
+      "judul": "Pengumuman Seleksi Pengadaan Pegawai Pemerintah dengan Perjanjian Kerja (PPPK) Jabatan Fungsional Guru Agama dan Budi Pekerti Sekolah Rakyat Tahun Anggaran 2026",
+      "nomor": "3935/1/KP.01.01/10/2026",
+      "tanggal": "07 Oktober 2026"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": null,
+        "akreditasiProdi": null,
+        "ipkMin": 2.75,
+        "kutipan": "Memiliki indeks prestasi kumulatif (IPK) minimal 2,75 (dua koma tujuh lima);"
+      }
+    ],
+    "lainnya": [
+      "Hanya untuk guru agama yang aktif mengajar di Sekolah Rakyat (surat kepala sekolah dan penugasan Kemenag) atau yang memiliki sertifikat pendidik guru agama terdata di Kemenag; kelompok pertama diprioritaskan.",
+      "Wajib berijazah S-1 atau D-IV/Sarjana Terapan, memiliki sertifikat pendidik, dan beragama sesuai jabatan yang dilamar.",
+      "Wajib aktif mengajar di Sekolah Rakyat minimal 1 tahun, atau berpengalaman mengajar minimal 2 tahun (akumulatif) sesuai jabatan.",
+      "Wajib mampu membaca kitab suci tingkat Mahir; khusus Islam membaca Al-Qur'an dengan tartil sesuai kaidah tajwid.",
+      "Bersedia bekerja secara sif dan bertempat tinggal di sekitar atau di asrama Sekolah Rakyat.",
+      "Ada Seleksi Kompetensi Tambahan (psikotes dan wawancara) yang bersifat menggugurkan."
+    ],
+    "catatan": "PDF resmi ditautkan dari beranda kemensos.go.id (bit.ly/3TJNXvM ke Google Drive). Pengumuman tidak menyebut syarat akreditasi perguruan tinggi maupun program studi. Formasi ini PPPK Guru, bukan CPNS, dan hanya jenis UMUM."
+  },
+  {
+    "instansi": "Kementerian Sosial",
+    "event": "Seleksi CASN Sekolah Rakyat 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://s.kemensos.go.id/1dt6",
+      "judul": "Pengumuman Seleksi Pengadaan Pegawai Pemerintah dengan Perjanjian Kerja (PPPK) Jabatan Fungsional Guru pada Sekolah Rakyat Tahun 2026",
+      "nomor": "1995/1/KP.01.01/06/2026",
+      "tanggal": "02 Juni 2026"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [],
+        "jabatan": "Guru Ahli Pertama",
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3,
+        "kutipan": "Memiliki indeks prestasi kumulatif (IPK) minimal 3,00 (tiga koma nol nol);"
+      },
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [
+          "Diploma III/Sarjana Muda",
+          "Diploma IV",
+          "S-1/Sarjana"
+        ],
+        "jabatan": "Layanan Operasional",
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "baik-sekali",
+        "ipkMin": 3.1,
+        "kutipan": "Lulusan perguruan tinggi dengan akreditasi jurusan/program studi minimal B bagi lulusan S-1, D-V dan D-III; 13. Memiliki indeks prestasi kumulatif (IPK) minimal 3,10 (tiga koma sepuluh) bagi lulusan S-1, D-V dan D-III;"
+      }
+    ],
+    "lainnya": [
+      "Formasi guru hanya untuk lulusan PPG Prajabatan/PPG Calon Guru yang memiliki sertifikat pendidik dan berijazah S-1 atau D-IV.",
+      "Pelamar guru wajib memiliki surat izin mengikuti seleksi dari dinas pendidikan (sekolah negeri) atau ketua yayasan (sekolah swasta).",
+      "Pelamar tendik memilih satu formasi dan satu wilayah penempatan (Wilayah I sampai IV).",
+      "Bersedia bekerja secara sif dan bertempat tinggal di sekitar Sekolah Rakyat atau di asramanya.",
+      "Bersedia ditempatkan di seluruh wilayah NKRI.",
+      "Ada Seleksi Kompetensi Tambahan setelah CAT; untuk guru berupa psikotes, tes kemampuan bahasa Inggris, dan wawancara."
+    ],
+    "catatan": "Event ini berisi dua pengumuman resmi Kemensos dengan aturan berbeda: Guru (No. 1995/1/KP.01.01/06/2026, s.kemensos.go.id/1dt6, 3.053 formasi) dan Tenaga Kependidikan (No. 1996/1/KP.01.01/06/2026, s.kemensos.go.id/1dt7, https://drive.google.com/file/d/1fmmsx0Hde0hv9lSmB8iHc7XKQulLazJZ/view, 5.127 formasi). peng.pdf adalah pengumuman guru, peng-tendik.pdf pengumuman tendik, dan peng.txt gabungan teks keduanya. Seleksi ini PPPK (Guru dan Teknis), bukan CPNS. Kedua pengumuman bertanggal 02 Juni 2026. Akreditasi kampus 'terakreditasi' disimpulkan dari ketentuan unggah ijazah 'perguruan tinggi dalam negeri dan program studi yang terakreditasi' BAN-PT/LAM pada saat kelulusan. Tendik menulis 'S-1, D-V dan D-III'; D-V diduga salah ketik untuk D-IV karena formasi Wali Asuh/Wali Asrama menerima D-IV. Formasi tendik SLTA (Administrasi Perkantoran) tidak dikenai syarat akreditasi maupun IPK."
+  },
+  {
+    "instansi": "Kepolisian Negara",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://media.pejuangpns.com/dokumen/formasi-cpns-2026/polri-pengumuman-180775a534de.pdf",
+      "judul": "Pengumuman tentang Pengadaan Calon Pegawai Negeri Sipil di Lingkungan Kepolisian Negara Republik Indonesia Tahun Anggaran 2026",
+      "nomor": "Peng/33/XI/KEP./2026",
+      "tanggal": "2026-11-27"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.75,
+        "kutipan": "untuk formasi Umum, Indeks Prestasi Kumulatif (IPK) memiliki nilai minimal 2,75 (dua koma tujuh puluh lima) lulusan Perguruan Tinggi Negeri/Swasta"
+      },
+      {
+        "jenis": [
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": null,
+        "kutipan": "memiliki kualifikasi pendidikan sesuai dengan persyaratan jabatan dari Perguruan Tinggi Negeri/Swasta terakreditasi dan program studi yang terakreditasi dari Badan Akreditasi Nasional Perguruan Tinggi (BAN-PT)"
+      },
+      {
+        "jenis": [
+          "LULUSAN TERBAIK"
+        ],
+        "jenjang": [],
+        "jabatan": null,
+        "akreditasiPt": "unggul",
+        "akreditasiProdi": "unggul",
+        "ipkMin": null,
+        "kutipan": "berasal dari perguruan tinggi terakreditasi A/unggul dan program studi terakreditasi A/unggul pada saat kelulusan"
+      }
+    ],
+    "lainnya": [
+      "Tinggi badan minimal 155 cm untuk pria dan 150 cm untuk wanita.",
+      "Tidak memiliki tato dan tindik di telinga atau anggota badan lain, kecuali sesuai adat dan tidak terlihat saat berpakaian dinas.",
+      "Wajib menandatangani ikatan dinas: mengabdi minimal 5 tahun di wilayah formasi yang dilamar sejak diangkat CPNS.",
+      "Mengundurkan diri sebagai CPNS wajib mengganti 20 kali biaya seleksi, ditambah biaya pendidikan bila sudah ikut Latsar.",
+      "Wajib SKCK dan surat sehat jasmani, rohani, serta bebas narkoba dari dokter instansi pemerintah.",
+      "Batas usia 35 tahun, atau 40 tahun untuk formasi jabatan tertentu."
+    ],
+    "catatan": "Situs resmi penerimaan.polri.go.id dan polri.go.id menolak koneksi (TLS reset) dari lingkungan ini, jadi dipakai salinan PDF di media.pejuangpns.com; salinan kedua di cdn.drillo.id (https://cdn.drillo.id/blog-file/98d1f36f-9570-4fc8-bcd3-fe996ea804aa/pengumuman-cpns-polri-2026.pdf) berisi dokumen yang sama (131 halaman). Halaman 1-11 (batang tubuh pengumuman) adalah hasil pindai tanpa lapisan teks, sehingga peng.txt hanya memuat Lampiran A; kutipan disalin manual dari gambar halaman 4-5 dan tidak dapat dicocokkan otomatis dengan peng.txt. IPK 2,75 tertulis hanya untuk formasi Umum; untuk disabilitas, Papua, dan cum laude tidak ada IPK tertulis. Akreditasi tenaga kesehatan boleh dari LAM-PTKes/Pusdiknakes/LAM lain."
+  },
+  {
+    "instansi": "Mahkamah Agung RI",
+    "event": "Seleksi CASN Nasional 2026",
+    "status": "ditemukan",
+    "sumber": {
+      "url": "https://www.mahkamahagung.go.id/media/15383",
+      "judul": "Pengumuman tentang Seleksi Pengadaan Pegawai Negeri Sipil di Lingkungan Mahkamah Agung Republik Indonesia Tahun Anggaran 2026",
+      "nomor": "34/SEK/PENG.KP1.1.2/XI/2026",
+      "tanggal": "2026-11-27"
+    },
+    "ketentuan": [
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "S-1"
+        ],
+        "jabatan": "Analis Perkara Peradilan",
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 3,
+        "kutipan": "Peradilan/Calon Hakim Peradilan Umum, Peradilan Agama atau Peradilan Tata Usaha Negara, memiliki Indeks Prestasi Kumulatif (IPK) paling rendah 3,00 (tiga koma nol) skala 4,00"
+      },
+      {
+        "jenis": [
+          "UMUM",
+          "PENYANDANG DISABILITAS",
+          "PUTRA/PUTRI PAPUA"
+        ],
+        "jenjang": [
+          "D-III",
+          "S-1"
+        ],
+        "jabatan": null,
+        "akreditasiPt": "terakreditasi",
+        "akreditasiProdi": "terakreditasi",
+        "ipkMin": 2.75,
+        "kutipan": "Bagi pelamar dengan kualifikasi Diploma III (DIII) dan Sarjana (S1) untuk jabatan lainnya, memiliki Indeks Prestasi Kumulatif (IPK) paling rendah 2,75"
+      }
+    ],
+    "lainnya": [
+      "Pengadministrasi Perkantoran/Petugas Pengamanan Persidangan: tinggi badan minimal pria 165 cm, wanita 158 cm, belum pernah menikah, dan usia maksimal 25 tahun.",
+      "Lulusan SLTA wajib nilai rata-rata ijazah minimal 7,0.",
+      "Calon Hakim wajib TOEFL PBT/ITP minimal 475 (IELTS 5.0); jabatan lain kecuali Pengadministrasi minimal 450.",
+      "Tidak boleh mengajukan mutasi dari satuan kerja sampai masa kerja 5 tahun sebagai PNS.",
+      "Bersedia ditempatkan di seluruh wilayah NKRI yang ditentukan Mahkamah Agung.",
+      "Surat Keterangan Lulus/Ijazah Sementara tidak diterima."
+    ],
+    "catatan": "Pengumuman tidak menyebut peringkat akreditasi minimal. Pelamar hanya wajib mengunggah bukti akreditasi \"Perguruan Tinggi dan/atau Program Studi\" pada saat kelulusan, jadi dicatat sebagai \"terakreditasi\"; kata \"dan/atau\" membuat syarat prodi kurang tegas. Tidak ada formasi Lulusan Terbaik. Formasi Pengadministrasi Perkantoran/Petugas Pengamanan Persidangan (SLTA) tidak punya syarat IPK atau akreditasi."
+  }
+]

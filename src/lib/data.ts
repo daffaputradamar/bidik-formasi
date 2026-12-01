@@ -23,6 +23,7 @@ export async function payloadJson(): Promise<string> {
   const rows = await db
     .select({
       id: f.id,
+      event: f.event,
       instansi: f.instansi,
       pengadaan: f.pengadaan,
       jenis: f.jenis,

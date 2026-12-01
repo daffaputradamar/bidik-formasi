@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk"
 import { ringkasAkreditasi } from "@/lib/akreditasi"
 import { detailBanyak } from "@/lib/data"
+import { ketentuanUntuk } from "@/lib/aturan"
+import { aturanUntuk } from "@/lib/aturan-data"
 import { jatahHabis, pakaiJatahAi, penggunaSekarang } from "@/lib/auth"
 import { tebakProvinsi } from "@/lib/wilayah"
 import type { Profil } from "@/lib/types"
@@ -60,6 +62,7 @@ export async function POST(req: Request) {
       usia: { min: d.usiaMin, max: d.usiaMax },
       penghasilan: { min: d.gajiMin, max: d.gajiMax },
       uraianTugas: d.jobdesc,
+      ketentuanPengumumanInstansi: ketentuanUntuk(aturanUntuk(d), d).map(({ jabatan, akreditasiPt, akreditasiProdi, ipkMin }) => ({ jabatan, akreditasiPt, akreditasiProdi, ipkMin })),
       persyaratan: d.persyaratan.map((p) => p.nama.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()),
     }))
 
@@ -68,6 +71,7 @@ export async function POST(req: Request) {
     ? {
         jurusan: p.jurusan || "tidak diisi",
         usia: p.usia ?? "tidak diisi",
+        ipk: p.ipk ?? "tidak diisi",
         akreditasiSaatLulus: (p.akreditasi && ringkasAkreditasi(p.akreditasi)) ?? "tidak diisi",
         penempatanDiinginkan: [...(p.provinsi ?? []), p.kataKunciLokasi].filter(Boolean),
         bobotPertimbangan: p.bobot,

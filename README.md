@@ -29,6 +29,21 @@ semuanya dengan data contoh tanpa perlu login (hanya di mode dev).
 | `AI_DAILY_QUOTA` | Batas permintaan AI per pengguna per hari (default 20) |
 | `ANTHROPIC_MODEL` | Opsional, default `claude-opus-5-5` |
 
+## Aturan dari pengumuman instansi
+
+Akreditasi dan IPK minimal tidak ada di portal SSCASN; tiap instansi menuliskannya di PDF pengumumannya.
+Aturan itu disimpan di `src/data/aturan-instansi.json` (satu entri per instansi + seleksi, dengan kutipan asli
+dan tautan sumber). Untuk memperbaruinya, siapkan satu folder per instansi berisi `peng.pdf`, `peng.txt` dan
+`aturan.json` (bentuk `AturanInstansi` di `src/lib/aturan.ts`), lalu:
+
+```bash
+pnpm aturan:transkrip <folder>/peng.pdf   # hanya untuk PDF hasil pindaian: salin teksnya lewat Claude (berbayar)
+pnpm aturan <folder-induk>                # periksa lalu tulis src/data/aturan-instansi.json
+```
+
+`pnpm aturan` menolak menulis bila ada kutipan yang tidak ditemukan di teks PDF, instansi atau seleksi yang tidak
+ada di database, atau aturan khusus jabatan yang tidak cocok dengan jabatan mana pun.
+
 ## Produksi
 
 1. **Neon** — buat project, salin connection string pooled ke `DATABASE_URL`, lalu `pnpm db:migrate && pnpm scrape` sekali dari lokal.
@@ -46,6 +61,7 @@ semuanya dengan data contoh tanpa perlu login (hanya di mode dev).
 | Skema Drizzle: `formasi`, `persyaratan`, `sinkronisasi`, `shortlist`, `profil`, `ai_pemakaian` | `src/db/schema.ts` |
 | Sesi Clerk, pemeriksaan login, kuota AI | `src/proxy.ts`, `src/lib/auth.ts` |
 | Rumus peluang | `src/lib/skor.ts` |
+| Aturan akreditasi dan IPK per instansi, pencocokan ke formasi | `src/lib/aturan.ts`, `src/data/aturan-instansi.json` |
 | Deteksi provinsi dari nama unit kerja | `src/lib/wilayah.ts` |
 | Kiriman daftar formasi yang dipadatkan | `src/lib/payload.ts` |
 | Claude: tanya-jawab (streaming) dan rekomendasi terstruktur | `src/app/api/ai/` |

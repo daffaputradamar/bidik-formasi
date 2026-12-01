@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio"
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -51,6 +52,13 @@ export function ProfilSheet({
 }) {
   const total = profil.bobot.kebutuhan + profil.bobot.saingan + profil.bobot.penempatan || 1
   const aktif = prioritasAktif(profil.bobot)
+  const [teksIpk, setTeksIpk] = useState(profil.ipk == null ? "" : String(profil.ipk).replace(".", ","))
+  const ubahIpk = (v: string) => {
+    const bersih = v.replace(/[^\d.,]/g, "").replace(".", ",").slice(0, 4)
+    setTeksIpk(bersih)
+    const n = Number(bersih.replace(",", "."))
+    setProfil((p) => ({ ...p, ipk: bersih && n > 0 && n <= 4 ? n : null }))
+  }
   const ubahAkreditasi = (ubah: Partial<AkreditasiSaya>) =>
     setProfil((p) => ({ ...p, akreditasi: { ...p.akreditasi, ...ubah } }))
 
@@ -95,8 +103,8 @@ export function ProfilSheet({
 
             <Langkah
               n={3}
-              judul="Apa akreditasi kampusmu saat lulus?"
-              ket="Lihat di PDDikti atau BAN-PT. Yang dihitung akreditasi pada tanggal kelulusanmu, bukan akreditasi sekarang."
+              judul="Akreditasi dan IPK-mu saat lulus"
+              ket="Tiap instansi menetapkan minimalnya sendiri. Akreditasi yang dihitung adalah pada tanggal kelulusanmu (cek di PDDikti atau BAN-PT)."
             >
               <div className="grid gap-3 sm:grid-cols-2">
                 <Pilih
@@ -116,6 +124,15 @@ export function ProfilSheet({
                   opsi={OPSI_PERINGKAT}
                 />
               </div>
+              <Input
+                aria-label="IPK"
+                data-testid="ipk"
+                inputMode="decimal"
+                value={teksIpk}
+                onValueChange={ubahIpk}
+                placeholder="IPK, mis. 3,25"
+                className="w-44"
+              />
               <Cek
                 on={profil.akreditasi.cumlaude}
                 set={(v) => ubahAkreditasi({ cumlaude: v })}

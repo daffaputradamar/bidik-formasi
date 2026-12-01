@@ -16,13 +16,15 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Spinner } from "@/components/ui/spinner"
-import { cn, rapi, rentangGaji } from "@/lib/utils"
+import { cn, rapi, rapiIpk, rentangGaji } from "@/lib/utils"
 import { useProfil } from "@/hooks/use-profil"
 import { WARNA_NADA, hitungSkor, labelSaingan, prioritasAktif } from "@/lib/skor"
 import { WILAYAH, buatRegex, tebakProvinsi } from "@/lib/wilayah"
 import { urai, type PayloadPadat } from "@/lib/payload"
 import type { FormasiPayload } from "@/lib/types"
-import { memenuhiAkreditasi, ringkasAkreditasi } from "@/lib/akreditasi"
+import { ringkasAkreditasi } from "@/lib/akreditasi"
+import { ketentuanUntuk, nilaiSyarat } from "@/lib/aturan"
+import { aturanUntuk } from "@/lib/aturan-data"
 import { FormasiCard, PilPeluang, type Baris } from "./formasi-card"
 import { ProfilSheet } from "./profil-sheet"
 import { DetailSheet } from "./detail-sheet"
@@ -128,6 +130,8 @@ export function SscasnApp({ userId }: { userId: string }) {
     }
 
     return data.rows.map((r) => {
+      const ketentuan = ketentuanUntuk(aturanUntuk(r), r)
+      const syarat = nilaiSyarat(r.ak, ketentuan[0], profil.akreditasi, profil.ipk)
       const semuaJurusan = r.p.some((i) => idxSemua.has(i))
       const cocokLokasi = reLokasi ? cocokLok(r.lokasi) : null
       return {
@@ -139,7 +143,9 @@ export function SscasnApp({ userId }: { userId: string }) {
           profil.usia == null
             ? null
             : (r.usiaMin == null || profil.usia >= r.usiaMin) && (r.usiaMax == null || profil.usia <= r.usiaMax),
-        cocokAkreditasi: memenuhiAkreditasi(r.ak, profil.akreditasi),
+        ketentuan,
+        cocokAkreditasi: syarat.akreditasi,
+        cocokIpk: syarat.ipk,
         prov: tebakProvinsi(r.lokasi),
         cocokLokasi,
         skor: hitungSkor(r.jumlah, r.p.length, semuaJurusan, cocokLokasi, profil.bobot),
@@ -165,7 +171,7 @@ export function SscasnApp({ userId }: { userId: string }) {
       if (hanyaJurusan && !b.cocokJurusan) return false
       if (hanyaLokasi && b.cocokLokasi !== true) return false
       if (hanyaUsia && b.cocokUsia === false) return false
-      if (hanyaAkreditasi && b.cocokAkreditasi === false) return false
+      if (hanyaAkreditasi && (b.cocokAkreditasi === false || b.cocokIpk === false)) return false
       if (instansi && b.instansi !== instansi) return false
       if (pengadaan && b.pengadaan !== pengadaan) return false
       if (jenis && b.jenis !== jenis) return false
@@ -251,7 +257,7 @@ export function SscasnApp({ userId }: { userId: string }) {
   const prefLokasi = [...profil.provinsi, ...profil.kataKunciLokasi.split(",").map((x) => x.trim()).filter(Boolean)]
   const nAi = Math.min(MAKS_AI, hasil.length)
   const akreditasiSaya = ringkasAkreditasi(profil.akreditasi)
-  const filterLain = [pengadaan, jenis, !hanyaJurusan, !hanyaUsia && profil.usia != null, !hanyaAkreditasi && akreditasiSaya != null].filter(Boolean).length
+  const filterLain = [pengadaan, jenis, !hanyaJurusan, !hanyaUsia && profil.usia != null, !hanyaAkreditasi && (akreditasiSaya != null || profil.ipk != null)].filter(Boolean).length
 
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-5 p-4 sm:p-8">
@@ -289,6 +295,11 @@ export function SscasnApp({ userId }: { userId: string }) {
             {akreditasiSaya && (
               <>
                 , akreditasi <b>{akreditasiSaya}</b>
+              </>
+            )}
+            {profil.ipk != null && (
+              <>
+                , IPK <b>{rapiIpk(profil.ipk)}</b>
               </>
             )}
             , penempatan <b>{prefLokasi.join(", ") || "di mana saja"}</b>. Mengutamakan{" "}
@@ -433,8 +444,8 @@ export function SscasnApp({ userId }: { userId: string }) {
                 <Cek
                   on={hanyaAkreditasi}
                   set={setHanyaAkreditasi}
-                  label="Sembunyikan yang syarat akreditasinya tidak terpenuhi"
-                  mati={akreditasiSaya == null}
+                  label="Sembunyikan yang syarat akreditasi atau IPK-nya tidak terpenuhi"
+                  mati={akreditasiSaya == null && profil.ipk == null}
                   testId="hanya-akreditasi"
                 />
               </div>
@@ -618,6 +629,7 @@ export function SscasnApp({ userId }: { userId: string }) {
         f={barisDibuka}
         jurusanSaya={profil.jurusan.trim().toUpperCase()}
         akreditasiSaya={profil.akreditasi}
+        ipkSaya={profil.ipk}
         onClose={() => setDibuka(null)}
         disimpan={dibuka != null && dibuka in shortlist}
         onSimpan={() => dibuka && toggleSimpan(dibuka)}

@@ -11,6 +11,8 @@ export function rupiah(n: number | null | undefined): string {
   return `Rp${n.toLocaleString("id-ID")}`
 }
 
+export const rapiIpk = (n: number) => n.toLocaleString("id-ID", { minimumFractionDigits: 2 })
+
 export function rentangGaji(min: number | null, max: number | null): string {
   if (min == null && max == null) return "Tidak dicantumkan"
   if (min != null && max != null && min !== max) return `${rupiah(min)} – ${rupiah(max)}`

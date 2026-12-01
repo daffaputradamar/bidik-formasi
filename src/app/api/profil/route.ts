@@ -21,6 +21,7 @@ const Profil = z.object({
       cumlaude: z.boolean(),
     })
     .default(AKREDITASI_AWAL),
+  ipk: z.number().min(0).max(4).nullable().default(null),
   sudahDiisi: z.boolean(),
 })
 

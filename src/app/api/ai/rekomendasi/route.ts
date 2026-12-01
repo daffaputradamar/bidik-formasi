@@ -3,6 +3,8 @@ import { ringkasAkreditasi, syaratAkreditasi } from "@/lib/akreditasi"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { z } from "zod"
 import { detailBanyak } from "@/lib/data"
+import { ketentuanUntuk } from "@/lib/aturan"
+import { aturanUntuk } from "@/lib/aturan-data"
 import { jatahHabis, pakaiJatahAi, penggunaSekarang } from "@/lib/auth"
 import { tebakProvinsi } from "@/lib/wilayah"
 import type { Profil } from "@/lib/types"
@@ -29,7 +31,7 @@ Cara menilai, sesuai bobot yang ditetapkan pelamar di profilnya:
 1. Jumlah kursi (kebutuhan) — makin banyak makin besar peluang.
 2. Persaingan — jumlah pelamar belum dirilis, jadi perkirakan dari banyaknya jurusan yang boleh melamar (jumlahJurusan; "semuaJurusan" berarti sangat ramai), popularitas instansi, dan daya tarik lokasinya.
 3. Penempatan — kecocokan dengan daerah yang ia inginkan. Provinsi "tidak terdeteksi" biasanya berarti unit kantor pusat (umumnya Jakarta).
-Pertimbangkan juga kesesuaian tugas dengan jurusannya, penghasilan, batas usia, dan jenis formasi (formasi khusus disabilitas / putra-putri Papua / lulusan terbaik hanya cocok bila pelamar memenuhi syaratnya — anggap ia pelamar UMUM kecuali profil menyatakan lain). Formasi dengan syarat akreditasi A/Unggul + cum laude hanya cocok bila akreditasiSaatLulus pelamar memenuhinya; bila akreditasinya "tidak diisi", sebutkan syarat itu di "perhatian".
+Pertimbangkan juga kesesuaian tugas dengan jurusannya, penghasilan, batas usia, dan jenis formasi (formasi khusus disabilitas / putra-putri Papua / lulusan terbaik hanya cocok bila pelamar memenuhi syaratnya — anggap ia pelamar UMUM kecuali profil menyatakan lain). Formasi dengan syarat akreditasi A/Unggul + cum laude hanya cocok bila akreditasiSaatLulus pelamar memenuhinya; bila akreditasinya "tidak diisi", sebutkan syarat itu di "perhatian". "minimalDariPengumuman" adalah akreditasi dan IPK minimal dari pengumuman resmi instansi; jangan rekomendasikan formasi yang minimalnya tidak dipenuhi akreditasi atau IPK pelamar, dan sebut minimal itu di "perhatian" bila data pelamar belum diisi.
 
 Aturan:
 - Urutkan dari yang paling direkomendasikan.
@@ -80,6 +82,9 @@ export async function POST(req: Request) {
       jumlahJurusan: d.pendidikan.length,
       semuaJurusan: d.pendidikan.some((p) => p.endsWith("SEMUA JURUSAN")),
       usia: `${d.usiaMin ?? "?"}-${d.usiaMax ?? "?"}`,
+      minimalDariPengumuman: ketentuanUntuk(aturanUntuk(d), d)
+        .slice(0, 1)
+        .map((k) => ({ akreditasiPt: k.akreditasiPt, akreditasiProdi: k.akreditasiProdi, ipkMin: k.ipkMin }))[0] ?? null,
       akreditasi: SYARAT_AK[syaratAkreditasi(d.persyaratan.map((s) => s.nama))],
       penghasilan: d.gajiMax ?? d.gajiMin,
       tugas: d.jobdesc,
@@ -90,6 +95,7 @@ export async function POST(req: Request) {
   const profil = {
     jurusan: p?.jurusan || "tidak diisi",
     usia: p?.usia ?? "tidak diisi",
+    ipk: p?.ipk ?? "tidak diisi",
     akreditasiSaatLulus: (p?.akreditasi && ringkasAkreditasi(p.akreditasi)) ?? "tidak diisi",
     penempatanDiinginkan: [...(p?.provinsi ?? []), p?.kataKunciLokasi].filter(Boolean),
     bobotPertimbangan: p?.bobot ?? null,

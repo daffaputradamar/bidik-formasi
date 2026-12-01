@@ -5,11 +5,13 @@ import { ArrowSquareOutIcon, HeartIcon, SparkleIcon } from "@phosphor-icons/reac
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
-import { cn, rapi, rentangGaji } from "@/lib/utils"
+import { cn, rapi, rapiIpk, rentangGaji } from "@/lib/utils"
 import { WARNA_NADA, labelSaingan, type Nada } from "@/lib/skor"
 import type { FormasiDetail } from "@/lib/types"
 import { PilPeluang, type Baris } from "./formasi-card"
 import { ringkasAkreditasi, type AkreditasiSaya, type SyaratAkreditasi } from "@/lib/akreditasi"
+import { teksMinimal } from "@/lib/aturan"
+import { aturanUntuk } from "@/lib/aturan-data"
 
 const nadaDari = (n: number): Nada => (n >= 60 ? "good" : n >= 35 ? "fair" : "hard")
 
@@ -44,52 +46,97 @@ const PENJELASAN_AK: Record<SyaratAkreditasi, string> = {
   tidak: "Portal tidak meminta dokumen akreditasi untuk formasi ini.",
 }
 
-function Akreditasi({ f, saya }: { f: Baris; saya: AkreditasiSaya }) {
+const tautan = "inline-flex items-center gap-1 font-semibold text-primary underline-offset-2 hover:underline"
+
+function Status({ ok }: { ok: boolean | null }) {
+  if (ok === true) return <b className="text-good"> · memenuhi</b>
+  if (ok === false) return <b className="text-destructive"> · belum memenuhi</b>
+  return null
+}
+
+function Akreditasi({ f, saya, ipk }: { f: Baris; saya: AkreditasiSaya; ipk: number | null }) {
   const ringkas = ringkasAkreditasi(saya)
+  const aturan = aturanUntuk(f)
+  const sumber = aturan?.status === "ditemukan" ? aturan.sumber : null
+  const punyaku = [ringkas, ipk != null && `IPK ${rapiIpk(ipk)}`].filter(Boolean).join(", ")
   return (
-    <section className="flex flex-col gap-2 rounded-2xl border p-4 text-sm">
-      <h4 className="text-base font-bold">Akreditasi kampus</h4>
+    <section className="flex flex-col gap-2.5 rounded-2xl border p-4 text-sm">
+      <h4 className="text-base font-bold">Syarat akreditasi & IPK</h4>
       <p>{PENJELASAN_AK[f.ak]}</p>
-      {f.ak === "bukti" && (
+
+      {sumber && f.ketentuan.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {f.ketentuan.map((k, i) => {
+            const min = teksMinimal(k)
+            return (
+              <li key={i} className="rounded-xl bg-muted/60 p-3">
+                {k.jabatan && <p className="text-xs font-semibold text-muted-foreground">Khusus {rapi(k.jabatan)}</p>}
+                {min && (
+                  <p>
+                    Akreditasi <b>{min}</b>
+                    {i === 0 && <Status ok={f.cocokAkreditasi} />}
+                  </p>
+                )}
+                {k.ipkMin != null && (
+                  <p>
+                    IPK minimal <b>{rapiIpk(k.ipkMin)}</b>
+                    {i === 0 && <Status ok={f.cocokIpk} />}
+                  </p>
+                )}
+                <p className="mt-1 text-xs text-muted-foreground italic">“{k.kutipan}”</p>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {sumber && f.ketentuan.length === 0 && (
         <p className="text-muted-foreground">
-          Nilai akreditasi minimal tidak tertulis di portal SSCASN. Tiap instansi menuliskannya di pengumuman resminya,
-          jadi pastikan di sana sebelum melamar.
+          Pengumuman instansi tidak menulis akreditasi atau IPK minimal untuk formasi {rapi(f.jenis).toLowerCase()} jenjang
+          ini. Baca pengumumannya untuk memastikan.
         </p>
       )}
+      {!sumber && f.ak === "bukti" && (
+        <p className="text-muted-foreground">
+          Nilai akreditasi dan IPK minimal tidak tertulis di portal SSCASN, dan pengumuman instansi ini belum kami temukan.
+          Pastikan di pengumuman resminya sebelum melamar.
+        </p>
+      )}
+
       {f.ak !== "tidak" && (
         <p>
-          Akreditasimu:{" "}
-          {ringkas ? (
-            <>
-              <b>{ringkas}</b>
-              {f.cocokAkreditasi === true && <b className="text-good"> · memenuhi</b>}
-              {f.cocokAkreditasi === false && <b className="text-destructive"> · belum memenuhi</b>}
-            </>
-          ) : (
-            <span className="text-muted-foreground">belum diisi. Isi lewat “Ubah data diri”.</span>
-          )}
+          Punyamu:{" "}
+          {punyaku ? <b>{punyaku}</b> : <span className="text-muted-foreground">belum diisi. Isi lewat “Ubah data diri”.</span>}
         </p>
       )}
-      {f.ak !== "tidak" && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1">
-          <a
-            href="https://pddikti.kemdiktisaintek.go.id/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-2 hover:underline"
-          >
-            Cek di PDDikti <ArrowSquareOutIcon weight="bold" className="size-3.5" />
-          </a>
-          <a
-            href="https://www.banpt.or.id/direktori/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-2 hover:underline"
-          >
-            Direktori BAN-PT <ArrowSquareOutIcon weight="bold" className="size-3.5" />
-          </a>
-        </p>
+
+      {sumber && aturan && aturan.lainnya.length > 0 && (
+        <div>
+          <p className="font-semibold">Juga dari pengumuman instansi</p>
+          <ul className="mt-1 flex list-disc flex-col gap-1 pl-5">
+            {aturan.lainnya.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
       )}
+
+      <p className="flex flex-wrap gap-x-4 gap-y-1">
+        {sumber && (
+          <a href={sumber.url} target="_blank" rel="noreferrer" className={tautan}>
+            Pengumuman resmi {f.instansi} <ArrowSquareOutIcon weight="bold" className="size-3.5" />
+          </a>
+        )}
+        {f.ak !== "tidak" && (
+          <>
+            <a href="https://pddikti.kemdiktisaintek.go.id/" target="_blank" rel="noreferrer" className={tautan}>
+              Cek di PDDikti <ArrowSquareOutIcon weight="bold" className="size-3.5" />
+            </a>
+            <a href="https://www.banpt.or.id/direktori/" target="_blank" rel="noreferrer" className={tautan}>
+              Direktori BAN-PT <ArrowSquareOutIcon weight="bold" className="size-3.5" />
+            </a>
+          </>
+        )}
+      </p>
     </section>
   )
 }
@@ -100,6 +147,7 @@ export function DetailSheet({
   f,
   jurusanSaya,
   akreditasiSaya,
+  ipkSaya,
   onClose,
   disimpan,
   onSimpan,
@@ -108,6 +156,7 @@ export function DetailSheet({
   f: Baris | null
   jurusanSaya: string
   akreditasiSaya: AkreditasiSaya
+  ipkSaya: number | null
   onClose: () => void
   disimpan: boolean
   onSimpan: () => void
@@ -200,7 +249,7 @@ export function DetailSheet({
                 <Fakta label="Pendidikan">{f.jenjang.join(", ") || "-"}</Fakta>
               </dl>
 
-              <Akreditasi f={f} saya={akreditasiSaya} />
+              <Akreditasi f={f} saya={akreditasiSaya} ipk={ipkSaya} />
 
               {galat && <p className="text-sm text-destructive">Rincian gagal dimuat: {galat}</p>}
               {!d && !galat && (

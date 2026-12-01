@@ -27,7 +27,7 @@ export interface FormasiRaw {
 /** Versi ringkas untuk daftar di browser: pendidikan berupa indeks ke kamus. */
 export type FormasiSlim = Pick<
   FormasiRaw,
-  "id" | "instansi" | "pengadaan" | "jenis" | "jabatan" | "jenjang" | "lokasi" | "unit" | "jumlah" | "usiaMin" | "usiaMax" | "gajiMin" | "gajiMax"
+  "id" | "event" | "instansi" | "pengadaan" | "jenis" | "jabatan" | "jenjang" | "lokasi" | "unit" | "jumlah" | "usiaMin" | "usiaMax" | "gajiMin" | "gajiMax"
 > & {
   p: number[]
   /** Syarat khusus untuk ditampilkan di kartu, mis. "TOEFL min. 500". */
@@ -67,6 +67,8 @@ export interface Profil {
   kataKunciLokasi: string
   bobot: Bobot
   akreditasi: AkreditasiSaya
+  /** IPK skala 4,00; null = belum diisi. */
+  ipk: number | null
   /** false sampai pengguna menutup layar perkenalan pertama kali. */
   sudahDiisi: boolean
 }
@@ -78,5 +80,6 @@ export const PROFIL_AWAL: Profil = {
   kataKunciLokasi: "",
   bobot: { kebutuhan: 35, saingan: 35, penempatan: 30 },
   akreditasi: AKREDITASI_AWAL,
+  ipk: null,
   sudahDiisi: false,
 }

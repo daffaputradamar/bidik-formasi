@@ -12,8 +12,8 @@ export interface PayloadPadat {
   teks: string[]
   /** Daftar jurusan unik (indeks ke `pendidikan`); banyak formasi berbagi daftar yang sama. */
   daftarP: number[][]
-  /** [id, instansi, jabatan, lokasi, pengadaan, jenis, jenjang, daftarP, jumlah, usiaMin, usiaMax, gajiMin, gajiMax, tanda, akreditasi] */
-  rows: [string, number, number, number, number, number, number, number, number, number | null, number | null, number | null, number | null, number, number][]
+  /** [id, instansi, jabatan, lokasi, pengadaan, jenis, jenjang, daftarP, jumlah, usiaMin, usiaMax, gajiMin, gajiMax, tanda, akreditasi, event] */
+  rows: [string, number, number, number, number, number, number, number, number, number | null, number | null, number | null, number | null, number, number, number][]
 }
 
 export type BarisSumber = Omit<FormasiSlim, "p" | "unit"> & { pendidikan: string[] }
@@ -60,6 +60,7 @@ export function padatkan(meta: Meta, sumber: BarisSumber[]): PayloadPadat {
       r.gajiMax,
       teks.indeks(r.tanda.join(PEMISAH)),
       SYARAT_AKREDITASI.indexOf(r.ak),
+      teks.indeks(r.event),
     ]
   })
 
@@ -100,6 +101,7 @@ export function urai(w: PayloadPadat): FormasiPayload {
       gajiMax: r[12],
       tanda: w.teks[r[13]] ? w.teks[r[13]].split(PEMISAH) : [],
       ak: SYARAT_AKREDITASI[r[14]],
+      event: w.teks[r[15]],
     }
   })
   return { meta: w.meta, pendidikan: w.pendidikan, rows }
