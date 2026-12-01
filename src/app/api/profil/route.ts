@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm"
 import { z } from "zod"
 import { db, schema } from "@/db"
+import { AKREDITASI_AWAL, PERINGKAT } from "@/lib/akreditasi"
 import { belumMasuk, penggunaSekarang } from "@/lib/auth"
 
 export const dynamic = "force-dynamic"
@@ -13,6 +14,13 @@ const Profil = z.object({
   provinsi: z.array(z.string().max(60)).max(40),
   kataKunciLokasi: z.string().max(300),
   bobot: z.object({ kebutuhan: persen, saingan: persen, penempatan: persen }),
+  akreditasi: z
+    .object({
+      pt: z.enum(PERINGKAT).nullable(),
+      prodi: z.enum(PERINGKAT).nullable(),
+      cumlaude: z.boolean(),
+    })
+    .default(AKREDITASI_AWAL),
   sudahDiisi: z.boolean(),
 })
 

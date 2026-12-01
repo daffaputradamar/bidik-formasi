@@ -15,7 +15,6 @@ export function tandaDari(namaSyarat: string): string[] {
   const bahasa = /sertifikat bahasa (?!inggris)([a-z]+)/i.exec(t)
   if (bahasa) hasil.push(`Sertifikat bahasa ${bahasa[1][0].toUpperCase()}${bahasa[1].slice(1).toLowerCase()}`)
 
-  if (/akreditasi[^.;]{0,80}\bA\s*\/\s*Unggul/i.test(t) || /cum laude/i.test(t)) hasil.push("Cum laude, akreditasi A/Unggul")
   if (/tinggi badan/i.test(t)) hasil.push("Ada syarat tinggi/berat badan")
   if (/belum (pernah )?menikah|tidak pernah menikah/i.test(t)) hasil.push("Belum menikah")
   if (/buta warna/i.test(t)) hasil.push("Tidak buta warna")
@@ -28,6 +27,6 @@ export function tandaDari(namaSyarat: string): string[] {
 
 /** Urutan tampil: syarat bahasa dulu karena paling sering ditanyakan. */
 export function urutkanTanda(tanda: Iterable<string>): string[] {
-  const berat = (x: string) => (/TOEFL|bahasa/i.test(x) ? 0 : /Cum laude/.test(x) ? 1 : 2)
+  const berat = (x: string) => (/TOEFL|bahasa/i.test(x) ? 0 : 1)
   return [...new Set(tanda)].sort((a, b) => berat(a) - berat(b) || a.localeCompare(b))
 }

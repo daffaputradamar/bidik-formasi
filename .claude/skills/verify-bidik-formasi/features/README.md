@@ -35,4 +35,5 @@ Each feature file starts with an H1 title and one paragraph describing the behav
 - [Search and filters](./cari-formasi.md): search box, searchable Lokasi/Instansi/Jalur/Jenis selects, sort, more filters, empty state; journey `cari-formasi`.
 - [Formasi detail](./detail-formasi.md): card contents and the detail panel; journey `detail-formasi`.
 - [Pilihanku](./pilihanku.md): save with the heart, notes, remove; journey `pilihanku`.
+- [Campus akreditasi](./akreditasi.md): akreditasi in the profile, card rule, filter, detail section; journey `akreditasi`.
 - [AI recommendations](./rekomendasi-ai.md): ranked 10/15/20 picks from Claude; journey `rekomendasi-ai`, paid, opt-in.

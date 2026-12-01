@@ -1,6 +1,7 @@
 import { desc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "@/db"
 import { padatkan } from "./payload"
+import { syaratAkreditasi } from "./akreditasi"
 import { tandaDari, urutkanTanda } from "./tanda"
 import type { FormasiDetail, FormasiRaw, Meta } from "./types"
 
@@ -40,9 +41,11 @@ export async function payloadJson(): Promise<string> {
 
   const syarat = await db.select().from(schema.persyaratan)
   const tandaSyarat = new Map(syarat.map((s) => [s.id, tandaDari(s.nama)]))
+  const namaSyarat = new Map(syarat.map((s) => [s.id, s.nama]))
   const sumber = rows.map(({ syarat, ...r }) => ({
     ...r,
     tanda: urutkanTanda(syarat.flatMap((id) => tandaSyarat.get(id) ?? [])),
+    ak: syaratAkreditasi(syarat.map((id) => namaSyarat.get(id) ?? "")),
   }))
 
   const meta: Meta = {

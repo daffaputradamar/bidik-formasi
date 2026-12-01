@@ -1,6 +1,6 @@
 # Formasi detail
 
-Each formasi shows as a card with its opportunity label, title, instansi, placement, seats, competition, age range and education level, pay, and chips for special requirements such as TOEFL. Opening a card shows a side panel with why it was rated that way, placement, the job description, the majors that may apply and the documents to prepare.
+Each formasi shows as a card with its opportunity label, title, instansi, placement, seats, competition, age range and education level, akreditasi rule, pay, and chips for special requirements such as TOEFL. Opening a card shows a side panel with why it was rated that way, placement, the akreditasi rule against the user's own, the job description, the majors that may apply and the documents to prepare.
 
 ## Sub-features
 

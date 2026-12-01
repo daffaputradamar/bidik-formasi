@@ -1,3 +1,5 @@
+import { AKREDITASI_AWAL, type AkreditasiSaya, type SyaratAkreditasi } from "./akreditasi"
+
 /** Satu baris formasi seperti tersimpan di data/formasi.json. */
 export interface FormasiRaw {
   id: string
@@ -30,6 +32,8 @@ export type FormasiSlim = Pick<
   p: number[]
   /** Syarat khusus untuk ditampilkan di kartu, mis. "TOEFL min. 500". */
   tanda: string[]
+  /** Syarat akreditasi kampus dan prodi yang terbaca dari dokumen persyaratan. */
+  ak: SyaratAkreditasi
 }
 
 export interface FormasiPayload {
@@ -62,6 +66,7 @@ export interface Profil {
   provinsi: string[]
   kataKunciLokasi: string
   bobot: Bobot
+  akreditasi: AkreditasiSaya
   /** false sampai pengguna menutup layar perkenalan pertama kali. */
   sudahDiisi: boolean
 }
@@ -72,5 +77,6 @@ export const PROFIL_AWAL: Profil = {
   provinsi: ["Jawa Timur"],
   kataKunciLokasi: "",
   bobot: { kebutuhan: 35, saingan: 35, penempatan: 30 },
+  akreditasi: AKREDITASI_AWAL,
   sudahDiisi: false,
 }

@@ -18,9 +18,6 @@ test("other special conditions are picked up, and HTML in the text is ignored", 
   expect(tandaDari("SERTIFIKAT BAHASA SPANYOL")).toEqual(["Sertifikat bahasa Spanyol"])
   expect(tandaDari("Surat Keterangan <b>Tidak Buta Warna</b>")).toEqual(["Tidak buta warna"])
   expect(tandaDari("Surat Keterangan Belum Pernah Menikah yang diterbitkan oleh Lurah")).toEqual(["Belum menikah"])
-  expect(
-    tandaDari("Bukti predikat lulusan terbaik (cum laude); dan Bukti akreditasi perguruan tinggi dan program studi masing-masing A/Unggul"),
-  ).toEqual(["Cum laude, akreditasi A/Unggul"])
   expect(tandaDari("Surat Keterangan Dokter yang memuat hasil pengukuran tinggi badan, berat badan")).toEqual([
     "Ada syarat tinggi/berat badan",
   ])

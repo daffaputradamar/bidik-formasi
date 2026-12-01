@@ -1,12 +1,13 @@
 # Profile panel
 
-The profile panel asks four questions (major, age, preferred provinces, what matters most) that drive which formasi match and how they are rated. It opens by itself on a first visit, saves to the user's account, and its summary appears in the sentence under the page heading.
+The profile panel asks five questions (major, age, campus akreditasi, preferred provinces, what matters most) that drive which formasi match and how they are rated. It opens by itself on a first visit, saves to the user's account, and its summary appears in the sentence under the page heading.
 
 ## Sub-features
 
 - `profil-first-visit` opens the panel automatically when the account has no saved profile.
 - `profil-major` picks a major from a searchable list of about 1,700 SSCASN majors.
 - `profil-age` accepts digits only; empty means "not given".
+- `profil-akreditasi` sets campus and prodi akreditasi and cum laude; see [akreditasi](./akreditasi.md).
 - `profil-provinces` toggles provinces on and off.
 - `profil-priority` chooses one of four priorities, which sets the rating weights.
 - `profil-weights` sets the three weights by hand under "Atur sendiri lebih rinci".

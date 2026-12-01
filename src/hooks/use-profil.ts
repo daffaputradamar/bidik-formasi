@@ -17,7 +17,7 @@ export function useProfil(onGalat: (pesan: string | null) => void) {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`server membalas ${r.status}`))))
       .then((p: Partial<Profil> | null) => {
         // Gabung dengan nilai awal supaya field baru tetap punya default.
-        if (p) setNilai({ ...PROFIL_AWAL, ...p, bobot: { ...PROFIL_AWAL.bobot, ...p.bobot } })
+        if (p) setNilai({ ...PROFIL_AWAL, ...p, bobot: { ...PROFIL_AWAL.bobot, ...p.bobot }, akreditasi: { ...PROFIL_AWAL.akreditasi, ...p.akreditasi } })
       })
       .catch((e) => onGalat(`Data dirimu gagal dimuat (${e.message}). Sementara dipakai pengaturan awal.`))
       .finally(() => setSiap(true))

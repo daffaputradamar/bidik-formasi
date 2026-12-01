@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk"
+import { ringkasAkreditasi } from "@/lib/akreditasi"
 import { detailBanyak } from "@/lib/data"
 import { jatahHabis, pakaiJatahAi, penggunaSekarang } from "@/lib/auth"
 import { tebakProvinsi } from "@/lib/wilayah"
@@ -67,6 +68,7 @@ export async function POST(req: Request) {
     ? {
         jurusan: p.jurusan || "tidak diisi",
         usia: p.usia ?? "tidak diisi",
+        akreditasiSaatLulus: (p.akreditasi && ringkasAkreditasi(p.akreditasi)) ?? "tidak diisi",
         penempatanDiinginkan: [...(p.provinsi ?? []), p.kataKunciLokasi].filter(Boolean),
         bobotPertimbangan: p.bobot,
       }

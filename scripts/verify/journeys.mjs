@@ -194,6 +194,71 @@ export const JOURNEYS = {
     },
   },
 
+  akreditasi: {
+    feature: "akreditasi",
+    async run({ page, signIn, userId, ev }) {
+      await page.goto(await signIn())
+      const panel = page.getByRole("dialog", { name: "Ceritakan tentang kamu" })
+      await panel.waitFor({ timeout: 60_000 })
+      for (const [label, opsi] of [["Perguruan tinggi", "A / Unggul"], ["Program studi", "B / Baik Sekali"]]) {
+        await panel.getByRole("combobox", { name: label, exact: true }).click()
+        await page.getByRole("option", { name: opsi, exact: true }).click()
+      }
+      ev.step("profile: campus A / Unggul, prodi B / Baik Sekali, not cum laude")
+      await ev.shot("01-profil-akreditasi")
+      await panel.getByRole("button", { name: "Tampilkan formasi untukku" }).click()
+      await panel.waitFor({ state: "hidden", timeout: TIMEOUT })
+      await page.waitForFunction(() => !document.querySelector("[inert]"), null, { timeout: TIMEOUT })
+      const hero = await page.getByText(/^Untuk lulusan/).innerText()
+      expect(/akreditasi kampus A, prodi B/.test(hero), `hero does not show the akreditasi: ${hero}`)
+      ev.step(`hero reads: ${hero}`)
+
+      await page.waitForTimeout(1500)
+      const [row] = await ev.db("select data from profil where user_id = $1", [userId])
+      const ak = row?.data?.akreditasi
+      expect(ak?.pt === "unggul" && ak?.prodi === "baik-sekali" && ak?.cumlaude === false, `stored akreditasi: ${JSON.stringify(ak)}`)
+      ev.save("02-db-profil", row.data)
+      ev.step("profil row stores pt unggul, prodi baik-sekali, cumlaude false")
+
+      const kartu = page.getByRole("article").first()
+      expect(/Akreditasi Wajib bukti akreditasi/.test(await kartu.innerText()), "first card has no akreditasi line")
+      ev.step("an ordinary CPNS card shows 'Akreditasi Wajib bukti akreditasi'")
+      await ev.shot("03-card-bukti")
+
+      const awal = await hasilCount(page)
+      await page.getByRole("button", { name: /Filter lainnya/ }).click()
+      await page.getByRole("checkbox", { name: "Hanya yang menerima jurusanku" }).click()
+      const semua = await countChanges(page, awal)
+      await pick(page, "Jenis formasi", "Lulusan Terbaik")
+      await page.getByText("Belum ada formasi yang cocok").waitFor({ timeout: TIMEOUT })
+      ev.step(`all majors (${semua}) then Jenis = Lulusan Terbaik: none left, since prodi B fails A/Unggul`)
+      await ev.shot("04-lulusan-terbaik-hidden")
+
+      await page.getByRole("checkbox", { name: "Sembunyikan yang syarat akreditasinya tidak terpenuhi" }).click()
+      const terbaik = await hasilCount(page)
+      expect(terbaik > 0, "unticking the akreditasi filter shows nothing")
+      const teks = await page.getByRole("article").first().innerText()
+      expect(/A \/ Unggul \+ cum laude/.test(teks), `card does not show the A/Unggul rule: ${teks}`)
+      expect(/Akreditasi atau predikat lulusmu belum memenuhi/.test(teks), "card has no akreditasi warning")
+      ev.step(`unticked the akreditasi filter: ${terbaik} Lulusan Terbaik formasi, each flagged`)
+      await ev.shot("05-lulusan-terbaik-flagged")
+
+      const judul = (await page.getByRole("heading", { level: 3 }).first().innerText()).trim()
+      await page.getByRole("button", { name: /Lihat selengkapnya/ }).first().click()
+      const detail = page.getByRole("dialog", { name: judul })
+      await detail.getByRole("heading", { name: "Akreditasi kampus" }).waitFor({ timeout: TIMEOUT })
+      const isi = await detail.innerText()
+      expect(/kampus A, prodi B · belum memenuhi/.test(isi), "detail panel does not judge the akreditasi")
+      ev.step("detail panel explains the rule and says 'belum memenuhi'")
+      await ev.shot("06-detail")
+
+      await page.reload()
+      await page.getByText(/^Untuk lulusan/).waitFor({ timeout: 60_000 })
+      expect(/akreditasi kampus A, prodi B/.test(await page.getByText(/^Untuk lulusan/).innerText()), "akreditasi lost after reload")
+      ev.step("akreditasi survives a reload")
+    },
+  },
+
   "rekomendasi-ai": {
     feature: "rekomendasi-ai",
     costsMoney: true,

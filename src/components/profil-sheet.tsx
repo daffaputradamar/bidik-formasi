@@ -5,10 +5,13 @@ import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Geser, Lipat, PilihJurusan } from "./kolom"
+import { Cek, Geser, Lipat, Pilih, PilihJurusan } from "./kolom"
 import { WILAYAH } from "@/lib/wilayah"
 import { PRIORITAS, prioritasAktif } from "@/lib/skor"
 import type { Bobot, Profil } from "@/lib/types"
+import { LABEL_PERINGKAT, PERINGKAT, type AkreditasiSaya, type Peringkat } from "@/lib/akreditasi"
+
+const OPSI_PERINGKAT = PERINGKAT.map((p) => ({ value: p, label: LABEL_PERINGKAT[p] }))
 
 const GESER: { k: keyof Bobot; judul: string }[] = [
   { k: "kebutuhan", judul: "Jumlah kursi" },
@@ -48,6 +51,8 @@ export function ProfilSheet({
 }) {
   const total = profil.bobot.kebutuhan + profil.bobot.saingan + profil.bobot.penempatan || 1
   const aktif = prioritasAktif(profil.bobot)
+  const ubahAkreditasi = (ubah: Partial<AkreditasiSaya>) =>
+    setProfil((p) => ({ ...p, akreditasi: { ...p.akreditasi, ...ubah } }))
 
   return (
     <Sheet side="left" open={open} onOpenChange={onOpenChange}>
@@ -56,7 +61,7 @@ export function ProfilSheet({
           <SheetHeader className="p-6 pb-4">
             <SheetTitle className="text-2xl">Ceritakan tentang kamu</SheetTitle>
             <SheetDescription>
-              Empat pertanyaan singkat supaya kami bisa menunjukkan formasi yang paling pas. Bisa diubah kapan saja.
+              Lima pertanyaan singkat supaya kami bisa menunjukkan formasi yang paling pas. Bisa diubah kapan saja.
             </SheetDescription>
           </SheetHeader>
 
@@ -90,6 +95,37 @@ export function ProfilSheet({
 
             <Langkah
               n={3}
+              judul="Apa akreditasi kampusmu saat lulus?"
+              ket="Lihat di PDDikti atau BAN-PT. Yang dihitung akreditasi pada tanggal kelulusanmu, bukan akreditasi sekarang."
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Pilih
+                  label="Perguruan tinggi"
+                  testId="akreditasi-pt"
+                  value={profil.akreditasi.pt ?? ""}
+                  onChange={(v) => ubahAkreditasi({ pt: (v || null) as Peringkat | null })}
+                  semua="Belum tahu"
+                  opsi={OPSI_PERINGKAT}
+                />
+                <Pilih
+                  label="Program studi"
+                  testId="akreditasi-prodi"
+                  value={profil.akreditasi.prodi ?? ""}
+                  onChange={(v) => ubahAkreditasi({ prodi: (v || null) as Peringkat | null })}
+                  semua="Belum tahu"
+                  opsi={OPSI_PERINGKAT}
+                />
+              </div>
+              <Cek
+                on={profil.akreditasi.cumlaude}
+                set={(v) => ubahAkreditasi({ cumlaude: v })}
+                label="Lulus dengan predikat cum laude (dengan pujian)"
+                testId="cumlaude"
+              />
+            </Langkah>
+
+            <Langkah
+              n={4}
               judul="Ingin ditempatkan di mana?"
               ket="Boleh pilih lebih dari satu, atau kosongkan bila bebas."
             >
@@ -120,7 +156,7 @@ export function ProfilSheet({
               />
             </Langkah>
 
-            <Langkah n={4} judul="Mana yang paling penting buatmu?">
+            <Langkah n={5} judul="Mana yang paling penting buatmu?">
               <RadioGroup
                 aria-label="Yang paling penting"
                 data-testid="prioritas"

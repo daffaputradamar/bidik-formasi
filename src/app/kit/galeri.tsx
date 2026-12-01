@@ -41,6 +41,8 @@ const contoh = (over: Partial<Baris>): Baris => {
     gajiMax: 9_500_000,
     p: [0, 1, 2],
     tanda: ["TOEFL min. 500", "Tidak buta warna"],
+    ak: "bukti",
+    cocokAkreditasi: null,
     nJurusan: 3,
     semuaJurusan: false,
     cocokJurusan: true,

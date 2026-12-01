@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { HeartIcon, SparkleIcon } from "@phosphor-icons/react"
+import { ArrowSquareOutIcon, HeartIcon, SparkleIcon } from "@phosphor-icons/react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -9,6 +9,7 @@ import { cn, rapi, rentangGaji } from "@/lib/utils"
 import { WARNA_NADA, labelSaingan, type Nada } from "@/lib/skor"
 import type { FormasiDetail } from "@/lib/types"
 import { PilPeluang, type Baris } from "./formasi-card"
+import { ringkasAkreditasi, type AkreditasiSaya, type SyaratAkreditasi } from "@/lib/akreditasi"
 
 const nadaDari = (n: number): Nada => (n >= 60 ? "good" : n >= 35 ? "fair" : "hard")
 
@@ -36,11 +37,69 @@ function Fakta({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
+const PENJELASAN_AK: Record<SyaratAkreditasi, string> = {
+  unggul: "Kampus dan program studimu wajib terakreditasi A / Unggul pada tanggal kelulusan, dan kamu harus lulus cum laude.",
+  bukti:
+    "Wajib melampirkan sertifikat atau tangkapan layar akreditasi kampus dan/atau program studi pada tanggal kelulusan, dari BAN-PT, LAM atau PDDikti.",
+  tidak: "Portal tidak meminta dokumen akreditasi untuk formasi ini.",
+}
+
+function Akreditasi({ f, saya }: { f: Baris; saya: AkreditasiSaya }) {
+  const ringkas = ringkasAkreditasi(saya)
+  return (
+    <section className="flex flex-col gap-2 rounded-2xl border p-4 text-sm">
+      <h4 className="text-base font-bold">Akreditasi kampus</h4>
+      <p>{PENJELASAN_AK[f.ak]}</p>
+      {f.ak === "bukti" && (
+        <p className="text-muted-foreground">
+          Nilai akreditasi minimal tidak tertulis di portal SSCASN. Tiap instansi menuliskannya di pengumuman resminya,
+          jadi pastikan di sana sebelum melamar.
+        </p>
+      )}
+      {f.ak !== "tidak" && (
+        <p>
+          Akreditasimu:{" "}
+          {ringkas ? (
+            <>
+              <b>{ringkas}</b>
+              {f.cocokAkreditasi === true && <b className="text-good"> · memenuhi</b>}
+              {f.cocokAkreditasi === false && <b className="text-destructive"> · belum memenuhi</b>}
+            </>
+          ) : (
+            <span className="text-muted-foreground">belum diisi. Isi lewat “Ubah data diri”.</span>
+          )}
+        </p>
+      )}
+      {f.ak !== "tidak" && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          <a
+            href="https://pddikti.kemdiktisaintek.go.id/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-2 hover:underline"
+          >
+            Cek di PDDikti <ArrowSquareOutIcon weight="bold" className="size-3.5" />
+          </a>
+          <a
+            href="https://www.banpt.or.id/direktori/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-2 hover:underline"
+          >
+            Direktori BAN-PT <ArrowSquareOutIcon weight="bold" className="size-3.5" />
+          </a>
+        </p>
+      )}
+    </section>
+  )
+}
+
 const bersih = (html: string) => html.replace(/<[^>]+>/g, "").trim()
 
 export function DetailSheet({
   f,
   jurusanSaya,
+  akreditasiSaya,
   onClose,
   disimpan,
   onSimpan,
@@ -48,6 +107,7 @@ export function DetailSheet({
 }: {
   f: Baris | null
   jurusanSaya: string
+  akreditasiSaya: AkreditasiSaya
   onClose: () => void
   disimpan: boolean
   onSimpan: () => void
@@ -139,6 +199,8 @@ export function DetailSheet({
                 </Fakta>
                 <Fakta label="Pendidikan">{f.jenjang.join(", ") || "-"}</Fakta>
               </dl>
+
+              <Akreditasi f={f} saya={akreditasiSaya} />
 
               {galat && <p className="text-sm text-destructive">Rincian gagal dimuat: {galat}</p>}
               {!d && !galat && (

@@ -1,17 +1,19 @@
 "use client"
 
-import { IdentificationCardIcon, MapPinIcon, TranslateIcon, UsersThreeIcon, ScalesIcon, WalletIcon, CaretRightIcon } from "@phosphor-icons/react"
+import { GraduationCapIcon, IdentificationCardIcon, MapPinIcon, TranslateIcon, UsersThreeIcon, ScalesIcon, WalletIcon, CaretRightIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { TombolSimpan } from "./kolom"
 import { cn, rapi, rentangGaji } from "@/lib/utils"
 import { WARNA_NADA, labelPeluang, labelSaingan, type RincianSkor } from "@/lib/skor"
 import type { FormasiSlim } from "@/lib/types"
+import type { SyaratAkreditasi } from "@/lib/akreditasi"
 
 export interface Baris extends FormasiSlim {
   nJurusan: number
   semuaJurusan: boolean
   cocokJurusan: boolean
   cocokUsia: boolean | null
+  cocokAkreditasi: boolean | null
   prov: string | null
   cocokLokasi: boolean | null
   skor: RincianSkor
@@ -34,6 +36,13 @@ export function PilPeluang({ total, besar }: { total: number; besar?: boolean })
   )
 }
 
+/** Teks singkat syarat akreditasi untuk kartu dan panel detail. */
+export const TEKS_AKREDITASI: Record<SyaratAkreditasi, { judul: string; rinci: string }> = {
+  unggul: { judul: "A / Unggul + cum laude", rinci: "kampus dan prodi" },
+  bukti: { judul: "Wajib bukti akreditasi", rinci: "nilai minimal di pengumuman instansi" },
+  tidak: { judul: "Tidak diminta", rinci: "tidak ada dokumen akreditasi" },
+}
+
 export function FormasiCard({
   f,
   disimpan,
@@ -49,6 +58,7 @@ export function FormasiCard({
   const peringatan = [
     !f.cocokJurusan && "Jurusanmu tidak termasuk",
     f.cocokUsia === false && "Usiamu di luar batas usia",
+    f.cocokAkreditasi === false && "Akreditasi atau predikat lulusmu belum memenuhi",
     f.jenis !== "UMUM" && `Khusus ${rapi(f.jenis).toLowerCase()}`,
   ].filter(Boolean) as string[]
 
@@ -102,6 +112,22 @@ export function FormasiCard({
                 {f.usiaMin ?? "?"}–{f.usiaMax ?? "?"} tahun
               </b>
               {f.jenjang.length > 0 && <span className="text-muted-foreground"> · {f.jenjang.join(" / ")}</span>}
+            </span>
+          </li>
+          <li className="flex items-center gap-2">
+            <GraduationCapIcon
+              weight="duotone"
+              className={cn(
+                "size-[18px] shrink-0",
+                f.cocokAkreditasi === false ? "text-destructive" : f.cocokAkreditasi ? "text-good" : "text-muted-foreground",
+              )}
+            />
+            <span>
+              Akreditasi{" "}
+              <b className={cn(f.cocokAkreditasi === false && "text-destructive", f.cocokAkreditasi && "text-good")}>
+                {TEKS_AKREDITASI[f.ak].judul}
+              </b>
+              <span className="text-muted-foreground"> · {TEKS_AKREDITASI[f.ak].rinci}</span>
             </span>
           </li>
           {(f.gajiMin != null || f.gajiMax != null) && (
