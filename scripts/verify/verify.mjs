@@ -55,7 +55,8 @@ async function get(url, init) {
 }
 
 async function withDb(url, fn) {
-  const c = new pg.Client({ connectionString: url })
+  // Same rewrite as src/db/url.ts: explicit verify-full, the mode pg 8 already uses.
+  const c = new pg.Client({ connectionString: url.replace(/\bsslmode=(prefer|require|verify-ca)\b/, "sslmode=verify-full") })
   await c.connect()
   try {
     return await fn(c)
