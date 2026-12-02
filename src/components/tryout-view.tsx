@@ -13,6 +13,7 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
+import { useKonfirmasi } from "@/components/ui/konfirmasi"
 import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import {
@@ -268,6 +269,7 @@ function Pengerjaan({
   const [no, setNo] = useState(0)
   const [simpan, setSimpan] = useState<"tersimpan" | "menyimpan" | "gagal">("tersimpan")
   const [mengakhiri, setMengakhiri] = useState(false)
+  const [tanya, dialogKonfirmasi] = useKonfirmasi()
   const tunda = useRef<ReturnType<typeof setTimeout>>(undefined)
   const terbaru = useRef(jawaban)
 
@@ -348,13 +350,22 @@ function Pengerjaan({
         <Button
           className="ml-auto"
           disabled={mengakhiri}
-          onClick={() => {
+          onClick={async () => {
             const kosong = soal.length - dijawab
-            if (kosong === 0 || confirm(`Masih ada ${kosong} soal kosong. Akhiri tryout sekarang?`)) akhiri()
+            const yakin =
+              kosong === 0 ||
+              (await tanya({
+                judul: "Akhiri tryout sekarang?",
+                keterangan: `Masih ada ${kosong} soal kosong, dan soal kosong bernilai 0. Setelah diakhiri, jawaban tidak bisa diubah lagi.`,
+                setuju: "Akhiri dan nilai",
+                batal: "Lanjut mengerjakan",
+              }))
+            if (yakin) akhiri()
           }}
         >
           {mengakhiri ? <Spinner /> : <CheckCircleIcon weight="bold" />} Akhiri dan nilai
         </Button>
+        {dialogKonfirmasi}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">

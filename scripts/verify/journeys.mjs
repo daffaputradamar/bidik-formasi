@@ -384,11 +384,78 @@ export const JOURNEYS = {
       await ev.shot("01-rekomendasi")
     },
   },
+  "latihan-konfirmasi": {
+    feature: "latihan-skd",
+    async run({ page, signIn, userId, ev }) {
+      // A tiny stored tryout (one question per subtest) so the confirm dialogs can be driven without Claude.
+      const soal = (subtes) =>
+        JSON.stringify([
+          {
+            subtes,
+            topik: "Uji",
+            tanya: `Soal uji ${subtes}?`,
+            gambar: null,
+            pilihan: [5, 0, 0, 0, 0].map((nilai, i) => ({ teks: `Pilihan ${i + 1}`, nilai })),
+            bahas: "Pembahasan uji.",
+          },
+        ])
+      for (const dibuat of ["2026-12-01T03:00:00Z", "2026-12-01T04:00:00Z"]) {
+        const [{ id }] = await ev.db("insert into latihan (user_id, durasi_menit, dibuat) values ($1, 100, $2) returning id", [userId, dibuat])
+        for (const [urutan, subtes] of ["TWK", "TIU", "TKP"].entries()) {
+          await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, $2, $3, 'Uji', 1, $4)", [id, urutan, subtes, soal(subtes)])
+        }
+      }
+      ev.step("stored two 3-question tryouts for the test user")
+
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      const riwayat = page.getByRole("region", { name: "Riwayat tryout" })
+      const hapus = riwayat.getByRole("button", { name: /^Hapus tryout/ })
+      await hapus.first().waitFor({ timeout: TIMEOUT })
+      expect((await hapus.count()) === 2, "expected two tryouts in the history")
+
+      await hapus.first().click()
+      const tanyaHapus = page.getByRole("alertdialog", { name: /^Hapus tryout/ })
+      await tanyaHapus.waitFor({ timeout: TIMEOUT })
+      await ev.shot("01-hapus-dialog")
+      await tanyaHapus.getByRole("button", { name: "Batal" }).click()
+      await tanyaHapus.waitFor({ state: "hidden", timeout: TIMEOUT })
+      expect((await hapus.count()) === 2, "Batal still deleted the tryout")
+      ev.step("Hapus opens the in-app dialog; Batal keeps both tryouts")
+
+      await hapus.first().click()
+      const dihapus = page.waitForResponse((r) => r.request().method() === "DELETE" && r.url().includes("/api/latihan/"))
+      await tanyaHapus.getByRole("button", { name: "Hapus" }).click()
+      expect((await dihapus).ok(), "DELETE /api/latihan failed")
+      await page.waitForFunction(() => document.querySelectorAll('[aria-label^="Hapus tryout"]').length === 1, null, { timeout: TIMEOUT })
+      const [{ n }] = await ev.db("select count(*)::int as n from latihan where user_id = $1", [userId])
+      expect(n === 1, `${n} tryouts left in the database`)
+      ev.step("confirming Hapus deletes it from the list and the database")
+
+      await riwayat.getByRole("button", { name: "Mulai" }).click()
+      await page.getByRole("button", { name: "Mulai tryout" }).click()
+      await page.getByRole("timer", { name: "Sisa waktu" }).waitFor({ timeout: TIMEOUT })
+      await page.getByRole("button", { name: "Akhiri dan nilai" }).click()
+      const tanyaAkhiri = page.getByRole("alertdialog", { name: "Akhiri tryout sekarang?" })
+      await tanyaAkhiri.getByText(/Masih ada 3 soal kosong/).waitFor({ timeout: TIMEOUT })
+      await ev.shot("02-akhiri-dialog")
+      await page.keyboard.press("Escape")
+      await tanyaAkhiri.waitFor({ state: "hidden", timeout: TIMEOUT })
+      expect(await page.getByRole("timer", { name: "Sisa waktu" }).isVisible(), "Escape ended the tryout")
+      ev.step("Akhiri dan nilai with blanks asks in-app; Escape keeps the tryout running")
+
+      await page.getByRole("button", { name: "Akhiri dan nilai" }).click()
+      await tanyaAkhiri.getByRole("button", { name: "Akhiri dan nilai" }).click()
+      await page.getByRole("region", { name: "Hasil tryout" }).waitFor({ timeout: TIMEOUT })
+      ev.step("confirming scores the tryout")
+      await ev.shot("03-hasil")
+    },
+  },
+
   "latihan-skd": {
     feature: "latihan-skd",
     costsMoney: true,
     async run({ page, signIn, userId, ev }) {
-      page.on("dialog", (d) => d.accept())
       await signInAndDismiss({ page, signIn, ev })
       await buka(page, /Latihan SKD/)
       await page.getByText(/orang per kursi/).waitFor({ timeout: TIMEOUT })
@@ -435,6 +502,7 @@ export const JOURNEYS = {
       ev.step("after a reload the tryout reopens from the history with all 5 answers, including the one picked just before the reload")
 
       await page.getByRole("button", { name: "Akhiri dan nilai" }).click()
+      await page.getByRole("alertdialog", { name: "Akhiri tryout sekarang?" }).getByRole("button", { name: "Akhiri dan nilai" }).click()
       const hasil = page.getByRole("region", { name: "Hasil tryout" })
       await hasil.waitFor({ timeout: TIMEOUT })
       expect((await hasil.getByText(/^Ambang \d+ · \d+\/\d+ dijawab$/).count()) === 3, "not all three subtests scored")

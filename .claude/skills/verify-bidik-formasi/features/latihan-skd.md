@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `latihan-riwayat` lists every tryout with its stage or score, and deletes one after a confirm.
+- `latihan-riwayat` lists every tryout with its stage or score, and deletes one after the in-app `alertdialog` "Hapus tryout …?".
 - `latihan-buat` creates a tryout and composes its sections in parallel. Each section request is idempotent: a composed section is never redone, a section being composed by another request answers 202, and a claim older than five minutes is taken over. Leaving the page and coming back resumes the missing sections. Failed sections show their error and a retry button.
 - `latihan-mulai` starts the 100-minute clock on the server; it runs on even if the page is closed.
 - `latihan-kerjakan` shows one question at a time with a numbered navigator per subtest. Answers save about 0.7 s after each pick, and the server rejects answers after time is up.
@@ -27,9 +27,13 @@ Preconditions:
 - **Answer.** It presses `Mulai tryout`, expects `timer "Sisa waktu"` and 110 buttons in `navigation "Nomor soal"`, answers questions 1, 31, 56 (figural) and 66 through `article "Soal N"`, and waits for `4 dari 110 dijawab · tersimpan`.
 - **Reload.** It reloads, presses `Lanjutkan` in the history and expects the 4 answers back.
 - **Score.** It presses `Akhiri dan nilai` (accepting the confirm), expects `region "Hasil tryout"` with three subtests, reads `latihan.skor`, then returns to the history and expects `Lihat pembahasan`.
-- **Not yet scripted.** Deleting a tryout, retrying a failed section, and the time-out path.
+- **Not yet scripted.** Retrying a failed section and the time-out path.
+
+`pnpm verify drive latihan-konfirmasi` is free. It stores two 3-question tryouts for the test user, then checks that `Hapus` asks in an `alertdialog` (Batal keeps it, Hapus deletes it from the list and the database), and that `Akhiri dan nilai` with blank questions asks in-app, Escape keeps the tryout running and confirming scores it.
 
 ## Gotchas
+
+- Every journey fails if the page opens a native `alert`, `confirm` or `prompt`; confirmations use `useKonfirmasi()` (`src/components/ui/konfirmasi.tsx`), which renders `role="alertdialog"`.
 
 - The applicant numbers come from `PELAMAR` in `src/lib/pelamar.ts`, a snapshot from 1 Dec 2026. Registration runs until 21 Dec 2026, so update them from BKN's posts.
 - In dev, React's double effect run makes the first section requests answer 202 once; they retry after 10 s.

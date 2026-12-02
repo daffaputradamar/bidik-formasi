@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useKonfirmasi } from "@/components/ui/konfirmasi"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { Cek, Geser, Lipat, Pilih, PilihJurusan, Segmen, TombolSimpan } from "@/components/kolom"
@@ -81,6 +82,8 @@ export function Galeri() {
   const [panel, setPanel] = useState(false)
   const [bukaProfil, setBukaProfil] = useState(false)
   const [profil, setProfil] = useState<Profil>(PROFIL_AWAL)
+  const [tanya, dialogKonfirmasi] = useKonfirmasi()
+  const [jawaban, setJawaban] = useState("(belum ditanya)")
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-4 p-5 sm:p-8">
@@ -197,6 +200,37 @@ export function Galeri() {
           <PilPeluang total={48} />
           <PilPeluang total={20} />
         </div>
+      </Bagian>
+
+      <Bagian judul="Konfirmasi (AlertDialog)">
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={async () =>
+              setJawaban(
+                (await tanya({ judul: "Akhiri tryout sekarang?", keterangan: "Masih ada 3 soal kosong.", setuju: "Akhiri dan nilai" }))
+                  ? "setuju"
+                  : "batal",
+              )
+            }
+          >
+            Tanya biasa
+          </Button>
+          <Button
+            variant="outline"
+            onClick={async () =>
+              setJawaban(
+                (await tanya({ judul: "Hapus tryout ini?", keterangan: "Tidak bisa dikembalikan.", setuju: "Hapus", bahaya: true }))
+                  ? "setuju"
+                  : "batal",
+              )
+            }
+          >
+            Tanya berbahaya
+          </Button>
+        </div>
+        {dialogKonfirmasi}
+        <output className="text-sm text-muted-foreground">jawaban: {jawaban}</output>
       </Bagian>
 
       <Bagian judul="FormasiCard">

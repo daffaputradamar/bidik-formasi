@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { CheckCircleIcon, ExamIcon, PlusIcon, TrashIcon, XCircleIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
+import { useKonfirmasi } from "@/components/ui/konfirmasi"
 import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import {
@@ -35,6 +36,7 @@ export function LatihanSkd() {
   const [dibuka, setDibuka] = useState<string | null>(null)
   const [sibuk, setSibuk] = useState(false)
   const [galat, setGalat] = useState<string | null>(null)
+  const [tanya, dialogKonfirmasi] = useKonfirmasi()
 
   const muat = useCallback(
     () =>
@@ -61,7 +63,13 @@ export function LatihanSkd() {
   }
 
   async function hapus(t: RingkasTryout) {
-    if (!confirm(`Hapus tryout ${tanggal(t.dibuat)}? Soal dan jawabannya ikut terhapus.`)) return
+    const yakin = await tanya({
+      judul: `Hapus tryout ${tanggal(t.dibuat)}?`,
+      keterangan: "Soal, jawaban dan nilainya ikut terhapus dan tidak bisa dikembalikan.",
+      setuju: "Hapus",
+      bahaya: true,
+    })
+    if (!yakin) return
     setDaftar((d) => d?.filter((x) => x.id !== t.id) ?? null)
     await mintaJson(`/api/latihan/${t.id}`, { method: "DELETE" }).catch((e: Error) => {
       setGalat(`Tryout gagal dihapus: ${e.message}`)
@@ -140,6 +148,7 @@ export function LatihanSkd() {
             ))}
           </ul>
         )}
+        {dialogKonfirmasi}
       </section>
     </div>
   )

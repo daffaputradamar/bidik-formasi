@@ -266,6 +266,12 @@ async function drive(names, flags) {
       const steps = []
       const errors = []
       page.on("pageerror", (err) => errors.push(String(err)))
+      // The app must never use window.alert / confirm / prompt; ask with the in-app dialog instead.
+      const nativeDialogs = []
+      page.on("dialog", (d) => {
+        nativeDialogs.push(`${d.type()}: ${d.message()}`)
+        d.dismiss().catch(() => {})
+      })
       const ev = {
         step: (s) => {
           steps.push(s)
@@ -281,6 +287,7 @@ async function drive(names, flags) {
       const started = Date.now()
       try {
         await j.run({ page, base: BASE, signIn: async () => (await signInUrl()).url, userId, ev })
+        if (nativeDialogs.length) throw new Error(`the page opened a native browser dialog: ${nativeDialogs.join(" | ")}`)
         results.push({ name, status: "passed", ms: Date.now() - started, steps, pageErrors: errors })
       } catch (err) {
         await ev.shot("failure").catch(() => {})
