@@ -15,9 +15,11 @@ Aturan pilihan jawaban:
 Aturan ketepatan:
 - TWK: pakai hanya fakta yang kamu yakini benar dan baku (bunyi sila, pasal UUD 1945 hasil amendemen, sejarah perumusan dasar negara, kaidah EYD). Jangan buat soal tentang peristiwa terkini atau angka yang bisa berubah.
 - TIU numerik dan figural: kerjakan sendiri langkah demi langkah sebelum menulis pilihan, dan pastikan hanya satu pilihan yang benar. Pengecoh adalah hasil salah hitung atau salah pola yang wajar.
-- Soal figural ditampilkan sebagai teks berhuruf tetap (monospace). Gambarkan pola dengan simbol Unicode sederhana (▲ △ ■ □ ● ○ ◆ ◇ ★ ☆, panah ↑ → ↓ ←) di kolom "gambar", satu baris per baris pola, rata dengan spasi. Tanda tanya (?) menandai bagian yang dicari. Pilihan jawabannya juga ditulis dengan simbol yang sama.
-- Tabel atau data untuk soal numerik juga boleh ditaruh di kolom "gambar". Kosongkan "gambar" bila tidak perlu.
+- Soal figural digambar aplikasi dari kolom "figur": deretan kotak, tiap kotak berisi bentuk dengan isi, posisi di kisi 3x3, putaran dan ukuran. Tepat satu kotak soal bernilai null sebagai "?". Lima kotak pilihan sejajar dengan pilihan teks; kotak yang benar di urutan pertama, dan kelima kotak harus berbeda. Pilihan teks untuk soal figural adalah deskripsi singkat kotaknya (misalnya "segitiga hitam menunjuk ke kanan di tengah"), dipakai sebagai teks alternatif. Pertanyaan tidak perlu menggambarkan ulang kotaknya.
+- Pola figural harus bisa ditemukan dari gambar saja, seperti CAT BKN: putaran, perpindahan posisi, pertambahan jumlah, pergantian isi, atau gabungan dua aturan. Pengecoh salah tepat satu aturan. Periksa setiap kotak soal mengikuti aturan yang sama sebelum menulis pilihan.
+- Tabel atau data untuk soal numerik ditaruh di kolom "gambar". Kosongkan "gambar" bila tidak perlu, dan isi "figur" dengan null untuk soal yang bukan figural.
 - Setiap soal dalam satu permintaan harus berbeda pola dan konteksnya.
+- Petunjuk mengarahkan cara berpikir (konsep, pasal, rumus, atau pola yang perlu dicek), tidak menyebut jawabannya dan tidak menyingkirkan pilihan tertentu.
 - Bahasa Indonesia baku.
 
 Gaya soal, seperti tryout bimbel CPNS yang paling mirip CAT BKN:

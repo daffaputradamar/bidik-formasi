@@ -13,6 +13,7 @@ import {
   TimerIcon,
   WarningIcon,
   XCircleIcon,
+  LightbulbIcon,
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { useKonfirmasi } from "@/components/ui/konfirmasi"
@@ -21,6 +22,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import {
   INFO_SUBTES,
+  nilaiSoal,
+  rapiNilai,
   butirPercobaan,
   rekapAspek,
   batasWaktu,
@@ -33,6 +36,7 @@ import {
   type Tryout,
 } from "@/lib/latihan"
 import { DaftarAspek } from "./aspek"
+import { FigurSoal, KotakFigur } from "./figur"
 import { Lipat } from "./kolom"
 import { mintaJson } from "./latihan-skd"
 
@@ -287,6 +291,8 @@ function Pengerjaan({
   const { ke } = percobaan
   const { soal, kunci } = useMemo(() => ratakan(tryout.bagian), [tryout.bagian])
   const [jawaban, setJawaban] = useState<Record<string, number>>(percobaan.jawaban)
+  const [petunjuk, setPetunjuk] = useState(percobaan.petunjuk)
+  const [membuka, setMembuka] = useState(false)
   const [no, setNo] = useState(0)
   const [simpan, setSimpan] = useState<"tersimpan" | "menyimpan" | "gagal">("tersimpan")
   const [mengakhiri, setMengakhiri] = useState(false)
@@ -311,6 +317,24 @@ function Pengerjaan({
       tunda.current = undefined
       kirim(baru)
     }, 700)
+  }
+
+  async function bukaPetunjuk(i: number) {
+    const yakin = await tanya({
+      judul: "Buka petunjuk soal ini?",
+      keterangan: "Bila jawabanmu benar, soal ini hanya mendapat separuh nilainya. Petunjuk yang sudah dibuka tidak bisa ditutup lagi.",
+      setuju: "Buka petunjuk",
+    })
+    if (!yakin) return
+    setMembuka(true)
+    try {
+      const t = await ubah(tryout.id, { jenis: "petunjuk", ke, kunci: kunci[i] })
+      setPetunjuk(t.percobaan.find((x) => x.ke === ke)?.petunjuk ?? [...petunjuk, kunci[i]])
+    } catch {
+      setSimpan("gagal")
+    } finally {
+      setMembuka(false)
+    }
   }
 
   async function akhiri(karenaWaktu = false) {
@@ -391,7 +415,14 @@ function Pengerjaan({
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
-        <KartuSoal soal={s} nomor={no + 1} pilih={jawaban[kunci[no]] ?? null} onPilih={(p) => jawab(no, p)} />
+        <KartuSoal
+          soal={s}
+          nomor={no + 1}
+          pilih={jawaban[kunci[no]] ?? null}
+          onPilih={(p) => jawab(no, p)}
+          petunjukDibuka={petunjuk.includes(kunci[no])}
+          onPetunjuk={membuka ? undefined : () => bukaPetunjuk(no)}
+        />
         <Navigasi
           className="hidden lg:block"
           aktif={no}
@@ -415,16 +446,19 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
   const selesai = tryout.percobaan.filter((x) => x.skor)
   const [ke, setKe] = useState(selesai.at(-1)!.ke)
   const dilihat = selesai.find((x) => x.ke === ke)!
-  const { soal, jawaban } = useMemo(() => ratakan(tryout.bagian, dilihat.jawaban), [tryout.bagian, dilihat])
-  const butir = useMemo(() => butirPercobaan(soal, jawaban), [soal, jawaban])
+  const { soal, jawaban, petunjuk } = useMemo(
+    () => ratakan(tryout.bagian, dilihat.jawaban, dilihat.petunjuk),
+    [tryout.bagian, dilihat],
+  )
+  const butir = useMemo(() => butirPercobaan(soal, jawaban, petunjuk), [soal, jawaban, petunjuk])
   const aspek = useMemo(() => rekapAspek(butir), [butir])
   const kartu = useRef<HTMLDivElement>(null)
   const kelasNilai = (i: number) => {
     const j = jawaban[i]
     if (j == null) return "border-dashed text-muted-foreground"
     const n = soal[i].pilihan[j].nilai
-    if (n === 5) return "bg-good-soft text-good border-good"
-    return soal[i].subtes === "TKP" && n >= 3 ? "bg-fair-soft text-fair border-fair" : "bg-destructive/10 text-destructive border-destructive"
+    if (n === 5 && !petunjuk[i]) return "bg-good-soft text-good border-good"
+    return (soal[i].subtes === "TKP" && n >= 3) || n === 5 ? "bg-fair-soft text-fair border-fair" : "bg-destructive/10 text-destructive border-destructive"
   }
   const [no, setNo] = useState(0)
   const skor = dilihat.skor ?? []
@@ -460,7 +494,7 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
               Nilai total{selesai.length > 1 && ` · percobaan ke-${dilihat.ke}`}
             </p>
             <p className="font-heading text-4xl font-extrabold tabular-nums">
-              {nilaiTotal(skor)}
+              {rapiNilai(nilaiTotal(skor))}
               <span className="text-lg font-semibold text-muted-foreground"> / {skor.reduce((n, h) => n + h.maks, 0)}</span>
             </p>
           </div>
@@ -478,7 +512,7 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
             <div key={h.subtes} className="rounded-xl bg-muted p-3">
               <p className="text-sm font-semibold">{INFO_SUBTES[h.subtes].nama}</p>
               <p className="mt-1 font-heading text-2xl font-extrabold tabular-nums">
-                {h.nilai}
+                {rapiNilai(h.nilai)}
                 <span className="text-sm font-semibold text-muted-foreground"> / {h.maks}</span>
               </p>
               <p className={cn("flex items-center gap-1 text-sm font-semibold", h.lulus ? "text-good" : "text-destructive")}>
@@ -519,14 +553,14 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
       )}
 
       <div ref={kartu} className="grid scroll-mt-24 gap-4 lg:grid-cols-[1fr_17rem]">
-        <KartuSoal soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} dinilai />
+        <KartuSoal soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} petunjukDibuka={petunjuk[no]} dinilai />
         <Navigasi className="hidden lg:block" aktif={no} onPilih={setNo} soal={soal} kelas={kelasNilai} />
       </div>
       <PindahSoal
         no={no}
         onPilih={setNo}
         soal={soal}
-        ringkas="Hijau benar, kuning sebagian (TKP), merah salah, garis putus kosong."
+        ringkas="Hijau benar, kuning sebagian (TKP atau benar dengan petunjuk), merah salah, garis putus kosong."
         kelas={kelasNilai}
       />
     </>
@@ -622,14 +656,20 @@ function KartuSoal({
   pilih,
   onPilih,
   dinilai = false,
+  petunjukDibuka = false,
+  onPetunjuk,
 }: {
   soal: Soal
   nomor: number
   pilih: number | null
   onPilih?: (p: number) => void
   dinilai?: boolean
+  petunjukDibuka?: boolean
+  /** Tanpa ini tombol petunjuk nonaktif (sedang membuka atau sudah dinilai). */
+  onPetunjuk?: () => void
 }) {
   const terbaik = Math.max(...s.pilihan.map((p) => p.nilai))
+  const bergambar = s.pilihan.some((p) => p.panel)
   return (
     <article className="rounded-2xl border bg-card p-4 shadow-xs sm:p-5" aria-label={`Soal ${nomor}`}>
       <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
@@ -640,7 +680,31 @@ function KartuSoal({
       {s.gambar && (
         <pre className="mt-3 overflow-x-auto rounded-xl bg-muted p-3 font-mono text-lg leading-snug">{s.gambar}</pre>
       )}
-      <fieldset className="mt-4 flex flex-col gap-2" disabled={dinilai}>
+      {s.figur && (
+        <FigurSoal
+          figur={s.figur}
+          deskripsi={`Gambar soal: ${s.figur.soal.length} kotak, kotak ke-${s.figur.soal.indexOf(null) + 1} yang dicari`}
+        />
+      )}
+      {s.petunjuk &&
+        (petunjukDibuka ? (
+          <div role="note" aria-label="Petunjuk" className="mt-3 flex gap-2 rounded-xl border border-fair/40 bg-fair-soft p-3 text-sm">
+            <LightbulbIcon weight="fill" className="mt-0.5 size-4 shrink-0 text-fair" />
+            <p>
+              <b>Petunjuk</b> <span className="text-xs text-muted-foreground">(nilai soal ini separuh)</span>
+              <br />
+              {s.petunjuk}
+            </p>
+          </div>
+        ) : (
+          !dinilai && (
+            <Button variant="outline" size="sm" className="mt-3" disabled={!onPetunjuk} onClick={onPetunjuk}>
+              <LightbulbIcon weight="duotone" /> Lihat petunjuk
+              <span className="text-xs font-normal text-muted-foreground">nilai jadi separuh</span>
+            </Button>
+          )
+        ))}
+      <fieldset className={cn("mt-4 gap-2", bergambar ? "grid grid-cols-3 sm:grid-cols-5" : "flex flex-col")} disabled={dinilai}>
         <legend className="sr-only">Pilihan jawaban soal {nomor}</legend>
         {s.pilihan.map((p, k) => {
           const dipilih = pilih === k
@@ -649,7 +713,8 @@ function KartuSoal({
             <label
               key={k}
               className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                "flex cursor-pointer gap-3 rounded-xl border p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                bergambar ? "flex-col items-center gap-2 p-2" : "items-start",
                 !dinilai && (dipilih ? "border-primary bg-primary/5" : "hover:bg-muted"),
                 dinilai && "cursor-default",
                 kunci && "border-good bg-good-soft",
@@ -665,7 +730,14 @@ function KartuSoal({
               >
                 {HURUF[k]}
               </span>
-              <span className="flex-1 pt-0.5 whitespace-pre-line">{p.teks}</span>
+              {p.panel ? (
+                <>
+                  <KotakFigur panel={p.panel} ukuran={64} />
+                  <span className="sr-only">{p.teks}</span>
+                </>
+              ) : (
+                <span className="flex-1 pt-0.5 whitespace-pre-line">{p.teks}</span>
+              )}
               {dinilai && <span className="pt-0.5 text-xs font-semibold tabular-nums text-muted-foreground">+{p.nilai}</span>}
             </label>
           )
@@ -679,7 +751,7 @@ function KartuSoal({
                 <WarningIcon weight="fill" /> Tidak dijawab
               </span>
             ) : (
-              `Nilaimu ${s.pilihan[pilih].nilai} dari ${terbaik}`
+              `Nilaimu ${rapiNilai(nilaiSoal(s, pilih, petunjukDibuka))} dari ${terbaik}${petunjukDibuka ? " (separuh karena petunjuk)" : ""}`
             )}
           </p>
           <p className="mt-1 leading-relaxed">{s.bahas}</p>
@@ -730,10 +802,10 @@ function RiwayatPercobaan({
                         selisih > 0 ? "text-good" : selisih < 0 ? "text-destructive" : "text-muted-foreground",
                       )}
                     >
-                      {selisih > 0 ? `+${selisih}` : selisih === 0 ? "±0" : selisih}
+                      {selisih > 0 ? `+${rapiNilai(selisih)}` : selisih === 0 ? "±0" : rapiNilai(selisih)}
                     </span>
                   )}
-                  <span className="font-heading text-base font-extrabold tabular-nums">{nilai[i]}</span>
+                  <span className="font-heading text-base font-extrabold tabular-nums">{rapiNilai(nilai[i])}</span>
                   {nilai[i] === terbaik && (
                     <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">Terbaik</span>
                   )}

@@ -28,6 +28,7 @@ import {
   kelompokRiwayat,
   percobaanTerakhir,
   progresHarian,
+  rapiNilai,
   type Cakupan,
   type HasilAspek,
   type RingkasTryout,
@@ -281,18 +282,18 @@ function StatusTryout({ t }: { t: RingkasTryout }) {
   const p = percobaanTerakhir(t)
   const dinilai = t.percobaan.filter((x) => x.skor)
   const ulangan =
-    dinilai.length > 1 ? `${dinilai.length} percobaan · terbaik ${Math.max(...dinilai.map((x) => nilaiTotal(x.skor!)))}` : null
+    dinilai.length > 1 ? `${dinilai.length} percobaan · terbaik ${rapiNilai(Math.max(...dinilai.map((x) => nilaiTotal(x.skor!))))}` : null
   if (p?.skor) {
     const lulus = p.skor.every((h) => h.lulus)
     return (
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <span className="font-heading text-base font-extrabold tabular-nums">
-          {nilaiTotal(p.skor)} <span className="text-xs font-semibold text-muted-foreground">/ {p.skor.reduce((n, h) => n + h.maks, 0)}</span>
+          {rapiNilai(nilaiTotal(p.skor))} <span className="text-xs font-semibold text-muted-foreground">/ {p.skor.reduce((n, h) => n + h.maks, 0)}</span>
         </span>
         {p.skor.map((h) => (
           <span key={h.subtes} className={cn("flex items-center gap-1 tabular-nums", h.lulus ? "text-good" : "text-destructive")}>
             {h.lulus ? <CheckCircleIcon weight="fill" /> : <XCircleIcon weight="fill" />}
-            {h.subtes} {h.nilai}
+            {h.subtes} {rapiNilai(h.nilai)}
           </span>
         ))}
         <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", lulus ? "bg-good-soft text-good" : "bg-destructive/10 text-destructive")}>

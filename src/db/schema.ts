@@ -126,6 +126,8 @@ export const latihanPercobaan = pgTable(
     selesai: timestamp("selesai", { withTimezone: true }),
     /** { "<urutan bagian>:<indeks soal>": indeks pilihan } */
     jawaban: jsonb("jawaban").notNull().default({}),
+    /** Kunci soal yang petunjuknya dibuka; soal itu hanya bernilai separuh. */
+    petunjuk: jsonb("petunjuk").notNull().default([]),
     /** HasilSubtes[] yang dihitung saat selesai, supaya riwayat tidak perlu memuat semua soal. */
     skor: jsonb("skor"),
   },

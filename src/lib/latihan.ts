@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { SkemaFigur, rapiFigur, type Figur, type Panel } from "./figur"
 import { PELAMAR, TOTAL_PELAMAR } from "./pelamar"
 
 /**
@@ -45,9 +46,9 @@ export const CETAK_BIRU: { subtes: Subtes; topik: string; jumlah: number; arahan
   { subtes: "TIU", topik: "Numerik: deret angka", jumlah: 4, arahan: "Deret dengan pola bertingkat, selang-seling, atau kombinasi operasi; tentukan suku berikutnya atau yang hilang." },
   { subtes: "TIU", topik: "Numerik: perbandingan kuantitatif", jumlah: 4, arahan: "Bandingkan dua kuantitas P dan Q. Pilihan selalu: P > Q, P < Q, P = Q, hubungan P dan Q tidak dapat ditentukan, 2P = Q (atau variasi wajar lainnya)." },
   { subtes: "TIU", topik: "Numerik: soal cerita", jumlah: 4, arahan: "Soal cerita kecepatan, pekerjaan, untung-rugi, campuran, usia atau perbandingan. Boleh memakai tabel teks di kolom gambar." },
-  { subtes: "TIU", topik: "Figural: serial", jumlah: 4, arahan: "Barisan 4 sampai 5 gambar simbol yang berubah dengan pola (rotasi panah, perpindahan posisi, bertambahnya jumlah simbol); tentukan gambar berikutnya." },
-  { subtes: "TIU", topik: "Figural: analogi", jumlah: 3, arahan: "A : B = C : ? dengan perubahan isi (penuh/kosong), jumlah, atau arah simbol." },
-  { subtes: "TIU", topik: "Figural: penalaran matriks", jumlah: 3, arahan: "Kisi 3x3 simbol dengan satu sel '?'; pola berlaku per baris dan per kolom." },
+  { subtes: "TIU", topik: "Figural: serial", jumlah: 4, arahan: "Barisan 4 sampai 5 kotak yang berubah dengan pola (putaran panah atau segitiga, bentuk berpindah posisi searah jarum jam, jumlah bentuk bertambah, isi bergantian penuh-kosong-arsir, atau dua pola sekaligus); tentukan kotak berikutnya. Kotak '?' di akhir." },
+  { subtes: "TIU", topik: "Figural: analogi", jumlah: 3, arahan: "Empat kotak A, B, C, ? dengan aturan A ke B yang sama dengan C ke ?: perubahan isi, jumlah, putaran, posisi, atau ukuran. Kolom 4." },
+  { subtes: "TIU", topik: "Figural: penalaran matriks", jumlah: 3, arahan: "Matriks 3x3 kotak (kolom 3) dengan satu kotak '?', biasanya di kanan bawah; pola berlaku per baris dan per kolom, misalnya bentuk per baris dan isi per kolom." },
   { subtes: "TKP", topik: "Pelayanan publik", jumlah: 8, arahan: "Situasi melayani masyarakat: keluhan, antrean, prosedur, warga yang kesulitan, permintaan di luar aturan." },
   { subtes: "TKP", topik: "Jejaring kerja", jumlah: 8, arahan: "Membangun dan memelihara hubungan kerja, kolaborasi lintas unit, berbagi informasi, menghadapi rekan yang sulit." },
   { subtes: "TKP", topik: "Sosial budaya", jumlah: 8, arahan: "Bekerja dan bergaul dengan orang berbeda suku, agama, budaya, dan pandangan; adaptasi di daerah penempatan." },
@@ -96,20 +97,36 @@ export const PERSAINGAN = {
 }
 
 export interface Pilihan {
+  /** Untuk pilihan bergambar, teks ini deskripsinya (dibacakan pembaca layar). */
   teks: string
   nilai: number
+  panel?: Panel
 }
 
 export interface Soal {
   subtes: Subtes
   topik: string
   tanya: string
-  /** Pola figural atau tabel, ditampilkan berhuruf tetap; string kosong bila tidak ada. */
+  /** Tabel teks (atau pola figural pada soal lama), ditampilkan berhuruf tetap; string kosong bila tidak ada. */
   gambar: string
+  /** Gambar soal figural, digambar sebagai SVG. */
+  figur?: Figur
   /** Selalu lima, urutannya sudah diacak server. */
   pilihan: Pilihan[]
   bahas: string
+  /** Arah berpikir tanpa membocorkan jawaban. Soal lama yang disusun sebelum ada petunjuk tidak punya. */
+  petunjuk?: string
 }
+
+/** Soal yang dijawab setelah membuka petunjuk hanya mendapat separuh nilainya. */
+export const FAKTOR_PETUNJUK = 0.5
+
+/** Nilai satu soal: nilai pilihan yang dijawab (0 bila kosong), separuh bila memakai petunjuk. */
+export const nilaiSoal = (s: Soal, jawaban: number | null, pakaiPetunjuk = false) =>
+  jawaban == null ? 0 : (s.pilihan[jawaban]?.nilai ?? 0) * (pakaiPetunjuk ? FAKTOR_PETUNJUK : 1)
+
+/** "92,5": nilai bisa berpecahan setengah karena petunjuk. */
+export const rapiNilai = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 1 })
 
 /**
  * Bentuk keluaran model. Model tidak menulis nilai: ia mengurutkan pilihan, dan server yang
@@ -123,7 +140,8 @@ export const SkemaKeluaran = z.object({
       tanya: z.string().describe("teks soal lengkap"),
       gambar: z
         .string()
-        .describe("pola figural (simbol Unicode, satu baris per baris pola) atau tabel teks untuk soal; string kosong bila tidak perlu"),
+        .describe("tabel teks untuk soal numerik; string kosong bila tidak perlu. Soal figural memakai kolom 'figur', bukan ini"),
+      figur: SkemaFigur.nullable().describe("wajib untuk soal figural, null untuk soal lain"),
       pilihan: z
         .array(z.string())
         .describe(
@@ -132,6 +150,11 @@ export const SkemaKeluaran = z.object({
       bahas: z
         .string()
         .describe("pembahasan 2-4 kalimat: cara menjawab dan kenapa pengecoh salah. Sebut isi pilihannya, jangan hurufnya"),
+      petunjuk: z
+        .string()
+        .describe(
+          "petunjuk 1-2 kalimat yang mengarahkan cara berpikir (konsep, pasal, atau langkah pertama) tanpa menyebut atau menyiratkan jawaban mana yang benar",
+        ),
     }),
   ),
 })
@@ -154,7 +177,13 @@ export function rapikanSoal(keluaran: Keluaran, acak: () => number = Math.random
     const teks = s.pilihan.map((p) => p.trim())
     if (teks.length !== 5 || !s.tanya.trim() || teks.some((t) => !t)) return []
     if (new Set(teks.map((t) => t.toLowerCase())).size !== 5) return []
-    const pilihan = teks.map((t, i) => ({ teks: t, nilai: NILAI_URUT[s.subtes][i] }))
+    const figur = s.figur && rapiFigur(s.figur)
+    if (s.figur && !figur) return []
+    const pilihan: Pilihan[] = teks.map((t, i) => ({
+      teks: t,
+      nilai: NILAI_URUT[s.subtes][i],
+      ...(figur && { panel: figur.pilihan[i] }),
+    }))
     for (let i = pilihan.length - 1; i > 0; i--) {
       const j = Math.floor(acak() * (i + 1))
       ;[pilihan[i], pilihan[j]] = [pilihan[j], pilihan[i]]
@@ -165,8 +194,10 @@ export function rapikanSoal(keluaran: Keluaran, acak: () => number = Math.random
         topik: s.topik.trim(),
         tanya: s.tanya.trim(),
         gambar: s.gambar.replace(/\s+$/, "").replace(/^\n+/, ""),
+        ...(figur && { figur: figur.figur }),
         pilihan,
         bahas: s.bahas.trim(),
+        ...(s.petunjuk.trim() && { petunjuk: s.petunjuk.trim() }),
       },
     ]
   })
@@ -184,12 +215,15 @@ export interface HasilSubtes {
   lulus: boolean
 }
 
-/** jawaban[i] = indeks pilihan untuk soal ke-i, atau null bila dilewati. */
-export function nilaiLatihan(soal: Soal[], jawaban: (number | null)[]): HasilSubtes[] {
+/**
+ * jawaban[i] = indeks pilihan untuk soal ke-i, atau null bila dilewati; petunjuk[i] = true bila
+ * petunjuk soal itu dibuka.
+ */
+export function nilaiLatihan(soal: Soal[], jawaban: (number | null)[], petunjuk: boolean[] = []): HasilSubtes[] {
   return SUBTES.flatMap((subtes) => {
     const idx = soal.flatMap((s, i) => (s.subtes === subtes ? [i] : []))
     if (idx.length === 0) return []
-    const nilai = idx.reduce((n, i) => n + (jawaban[i] == null ? 0 : (soal[i].pilihan[jawaban[i]]?.nilai ?? 0)), 0)
+    const nilai = idx.reduce((n, i) => n + nilaiSoal(soal[i], jawaban[i], petunjuk[i]), 0)
     const ambang = Math.ceil((INFO_SUBTES[subtes].ambang * idx.length) / INFO_SUBTES[subtes].soal)
     return [
       {
@@ -226,6 +260,8 @@ export interface Percobaan {
   selesai: string | null
   /** { "<urutan bagian>:<indeks soal>": indeks pilihan } */
   jawaban: Record<string, number>
+  /** Kunci soal ("<urutan bagian>:<indeks soal>") yang petunjuknya sudah dibuka. */
+  petunjuk: string[]
   skor: HasilSubtes[] | null
 }
 
@@ -239,7 +275,7 @@ export interface Tryout {
   percobaan: Percobaan[]
 }
 
-export type RingkasPercobaan = Omit<Percobaan, "jawaban">
+export type RingkasPercobaan = Omit<Percobaan, "jawaban" | "petunjuk">
 
 export interface RingkasTryout {
   id: string
@@ -282,11 +318,12 @@ export function tahapTryout(
 
 export const batasWaktu = (p: Pick<Percobaan, "mulai">, durasiMenit: number) => Date.parse(p.mulai) + durasiMenit * 60_000
 
-/** Soal semua bagian berurutan, dengan kunci jawaban dan jawaban sejajar (null bila kosong). */
+/** Soal semua bagian berurutan, dengan kunci, jawaban (null bila kosong) dan pemakaian petunjuk sejajar. */
 export function ratakan(
   bagian: Pick<BagianTryout, "urutan" | "soal">[],
   jawabanPeta: Record<string, number> = {},
-): { soal: Soal[]; kunci: string[]; jawaban: (number | null)[] } {
+  petunjukDibuka: string[] = [],
+): { soal: Soal[]; kunci: string[]; jawaban: (number | null)[]; petunjuk: boolean[] } {
   const soal: Soal[] = []
   const kunci: string[] = []
   for (const b of bagian) {
@@ -295,7 +332,7 @@ export function ratakan(
       kunci.push(`${b.urutan}:${i}`)
     }
   }
-  return { soal, kunci, jawaban: kunci.map((k) => jawabanPeta[k] ?? null) }
+  return { soal, kunci, jawaban: kunci.map((k) => jawabanPeta[k] ?? null), petunjuk: kunci.map((k) => petunjukDibuka.includes(k)) }
 }
 
 // ---------- progres harian
@@ -398,9 +435,9 @@ export function rekapAspek(butir: ButirNilai[]): HasilAspek[] {
   return [...peta.values()].sort((a, b) => urutan(a.topik) - urutan(b.topik))
 }
 
-/** Butir nilai satu percobaan, dari soal dan jawabannya yang sejajar. */
-export const butirPercobaan = (soal: Soal[], jawaban: (number | null)[]): ButirNilai[] =>
-  soal.map((s, i) => ({ subtes: s.subtes, topik: s.topik, nilai: jawaban[i] == null ? 0 : (s.pilihan[jawaban[i]]?.nilai ?? 0) }))
+/** Butir nilai satu percobaan, dari soal, jawaban dan pemakaian petunjuknya yang sejajar. */
+export const butirPercobaan = (soal: Soal[], jawaban: (number | null)[], petunjuk: boolean[] = []): ButirNilai[] =>
+  soal.map((s, i) => ({ subtes: s.subtes, topik: s.topik, nilai: nilaiSoal(s, jawaban[i], petunjuk[i]) }))
 
 /**
  * Aspek dengan persentase nilai terendah. Aspek yang baru dikerjakan kurang dari `minSoal` soal

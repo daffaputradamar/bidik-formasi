@@ -4,6 +4,9 @@
 
 ## Sub-features
 
+- `petunjuk` is the per-question hint written with each question. Opening it (confirmed in-app, recorded in `latihan_percobaan.petunjuk`) halves that question's score. Older questions have no hint and no button.
+- `figural` questions carry `figur` (boxes of shapes with fill, 3x3 position, rotation, size) and picture options, drawn as SVG by `src/components/figur.tsx`. Older figural questions still show their Unicode text pattern.
+
 - `aspek` is the per-aspect score: `Aspek terlemah` on the Latihan page (first attempts of all tryouts, served by `GET /api/latihan/aspek`, at least 3 questions and below full score) and `Nilai per aspek` in each review, where a row jumps to that aspect's first question below full score.
 
 - `latihan-harian` is the daily practice section: one tryout per subtes (TWK 30 soal/27 menit, TIU 35/32, TKP 45/41), a chart per subtes of the first attempt's score per WIB day, a streak, and a suggestion for the subtes practiced longest ago.
@@ -40,6 +43,8 @@ Preconditions:
 `pnpm verify drive latihan-harian` is free. It stores scored one-subtes tryouts (TWK 70, 85, 95 on the last three days, TIU 90 yesterday) and expects `region "Progres harian"` with `3 hari berturut-turut`, `article "Progres TWK"` at `95 / 150` with `naik 10 dari`, three chart points, and `Saran hari ini` only on TKP. Hovering the first point shows `70 / 150`. It stubs `POST /api/latihan` with a 429, presses `Latihan TKP`, and expects the body `{ cakupan: "TKP" }` and the error alert, so no AI runs.
 
 `pnpm verify drive latihan-aspek` is free. It stores a TIU tryout (silogisme 3 questions, deret angka 4) with attempt 1 at silogisme 3/3 and deret 1/4, and a retry that misses only deret question 2. It expects `region "Aspek terlemah"` to list only deret angka at `1/4 benar · 25%` (retries and full scores left out). In the review it opens `Nilai per aspek`, expects deret at `3/4 benar · 75%` for the viewed attempt, clicks it, and expects `article "Soal 5"` scrolled into view.
+
+`pnpm verify drive latihan-petunjuk` is free. It stores a TIU tryout with two figural questions (`figur` boxes and picture options, each with `petunjuk`). It expects `article "Soal 1"` to draw 4 question boxes and 5 options as `svg[viewBox="0 0 90 90"]`, opens `Lihat petunjuk` through `alertdialog "Buka petunjuk soal ini?"`, answers both right, and expects `Nilai total 7,5 / 10`, `Nilaimu 2,5 dari 5 (separuh karena petunjuk)` and `latihan_percobaan.petunjuk` = `["0:0"]`.
 
 ## Gotchas
 

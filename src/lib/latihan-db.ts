@@ -37,6 +37,7 @@ const kePercobaan = (r: BarisPercobaan): Percobaan => ({
   mulai: r.mulai.toISOString(),
   selesai: iso(r.selesai),
   jawaban: r.jawaban as Record<string, number>,
+  petunjuk: r.petunjuk as string[],
   skor: r.skor as HasilSubtes[] | null,
 })
 
@@ -140,7 +141,11 @@ export async function gagalBagian(id: string, urutan: number, galat: string) {
   await db.update(b).set({ diklaim: null, galat: galat.slice(0, 500) }).where(and(eq(b.latihanId, id), eq(b.urutan, urutan)))
 }
 
-export type Ubahan = { jenis: "mulai" } | { jenis: "jawab"; ke: number; jawaban: unknown } | { jenis: "selesai"; ke: number }
+export type Ubahan =
+  | { jenis: "mulai" }
+  | { jenis: "jawab"; ke: number; jawaban: unknown }
+  | { jenis: "petunjuk"; ke: number; kunci: string }
+  | { jenis: "selesai"; ke: number }
 
 /**
  * Perubahan oleh pengguna, semuanya aman diulang.
@@ -168,7 +173,16 @@ export async function ubahTryout(userId: string, id: string, u: Ubahan): Promise
   } else {
     const percobaan = tryout.percobaan.find((x) => x.ke === u.ke)
     if (!percobaan) return "ditolak"
-    if (u.jenis === "jawab") {
+    if (u.jenis === "petunjuk") {
+      const { soal, kunci } = ratakan(tryout.bagian)
+      if (percobaan.selesai || !soal[kunci.indexOf(u.kunci)]?.petunjuk) return "ditolak"
+      if (Date.now() > batasWaktu(percobaan, tryout.durasiMenit) + TENGGANG_MS) return "ditolak"
+      // Membuka petunjuk dua kali tetap tercatat sekali.
+      await db
+        .update(p)
+        .set({ petunjuk: sql`case when ${p.petunjuk} ? ${u.kunci} then ${p.petunjuk} else ${p.petunjuk} || jsonb_build_array(${u.kunci}::text) end` })
+        .where(and(eq(p.latihanId, id), eq(p.ke, u.ke), isNull(p.selesai)))
+    } else if (u.jenis === "jawab") {
       const jawaban = Jawaban.safeParse(u.jawaban)
       if (!jawaban.success || percobaan.selesai) return "ditolak"
       if (Date.now() > batasWaktu(percobaan, tryout.durasiMenit) + TENGGANG_MS) return "ditolak"
@@ -182,10 +196,10 @@ export async function ubahTryout(userId: string, id: string, u: Ubahan): Promise
 
 /** Menilai percobaan dari jawaban yang tersimpan dan menutupnya. */
 async function tutup(tryout: Tryout, percobaan: Percobaan) {
-  const { soal, jawaban } = ratakan(tryout.bagian, percobaan.jawaban)
+  const { soal, jawaban, petunjuk } = ratakan(tryout.bagian, percobaan.jawaban, percobaan.petunjuk)
   await db
     .update(p)
-    .set({ selesai: sql`now()`, skor: nilaiLatihan(soal, jawaban) })
+    .set({ selesai: sql`now()`, skor: nilaiLatihan(soal, jawaban, petunjuk) })
     .where(and(eq(p.latihanId, tryout.id), eq(p.ke, percobaan.ke), isNull(p.selesai)))
 }
 
@@ -200,7 +214,8 @@ export async function hapusTryout(userId: string, id: string) {
 export async function butirSemuaTryout(userId: string): Promise<ButirNilai[]> {
   const { rows } = await db.execute<{ subtes: Subtes; topik: string; nilai: number }>(sql`
     select ${b.subtes} as subtes, ${b.topik} as topik,
-      coalesce((s.elem -> 'pilihan' -> ((${p.jawaban} ->> (${b.urutan} || ':' || (s.idx - 1)))::int) ->> 'nilai')::int, 0) as nilai
+      coalesce((s.elem -> 'pilihan' -> ((${p.jawaban} ->> (${b.urutan} || ':' || (s.idx - 1)))::int) ->> 'nilai')::float, 0)
+        * case when ${p.petunjuk} ? (${b.urutan} || ':' || (s.idx - 1)) then 0.5 else 1 end as nilai
     from ${t}
     join ${p} on ${p.latihanId} = ${t.id} and ${p.ke} = 1 and ${p.selesai} is not null
     join ${b} on ${b.latihanId} = ${t.id} and ${b.soal} is not null

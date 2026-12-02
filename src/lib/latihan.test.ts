@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
-import { CETAK_BIRU, aspekTerlemah, butirPercobaan, rekapAspek, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
+import { rapiPanel } from "./figur"
+import { CETAK_BIRU, FAKTOR_PETUNJUK, aspekTerlemah, butirPercobaan, rekapAspek, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
 
 const soal = (s: Partial<Keluaran["soal"][number]>): Keluaran["soal"][number] => ({
   subtes: "TWK",
@@ -8,6 +9,8 @@ const soal = (s: Partial<Keluaran["soal"][number]>): Keluaran["soal"][number] =>
   gambar: "",
   pilihan: ["benar", "b", "c", "d", "e"],
   bahas: "Karena …",
+  petunjuk: "Ingat isi alinea terakhir.",
+  figur: null,
   ...s,
 })
 
@@ -74,7 +77,7 @@ test("answers are keyed per section and question, so sections can be filled in a
     { urutan: 0, subtes: "TWK" as const, topik: "a", jumlah: 1, soal: [s[0]], galat: null },
     { urutan: 1, subtes: "TWK" as const, topik: "b", jumlah: 1, soal: [s[1]], galat: null },
   ]
-  expect(ratakan(bagian, { "1:0": 2 })).toEqual({ soal: s, kunci: ["0:0", "1:0"], jawaban: [null, 2] })
+  expect(ratakan(bagian, { "1:0": 2 })).toEqual({ soal: s, kunci: ["0:0", "1:0"], jawaban: [null, 2], petunjuk: [false, false] })
 })
 
 describe("latihan harian", () => {
@@ -175,5 +178,51 @@ describe("nilai per aspek", () => {
       b("Figural: analogi", 0),
     ])
     expect(aspekTerlemah(hasil).map((h) => h.topik)).toEqual(["Numerik: deret angka", "Verbal: analitis"])
+  })
+})
+
+describe("petunjuk", () => {
+  test("a question answered after opening its hint scores half, and a blank one still scores 0", () => {
+    const { soal: [s] } = rapikanSoal({ soal: [soal({})] }, () => 0)
+    const benar = s.pilihan.findIndex((p) => p.nilai === 5)
+    const [hasil] = nilaiLatihan([s, s, s], [benar, benar, null], [true, false, true])
+    expect(FAKTOR_PETUNJUK).toBe(0.5)
+    expect(hasil.nilai).toBe(7.5)
+    expect(rapikanSoal({ soal: [soal({ petunjuk: "  " })] }).soal[0].petunjuk).toBeUndefined()
+  })
+
+  test("ratakan marks which questions had their hint opened", () => {
+    const { soal: [s] } = rapikanSoal({ soal: [soal({})] })
+    const { petunjuk } = ratakan([{ urutan: 0, soal: [s, s] }, { urutan: 1, soal: [s] }], {}, ["1:0"])
+    expect(petunjuk).toEqual([false, false, true])
+  })
+})
+
+describe("figural bergambar", () => {
+  const e = (bentuk: "segitiga" | "lingkaran", putar = 0, isi: "penuh" | "kosong" = "penuh") => ({ bentuk, isi, posisi: 5, putar, ukuran: "sedang" as const })
+  const figur = (pilihan = [0, 90, 180, 270, 45].map((p) => [e("segitiga", p)])) => ({
+    soal: [[e("segitiga", 0)], [e("segitiga", 90)], [e("segitiga", 180)], null],
+    kolom: 4,
+    pilihan,
+  })
+  const tiu = (f: ReturnType<typeof figur> | null) =>
+    soal({ subtes: "TIU", topik: "Figural: serial", pilihan: ["benar", "b", "c", "d", "e"], figur: f })
+
+  test("each option keeps its own picture through the shuffle, so the correct picture still scores 5", () => {
+    const { soal: [s] } = rapikanSoal({ soal: [tiu(figur())] }, () => 0)
+    const benar = s.pilihan.find((p) => p.nilai === 5)!
+    expect(benar.teks).toBe("benar")
+    expect(benar.panel).toEqual([e("segitiga", 0)])
+    expect(s.figur).toEqual({ soal: figur().soal, kolom: 4 })
+  })
+
+  test("a figural question is dropped when two options draw the same picture or no box is the '?'", () => {
+    const kembar = figur([[e("segitiga", 0)], [e("segitiga", 360)], [e("lingkaran")], [e("lingkaran", 0, "kosong")], [e("segitiga", 90)]])
+    const tanpaTanya = { ...figur(), soal: [[e("segitiga", 0)]] }
+    expect(rapikanSoal({ soal: [tiu(kembar), tiu(tanpaTanya), tiu(figur())] }).dibuang).toBe(2)
+  })
+
+  test("rotations snap to 45 degrees and positions stay inside the 3x3 grid", () => {
+    expect(rapiPanel([{ ...e("segitiga"), putar: -100, posisi: 12 }])).toEqual([{ ...e("segitiga"), putar: 270, posisi: 9 }])
   })
 })

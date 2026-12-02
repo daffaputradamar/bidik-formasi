@@ -1,0 +1,1 @@
+ALTER TABLE "latihan_percobaan" ADD COLUMN "petunjuk" jsonb DEFAULT '[]'::jsonb NOT NULL;

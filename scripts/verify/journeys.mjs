@@ -691,6 +691,58 @@ export const JOURNEYS = {
     },
   },
 
+  "latihan-petunjuk": {
+    feature: "latihan-skd",
+    async run({ page, signIn, userId, ev }) {
+      // Two figural TIU questions drawn as pictures, each with a hint. The first option is right.
+      const el = (bentuk, putar, isi = "penuh") => ({ bentuk, isi, posisi: 5, putar, ukuran: "sedang" })
+      const figural = (n) => ({
+        subtes: "TIU", topik: "Figural: serial", tanya: `Gambar berikutnya dari deret ${n} adalah?`, gambar: "", bahas: "Segitiga berputar 90 derajat searah jarum jam.",
+        petunjuk: "Perhatikan arah ujung segitiga dari kotak ke kotak.",
+        figur: { soal: [el("segitiga", 0), el("segitiga", 90), el("segitiga", 180)].map((x) => [x]).concat([null]), kolom: 4 },
+        pilihan: [[270, "kiri"], [0, "atas"], [90, "kanan"], [180, "bawah"], [45, "kanan atas"]].map(([putar, arah], k) => ({
+          teks: `segitiga hitam menunjuk ke ${arah}`, nilai: k === 0 ? 5 : 0, panel: [el("segitiga", putar, k === 4 ? "arsir" : "penuh")],
+        })),
+      })
+      const [{ id }] = await ev.db("insert into latihan (user_id, durasi_menit) values ($1, 32) returning id", [userId])
+      await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, 0, 'TIU', 'Figural: serial', 2, $2)", [id, JSON.stringify([figural(1), figural(2)])])
+      ev.step("stored a TIU tryout with two figural questions drawn as pictures, each with a hint")
+
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Mulai" }).click()
+      await page.getByRole("button", { name: "Mulai tryout" }).click()
+      const soal1 = page.getByRole("article", { name: "Soal 1" })
+      await soal1.getByRole("img", { name: /Gambar soal: 4 kotak, kotak ke-4 yang dicari/ }).waitFor({ timeout: TIMEOUT })
+      expect((await soal1.locator(`svg[viewBox="0 0 90 90"]`).count()) === 9, `Soal 1 draws ${await soal1.locator(`svg[viewBox="0 0 90 90"]`).count()} boxes, expected 4 + 5`)
+      ev.step("Soal 1 draws its 4 question boxes and 5 picture options as SVG")
+      await ev.shot("01-figural")
+
+      await soal1.getByRole("button", { name: /Lihat petunjuk/ }).click()
+      const tanya = page.getByRole("alertdialog", { name: "Buka petunjuk soal ini?" })
+      await tanya.getByRole("button", { name: "Buka petunjuk" }).click()
+      await soal1.getByRole("note", { name: "Petunjuk" }).getByText(/arah ujung segitiga/).waitFor({ timeout: TIMEOUT })
+      ev.step("Lihat petunjuk asks in-app first, then shows the hint marked 'nilai soal ini separuh'")
+      await soal1.getByRole("radio", { name: /menunjuk ke kiri/ }).check({ force: true })
+      await ev.shot("02-petunjuk")
+
+      await page.getByRole("button", { name: "Berikutnya" }).first().click()
+      const soal2 = page.getByRole("article", { name: "Soal 2" })
+      await soal2.getByRole("radio", { name: /menunjuk ke kiri/ }).check({ force: true })
+      await page.getByText("2 dari 2 dijawab · tersimpan").waitFor({ timeout: TIMEOUT })
+      await page.getByRole("button", { name: "Akhiri dan nilai" }).click()
+      const hasil = page.getByRole("region", { name: "Hasil tryout" })
+      await hasil.waitFor({ timeout: TIMEOUT })
+      const total = (await hasil.innerText()).replace(/\s+/g, " ")
+      expect(/Nilai total 7,5 \/ 10/.test(total), `result reads: ${total.slice(0, 80)}`)
+      const [{ petunjuk }] = await ev.db("select petunjuk from latihan_percobaan where latihan_id = $1", [id])
+      expect(JSON.stringify(petunjuk) === '["0:0"]', `stored hints: ${JSON.stringify(petunjuk)}`)
+      await page.getByRole("article", { name: "Soal 1" }).getByText("Nilaimu 2,5 dari 5 (separuh karena petunjuk)").waitFor({ timeout: TIMEOUT })
+      ev.step("both answered right; the hinted one scores 2,5, so the total is 7,5 / 10 and latihan_percobaan.petunjuk is [\"0:0\"]")
+      await ev.shot("03-hasil")
+    },
+  },
+
   "latihan-skd": {
     feature: "latihan-skd",
     costsMoney: true,
