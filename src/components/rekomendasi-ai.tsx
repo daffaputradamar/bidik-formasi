@@ -243,7 +243,7 @@ export function RekomendasiAi({
             {data.rekomendasi.map((r, i) => {
               const f = byId.get(r.id)
               if (!f) return null
-              const s = labelSaingan(f.nJurusan, f.semuaJurusan)
+              const s = labelSaingan(f)
               const disimpan = r.id in shortlist
               return (
                 <li key={r.id} className="flex gap-3 rounded-2xl border bg-card p-4 shadow-xs sm:gap-4 sm:p-5">

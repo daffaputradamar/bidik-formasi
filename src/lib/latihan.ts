@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { PELAMAR, TOTAL_PELAMAR } from "./pelamar"
 
 /**
  * Tryout SKD (Seleksi Kompetensi Dasar) CPNS 2026.
@@ -66,14 +67,14 @@ export const rencanaBagian = () => CETAK_BIRU.map(({ subtes, topik, jumlah }) =>
  */
 export const PERSAINGAN = {
   kebutuhan: 154_052,
-  terdaftar: 297_061,
-  submit: 65_389,
-  per: "1 Desember 2026 pukul 09.49 WIB",
+  terdaftar: TOTAL_PELAMAR.pelamar,
+  submit: TOTAL_PELAMAR.submit,
+  per: PELAMAR.per,
   tutup: "21 Desember 2026",
   /** Perkiraan Kepala BKN di DPR, 23 Nov 2026. */
   perkiraan: 3_080_000,
   sumber: [
-    { nama: "BKN lewat CNBC Indonesia", url: "https://www.cnbcindonesia.com/news/20261201164912-4-790195/297061-orang-sudah-daftar-cpns-2026-terbanyak-di-instansi-ini" },
+    PELAMAR.sumber,
     { nama: "perkiraan BKN", url: "https://radarsemarang.jawapos.com/nasional/2611240025/bkn-prediksi-pelamar-cpns-2026-tembus-308-juta-orang-ujian-digelar-di-143-titik-hingga-luar-negeri" },
   ],
 }

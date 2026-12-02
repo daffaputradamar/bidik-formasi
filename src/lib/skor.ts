@@ -1,3 +1,4 @@
+import { teksPelamar, type PersainganInstansi } from "./pelamar"
 import type { Bobot } from "./types"
 
 export interface RincianSkor {
@@ -12,8 +13,9 @@ export type Nada = "good" | "fair" | "hard"
 /**
  * Skor peluang 0–100 dari tiga pertimbangan:
  *  - kebutuhan : makin banyak kursi makin baik (skala log, jenuh di ~100 kursi)
- *  - saingan   : makin sedikit jurusan yang boleh melamar makin baik
- *                (proksi — BKN belum merilis jumlah pelamar per formasi)
+ *  - saingan   : makin sedikit jurusan yang boleh melamar makin baik, digabung (rata-rata
+ *                geometrik) dengan pendaftar per kursi di instansinya bila BKN sudah merilisnya.
+ *                BKN tidak merilis pelamar per formasi, jadi keduanya tetap perkiraan.
  *  - penempatan: 1 bila lokasi cocok dengan preferensi, 0 bila tidak
  * Bila preferensi lokasi kosong, bobot penempatan diabaikan.
  */
@@ -23,10 +25,13 @@ export function hitungSkor(
   semuaJurusan: boolean,
   cocokLokasi: boolean | null,
   bobot: Bobot,
+  /** Pendaftar per kursi instansi dibanding rata-rata (1 = rata-rata); null bila tidak ada data. */
+  relatifPelamar: number | null = null,
 ): RincianSkor {
   const kebutuhan = Math.min(1, Math.log2(1 + jumlah) / Math.log2(101))
   const n = semuaJurusan ? 60 : Math.max(1, jumlahJurusan)
-  const saingan = 1 / (1 + (n - 1) / 6)
+  const sainganJurusan = 1 / (1 + (n - 1) / 6)
+  const saingan = relatifPelamar == null ? sainganJurusan : Math.sqrt(sainganJurusan / (1 + relatifPelamar))
   const penempatan = cocokLokasi == null ? null : cocokLokasi ? 1 : 0
 
   const wP = penempatan == null ? 0 : bobot.penempatan
@@ -49,12 +54,30 @@ export function labelPeluang(total: number): { teks: string; nada: Nada } {
   return { teks: "Peluang berat", nada: "hard" }
 }
 
-export function labelSaingan(n: number, semua: boolean): { teks: string; rinci: string; nada: Nada } {
-  if (semua) return { teks: "Saingan sangat banyak", rinci: "semua jurusan boleh melamar", nada: "hard" }
-  if (n === 0) return { teks: "Saingan belum diketahui", rinci: "jurusan tidak dicantumkan", nada: "hard" }
-  if (n <= 3) return { teks: "Saingan sedikit", rinci: `hanya ${n} jurusan boleh melamar`, nada: "good" }
-  if (n <= 10) return { teks: "Saingan sedang", rinci: `${n} jurusan boleh melamar`, nada: "fair" }
-  return { teks: "Saingan banyak", rinci: `${n} jurusan boleh melamar`, nada: "hard" }
+interface Saingan {
+  nJurusan: number
+  semuaJurusan: boolean
+  pelamar: PersainganInstansi | null
+  skor: { saingan: number }
+}
+
+/** Saingan sebuah formasi: dari jurusan yang boleh melamar, plus pendaftar per kursi instansinya bila ada. */
+export function labelSaingan(f: Saingan): { teks: string; rinci: string; nada: Nada } {
+  const n = f.nJurusan
+  const jurusan = f.semuaJurusan
+    ? { teks: "Saingan sangat banyak", rinci: "semua jurusan boleh melamar", nada: "hard" as Nada }
+    : n === 0
+      ? { teks: "Saingan belum diketahui", rinci: "jurusan tidak dicantumkan", nada: "hard" as Nada }
+      : n <= 3
+        ? { teks: "Saingan sedikit", rinci: `hanya ${n} jurusan boleh melamar`, nada: "good" as Nada }
+        : n <= 10
+          ? { teks: "Saingan sedang", rinci: `${n} jurusan boleh melamar`, nada: "fair" as Nada }
+          : { teks: "Saingan banyak", rinci: `${n} jurusan boleh melamar`, nada: "hard" as Nada }
+  if (!f.pelamar) return jurusan
+  const v = f.skor.saingan
+  const nada: Nada = v >= 60 ? "good" : v >= 35 ? "fair" : "hard"
+  const teks = { good: "Saingan sedikit", fair: "Saingan sedang", hard: "Saingan banyak" }[nada]
+  return { teks, rinci: `${jurusan.rinci}, ${teksPelamar(f.pelamar)}`, nada }
 }
 
 export const WARNA_NADA: Record<Nada, { pil: string; teks: string; isi: string }> = {

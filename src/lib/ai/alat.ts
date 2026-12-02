@@ -4,6 +4,7 @@ import { JENIS_FORMASI, teksMinimal } from "../aturan"
 import { aturanUntuk } from "../aturan-data"
 import { detailBanyak } from "../data"
 import { TANPA_PROV, URUTAN, saring, type Baris } from "../nilai"
+import { ringkasPelamar } from "../pelamar"
 import { rapi } from "../utils"
 import type { Peristiwa } from "./peristiwa"
 
@@ -73,6 +74,7 @@ function ringkasBaris(b: Baris) {
     jalur: `${b.pengadaan} / ${rapi(b.jenis)}`,
     kursi: b.jumlah,
     jurusanBolehMelamar: b.semuaJurusan ? "semua jurusan" : b.nJurusan,
+    pendaftarInstansi: ringkasPelamar(b.pelamar),
     usia: `${b.usiaMin ?? "?"}-${b.usiaMax ?? "?"}`,
     akreditasi: (k && teksMinimal(k)) ?? null,
     ipkMin: k?.ipkMin ?? null,

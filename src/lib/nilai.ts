@@ -1,5 +1,6 @@
 import { ketentuanUntuk, nilaiSyarat, type Ketentuan } from "./aturan"
 import { aturanUntuk } from "./aturan-data"
+import { petaPersaingan, type PersainganInstansi } from "./pelamar"
 import { hitungSkor, type RincianSkor } from "./skor"
 import { WILAYAH, buatRegex, tebakProvinsi } from "./wilayah"
 import type { FormasiPayload, FormasiSlim, Profil } from "./types"
@@ -16,6 +17,8 @@ export interface Baris extends FormasiSlim {
   ketentuan: Ketentuan[]
   prov: string | null
   cocokLokasi: boolean | null
+  /** Pendaftar per kursi di instansinya (data BKN); null bila belum ada data untuk seleksi ini. */
+  pelamar: PersainganInstansi | null
   skor: RincianSkor
 }
 
@@ -48,11 +51,13 @@ export function nilaiSemua(data: FormasiPayload, profil: Profil): Baris[] {
     return v
   }
 
+  const persaingan = petaPersaingan(data.rows)
   return data.rows.map((r) => {
     const ketentuan = ketentuanUntuk(aturanUntuk(r), r)
     const syarat = nilaiSyarat(r.ak, ketentuan[0], profil.akreditasi, profil.ipk)
     const semuaJurusan = r.p.some((i) => idxSemua.has(i))
     const cocokLokasi = reLokasi ? cocokLok(r.lokasi) : null
+    const pelamar = persaingan.untuk(r)
     return {
       ...r,
       nJurusan: r.p.length,
@@ -67,7 +72,8 @@ export function nilaiSemua(data: FormasiPayload, profil: Profil): Baris[] {
       cocokIpk: syarat.ipk,
       prov: tebakProvinsi(r.lokasi),
       cocokLokasi,
-      skor: hitungSkor(r.jumlah, r.p.length, semuaJurusan, cocokLokasi, profil.bobot),
+      pelamar,
+      skor: hitungSkor(r.jumlah, r.p.length, semuaJurusan, cocokLokasi, profil.bobot, pelamar?.relatif ?? null),
     }
   })
 }

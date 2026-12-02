@@ -447,7 +447,7 @@ export function SscasnApp({ userId }: { userId: string }) {
           </p>
           <div className="flex flex-col gap-3">
             {tersimpan.map((f, i) => {
-              const s = labelSaingan(f.nJurusan, f.semuaJurusan)
+              const s = labelSaingan(f)
               return (
                 <article key={f.id} className="grid gap-4 rounded-2xl border bg-card p-4 shadow-xs sm:p-5 lg:grid-cols-[1fr_18rem]">
                   <div>

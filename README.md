@@ -1,7 +1,7 @@
 # Bidik Formasi — CASN 2026
 
 Menjelajah seluruh formasi dari [sscasn.bkn.go.id/daftar-formasi](https://sscasn.bkn.go.id/daftar-formasi/),
-menilai peluangnya (jumlah kursi · saingan jurusan · penempatan), menyimpan pilihan, dan meminta
+menilai peluangnya (jumlah kursi · saingan · penempatan), menyimpan pilihan, dan meminta
 Claude menyusun 10–20 rekomendasi terbaik.
 
 Next.js 16 · Clerk · Drizzle + Postgres (Neon) · Claude API · di-deploy ke Vercel, data diperbarui oleh GitHub Actions.
@@ -65,13 +65,13 @@ ada di database, atau aturan khusus jabatan yang tidak cocok dengan jabatan mana
 | Deteksi provinsi dari nama unit kerja | `src/lib/wilayah.ts` |
 | Kiriman daftar formasi yang dipadatkan | `src/lib/payload.ts` |
 | Claude: tanya-jawab (streaming) dan rekomendasi terstruktur | `src/app/api/ai/` |
-| Latihan SKD: kisi-kisi dan ambang batas 2026, angka pelamar BKN, penilaian | `src/lib/latihan.ts`, `src/app/api/ai/latihan/`, `src/components/latihan-skd.tsx` |
+| Latihan SKD: kisi-kisi dan ambang batas 2026, angka pelamar BKN, penilaian | `src/lib/latihan.ts`, `src/app/api/latihan/`, `src/components/latihan-skd.tsx` |
 | Layar utama, halaman sambutan | `src/components/sscasn-app.tsx`, `src/components/sambutan.tsx` |
 
 Shortlist, catatan, dan data diri tersimpan per akun di database. Daftar formasi bersifat publik dan disimpan CDN 10 menit.
 
 ## Catatan data
 
-- "Saingan" hanyalah perkiraan dari jumlah jurusan yang boleh melamar — BKN belum merilis jumlah pelamar.
+- "Saingan" adalah perkiraan. BKN tidak merilis pelamar per formasi, jadi nilainya menggabungkan banyaknya jurusan yang boleh melamar dengan pendaftar per kursi di instansinya. Angka pendaftar per instansi diambil dari unggahan BKN di Instagram (@bkngoidofficial) dan disimpan di `src/lib/pelamar.ts`; pendaftaran masih dibuka sampai 21 Desember 2026, jadi perbarui angkanya dari unggahan berikutnya. Seleksi selain CASN Nasional belum punya angka, jadi tetap dinilai dari jurusan saja.
 - Lokasi di SSCASN berupa teks nama unit kerja. Provinsi ditebak dari nama daerah di teks itu; unit
   pusat tanpa nama daerah tampil sebagai "Kantor pusat / belum jelas".

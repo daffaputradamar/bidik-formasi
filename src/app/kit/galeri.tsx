@@ -53,6 +53,7 @@ const contoh = (over: Partial<Baris>): Baris => {
     cocokUsia: true,
     prov: "Jawa Timur",
     cocokLokasi: true,
+    pelamar: null,
     ...over,
   }
   return { ...b, skor: hitungSkor(b.jumlah, b.nJurusan, b.semuaJurusan, b.cocokLokasi, BOBOT) } as Baris

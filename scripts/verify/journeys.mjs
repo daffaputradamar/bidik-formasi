@@ -157,6 +157,9 @@ export const JOURNEYS = {
     feature: "detail-formasi",
     async run({ page, signIn, ev }) {
       await signInAndDismiss({ page, signIn, ev })
+      const denganPelamar = page.getByText(/pendaftar per kursi di instansinya/)
+      await denganPelamar.first().waitFor({ timeout: TIMEOUT })
+      ev.step(`${await denganPelamar.count()} cards rate competition with BKN applicants, e.g. "${(await denganPelamar.first().innerText()).trim()}"`)
       const kartu = page.getByRole("button", { name: /Lihat selengkapnya/ }).first()
       const judul = (await page.getByRole("heading", { level: 3 }).first().innerText()).trim()
       await kartu.click()
@@ -167,6 +170,9 @@ export const JOURNEYS = {
       await panel.getByRole("heading", { name: /Dokumen yang perlu disiapkan \(\d+\)/ }).waitFor({ timeout: TIMEOUT })
       const dokumen = await panel.getByRole("heading", { name: /Dokumen yang perlu disiapkan/ }).innerText()
       ev.step(`panel shows the score reasons and "${dokumen}"`)
+      const catatan = panel.getByText(/Saingan (menggabungkan|diperkirakan)/)
+      await catatan.waitFor({ timeout: TIMEOUT })
+      ev.step(`competition note: "${(await catatan.innerText()).trim()}"`)
       await ev.shot("01-detail")
 
       await panel.getByRole("button", { name: "Tutup" }).click()

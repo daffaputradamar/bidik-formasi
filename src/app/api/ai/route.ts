@@ -8,6 +8,7 @@ import { ringkasAkreditasi } from "@/lib/akreditasi"
 import { jatahHabis, pakaiJatahAi, penggunaSekarang } from "@/lib/auth"
 import { dataFormasi } from "@/lib/data"
 import { nilaiSemua } from "@/lib/nilai"
+import { PELAMAR } from "@/lib/pelamar"
 import { SkemaProfil } from "@/lib/profil"
 import { prioritasAktif } from "@/lib/skor"
 import { rapi } from "@/lib/utils"
@@ -33,7 +34,7 @@ ATURAN SUMBER (paling penting):
 
 Cara menilai, sesuai bobot pelamar:
 1. Jumlah kursi: makin banyak makin besar peluang.
-2. Persaingan: jumlah pelamar belum dirilis. Satu-satunya ukuran yang boleh dipakai adalah jurusanBolehMelamar di data ("semua jurusan" berarti terbuka untuk semua); sebut sebagai perkiraan dari jumlah jurusan.
+2. Persaingan: BKN tidak merilis pelamar per formasi. Ukur dari jurusanBolehMelamar ("semua jurusan" berarti terbuka untuk semua) dan pendaftarInstansi bila ada: pendaftar di instansi itu (data BKN per ${PELAMAR.per}, pendaftaran masih dibuka) per seluruh kursinya, dengan dibandingRataRata 1 = rata-rata semua instansi. Sebut sebagai pendaftar per kursi di instansinya, bukan di formasi itu. Null berarti belum ada data untuk seleksi tersebut.
 3. Penempatan: kecocokan provinsi di data dengan daerah pilihannya. Bila provinsinya "tidak terdeteksi dari nama unit", cari letak unitnya dengan web_search atau katakan belum diketahui.
 Perhatikan juga yang bisa menggugurkan: batas usia, jenis formasi, akreditasi dan IPK minimal dari pengumuman instansi, STR, ikatan dinas, dan aturan lain dari pengumuman.
 

@@ -64,7 +64,7 @@ export function FormasiCard({
   onBuka: () => void
   onSimpan: () => void
 }) {
-  const s = labelSaingan(f.nJurusan, f.semuaJurusan)
+  const s = labelSaingan(f)
   const peringatan = [
     !f.cocokJurusan && "Jurusanmu tidak termasuk",
     f.cocokUsia === false && "Usiamu di luar batas usia",

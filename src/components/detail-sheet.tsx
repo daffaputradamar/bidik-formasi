@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { cn, rapi, rapiIpk, rentangGaji } from "@/lib/utils"
+import { PELAMAR } from "@/lib/pelamar"
 import { WARNA_NADA, labelSaingan, type Nada } from "@/lib/skor"
 import type { FormasiDetail } from "@/lib/types"
 import { PilPeluang } from "./formasi-card"
@@ -181,7 +182,7 @@ export function DetailSheet({
     return () => ac.abort()
   }, [id])
 
-  const s = f ? labelSaingan(f.nJurusan, f.semuaJurusan) : null
+  const s = f ? labelSaingan(f) : null
 
   return (
     <Sheet open={f != null} onOpenChange={(o) => !o && onClose()}>
@@ -216,7 +217,20 @@ export function DetailSheet({
                   }
                 />
                 <p className="text-xs text-muted-foreground">
-                  Saingan diperkirakan dari banyaknya jurusan yang boleh melamar, karena jumlah pelamar belum diumumkan.
+                  {f.pelamar ? (
+                    <>
+                      Saingan menggabungkan banyaknya jurusan yang boleh melamar dengan pendaftar di instansi ini:{" "}
+                      {f.pelamar.pelamar.toLocaleString("id-ID")} orang untuk {f.pelamar.kursi.toLocaleString("id-ID")} kursi
+                      (rata-rata semua instansi {(f.pelamar.perKursi / f.pelamar.relatif).toLocaleString("id-ID", { maximumFractionDigits: 1 })}{" "}
+                      per kursi), data{" "}
+                      <a href={PELAMAR.sumber.url} target="_blank" rel="noreferrer" className="underline">
+                        {PELAMAR.sumber.nama}
+                      </a>{" "}
+                      per {PELAMAR.per}. BKN tidak merilis pelamar per formasi, dan pendaftaran masih dibuka.
+                    </>
+                  ) : (
+                    "Saingan diperkirakan dari banyaknya jurusan yang boleh melamar, karena BKN belum merilis jumlah pelamar untuk seleksi ini."
+                  )}
                 </p>
               </section>
 
