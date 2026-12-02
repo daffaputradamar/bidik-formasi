@@ -5,8 +5,8 @@ import { ArrowDownIcon, CheckCircleIcon, LightbulbIcon, XCircleIcon } from "@pho
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
-import type { Tabel as DataTabel } from "@/lib/latihan"
 import type { Blok, Petunjuk } from "@/lib/petunjuk"
+import { GambarVisual } from "./visual"
 
 /** Teks soal dengan potongan `kutipan` yang disorot. */
 export function TeksSorot({ teks, kutipan }: { teks: string; kutipan: string[] }) {
@@ -28,35 +28,6 @@ export function TeksSorot({ teks, kutipan }: { teks: string; kutipan: string[] }
 /** Kutipan dari blok fokus yang sudah terbuka, untuk disorot di teks soal. */
 export const kutipanTerbuka = (petunjuk: Petunjuk | undefined, terlihat: number) =>
   (petunjuk?.blok.slice(0, terlihat) ?? []).flatMap((b) => (b.jenis === "fokus" ? [b.kutipan] : []))
-
-export function Tabel({ kolom, baris, className }: DataTabel & { className?: string }) {
-  return (
-    <div className={cn("overflow-x-auto", className)}>
-      <table className="w-full border-collapse text-left text-sm tabular-nums">
-        <thead>
-          <tr>
-            {kolom.map((k, i) => (
-              <th key={i} scope="col" className="border-b px-2 py-1.5 font-semibold">
-                {k}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {baris.map((r, i) => (
-            <tr key={i} className="even:bg-muted/60">
-              {r.map((x, j) => (
-                <td key={j} className="px-2 py-1.5 align-top">
-                  {x}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
 
 function Cek({ b }: { b: Extract<Blok, { jenis: "cek" }> }) {
   const [pilih, setPilih] = useState<number | null>(null)
@@ -111,10 +82,10 @@ function IsiBlok({ b }: { b: Blok }) {
       )
     case "langkah":
       return <p>{b.isi}</p>
-    case "tabel":
-      return <Tabel kolom={b.kolom} baris={b.baris} />
     case "cek":
       return <Cek b={b} />
+    default:
+      return <GambarVisual visual={b} />
   }
 }
 

@@ -3,7 +3,10 @@ import { arahanPetunjuk, bacaPetunjuk, rapiPetunjuk, SkemaPetunjuk } from "./pet
 import type { z } from "zod"
 
 type BlokAi = z.infer<typeof SkemaPetunjuk>["blok"][number]
-const kosong: BlokAi = { jenis: "langkah", judul: "", isi: "", kutipan: "", kolom: [], baris: [], tanya: "", pilihan: [], benar: 0, umpan: "" }
+const kosong: BlokAi = {
+  jenis: "langkah", judul: "", isi: "", kutipan: "", tanya: "", pilihan: [], benar: 0, umpan: "",
+  kolom: [], baris: [], bentuk: "bundar", kursi: [], urutan: [], catatan: [], himpunan: [], hubungan: [], nilai: [], satuan: "",
+}
 const blok = (b: Partial<BlokAi>): BlokAi => ({ ...kosong, ...b })
 const SOAL = "Di Kelurahan A, warga yang rutin bersepeda jarang sakit flu."
 
@@ -37,6 +40,16 @@ test("tables are trimmed to their columns and a check needs a valid right answer
     { jenis: "cek", judul: "Cek", tanya: "Apa samanya?", pilihan: ["x", "y"], benar: 1, umpan: "Tepat." },
   ])
   expect(rapiPetunjuk({ blok: [blok({ jenis: "langkah" })] }, SOAL)).toBeNull()
+})
+
+test("a seating hint draws the same table with the settled seats, and a hint stored as a table still reads", () => {
+  const p = rapiPetunjuk(
+    { blok: [blok({ jenis: "meja", judul: " ", bentuk: "bundar", kursi: ["Ani", "Budi", "", "Cici", "", "Dodi"] }), blok({ jenis: "meja", kursi: ["A"] })] },
+    SOAL,
+  )
+  expect(p?.blok).toEqual([{ jenis: "meja", judul: "Petunjuk", bentuk: "bundar", kursi: ["Ani", "Budi", "", "Cici", "", "Dodi"] }])
+  const lama = { blok: [{ jenis: "tabel", judul: "Fakta", kolom: ["A", "B"], baris: [["1", "2"]] }] }
+  expect(bacaPetunjuk(lama)).toEqual(lama)
 })
 
 test("a one-sentence hint stored before interactive hints reads as one step", () => {

@@ -780,6 +780,172 @@ export const JOURNEYS = {
     },
   },
 
+  "latihan-visual": {
+    feature: "latihan-skd",
+    async run({ page, signIn, userId, ev }) {
+      // Soal yang digambar: meja bundar, peringkat, deret, silogisme (venn hanya di petunjuk), grafik
+      // dan garis waktu. Petunjuk sudah tersimpan, jadi tidak ada panggilan AI. Pilihan pertama benar.
+      const pilihan = (teks) => teks.map((t, k) => ({ teks: t, nilai: k === 0 ? 5 : 0 }))
+      const tiu = (topik, x) => ({ subtes: "TIU", topik, gambar: "", bahas: "Pembahasan uji.", ...x })
+      const meja = tiu("Verbal: analitis", {
+        tanya: "Ani, Budi, Cici, Dodi, Eka dan Fajar duduk mengelilingi meja bundar. Ani di kursi paling atas dan Budi tepat di seberangnya. Cici tepat di sebelah kanan Ani searah jarum jam. Dodi duduk di antara Budi dan Eka. Siapa yang duduk tepat di sebelah kiri Ani?",
+        visual: { jenis: "meja", judul: "Meja bundar", bentuk: "bundar", kursi: ["Ani", "", "", "Budi", "", ""] },
+        pilihan: pilihan(["Eka", "Fajar", "Cici", "Dodi", "Budi"]),
+        petunjuk: {
+          blok: [
+            { jenis: "langkah", judul: "Mulai dari Cici", isi: "Cici pasti di kursi 2. Lalu Dodi harus bertetangga dengan Budi dan Eka, padahal kursi 2 sudah terisi." },
+            { jenis: "meja", judul: "Kursi yang sudah pasti", bentuk: "bundar", kursi: ["Ani", "Cici", "", "Budi", "Dodi", ""] },
+            { jenis: "cek", judul: "Kursi Eka", tanya: "Dodi di kursi 5. Di kursi mana Eka bisa duduk?", pilihan: ["Kursi 3", "Kursi 6"], benar: 1, umpan: "Tepat, kursi 3 tidak bertetangga dengan Dodi." },
+          ],
+        },
+      })
+      const peringkat = tiu("Verbal: analitis", {
+        tanya: "Lima pelari, Rina, Sari, Tono, Umar dan Vina, finis dengan waktu berbeda. Rina tercepat, Vina paling lambat, Tono lebih cepat dari Sari, dan Umar tepat setelah Tono. Siapa yang finis di urutan ketiga?",
+        visual: { jenis: "peringkat", judul: "Urutan finis", urutan: [{ nama: "Rina", catatan: "12,1 s" }, { nama: "", catatan: "" }, { nama: "", catatan: "" }, { nama: "", catatan: "" }, { nama: "Vina", catatan: "13,8 s" }] },
+        pilihan: pilihan(["Umar", "Tono", "Sari", "Rina", "Vina"]),
+      })
+      const deret = tiu("Numerik: deret angka", {
+        tanya: "Suku berikutnya dari deret di bawah adalah?",
+        visual: { jenis: "deret", judul: "Deret", suku: ["3", "5", "9", "17", ""], selisih: [] },
+        pilihan: pilihan(["33", "25", "31", "34", "35"]),
+        petunjuk: { blok: [{ jenis: "deret", judul: "Lihat selisihnya", suku: ["3", "5", "9", "17", ""], selisih: ["+2", "+4", "+8", ""] }] },
+      })
+      const silogisme = tiu("Verbal: silogisme", {
+        tanya: "Semua pegawai teladan adalah pegawai disiplin. Tidak ada pegawai disiplin yang sering terlambat. Simpulan yang tepat adalah?",
+        pilihan: pilihan(["Tidak ada pegawai teladan yang sering terlambat", "Sebagian pegawai teladan sering terlambat", "Semua pegawai disiplin adalah pegawai teladan", "Pegawai yang tidak terlambat pasti teladan", "Tidak dapat disimpulkan"]),
+        petunjuk: {
+          blok: [
+            { jenis: "langkah", judul: "Baca kuantornya", isi: "'Semua' berarti himpunan pegawai teladan ada di dalam pegawai disiplin; 'tidak ada' berarti terpisah." },
+            { jenis: "venn", judul: "Gambar premisnya", himpunan: ["Teladan", "Disiplin", "Sering terlambat"], hubungan: ["di dalam", "terpisah", "terpisah"] },
+          ],
+        },
+      })
+      const grafik = tiu("Numerik: soal cerita", {
+        tanya: "Grafik berikut menunjukkan penjualan sepeda sebuah toko. Berapa selisih penjualan tertinggi dan terendah?",
+        visual: { jenis: "grafik", judul: "Penjualan sepeda", satuan: "unit", batang: [{ label: "Jan", nilai: 120 }, { label: "Feb", nilai: 80 }, { label: "Mar", nilai: 150 }, { label: "Apr", nilai: 100 }] },
+        pilihan: pilihan(["70", "50", "40", "30", "20"]),
+      })
+      const garisWaktu = {
+        subtes: "TWK", topik: "Empat konsensus kebangsaan", gambar: "", bahas: "Pembahasan uji.",
+        tanya: "Peristiwa yang terjadi pada 22 Juni 1945 adalah?",
+        visual: {
+          jenis: "garis waktu", judul: "Perumusan dasar negara",
+          peristiwa: [
+            { nama: "Sidang I BPUPKI", waktu: "29 Mei 1945" },
+            { nama: "", waktu: "22 Juni 1945" },
+            { nama: "Sidang II BPUPKI", waktu: "10 Juli 1945" },
+            { nama: "Proklamasi", waktu: "17 Agustus 1945" },
+            { nama: "PPKI mengesahkan UUD", waktu: "18 Agustus 1945" },
+          ],
+        },
+        pilihan: pilihan(["Panitia Sembilan merumuskan Piagam Jakarta", "Pidato Soekarno tentang Pancasila", "Pembentukan PPKI", "Sidang I PPKI", "Pembubaran BPUPKI"]),
+      }
+      const [{ id }] = await ev.db("insert into latihan (user_id, durasi_menit) values ($1, 32) returning id", [userId])
+      await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, 0, 'TIU', 'campur', 5, $2)", [id, JSON.stringify([meja, peringkat, deret, silogisme, grafik])])
+      await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, 1, 'TWK', 'campur', 1, $2)", [id, JSON.stringify([garisWaktu])])
+      ev.step("stored a tryout with six drawn questions: round table, ranking, series, syllogism (venn in its hint), bar chart and timeline")
+
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Mulai" }).click()
+      await page.getByRole("button", { name: "Mulai tryout" }).click()
+      const berikut = () => page.getByRole("button", { name: "Soal berikutnya" }).first().click()
+
+      const soal1 = page.getByRole("article", { name: "Soal 1" })
+      await soal1
+        .getByRole("img", { name: "Meja bundar, 6 kursi searah jarum jam dari atas: kursi 1 Ani, kursi 2 kosong, kursi 3 kosong, kursi 4 Budi, kursi 5 kosong, kursi 6 kosong" })
+        .waitFor({ timeout: TIMEOUT })
+      ev.step("Soal 1 draws a round table with Ani and Budi seated and four empty seats")
+      await ev.shot("01-meja-soal")
+      await soal1.getByRole("button", { name: /Minta petunjuk/ }).click()
+      await page.getByRole("button", { name: "Pakai petunjuk" }).click()
+      const panel = soal1.getByRole("region", { name: "Petunjuk" })
+      await panel.getByText(/Cici pasti di kursi 2/).waitFor({ timeout: TIMEOUT })
+      await panel.getByRole("button", { name: /Bantu lagi/ }).click()
+      const mejaPetunjuk = panel.getByRole("img", { name: "Meja bundar, 6 kursi searah jarum jam dari atas: kursi 1 Ani, kursi 2 Cici, kursi 3 kosong, kursi 4 Budi, kursi 5 Dodi, kursi 6 kosong" })
+      await mejaPetunjuk.waitFor({ timeout: TIMEOUT })
+      ev.step("the hint's second step draws the same table with Cici and Dodi added, seat 6 (the answer) still empty")
+      await mejaPetunjuk.scrollIntoViewIfNeeded()
+      await ev.shot("02-meja-petunjuk")
+
+      await berikut()
+      const soal2 = page.getByRole("article", { name: "Soal 2" })
+      const daftar = soal2.getByRole("list", { name: "Urutan finis" })
+      await daftar.waitFor({ timeout: TIMEOUT })
+      const baris = (await daftar.getByRole("listitem").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim())
+      expect(baris.length === 5, `the leaderboard lists ${baris.length} positions`)
+      expect(baris[0] === "1 Rina 12,1 s" && baris[4] === "5 Vina 13,8 s", `leaderboard rows: ${JSON.stringify(baris)}`)
+      expect(baris.slice(1, 4).every((b) => /^\d\s*\?\s*belum diketahui$/.test(b)), `unknown rows: ${JSON.stringify(baris.slice(1, 4))}`)
+      ev.step("Soal 2 lists 5 leaderboard positions: Rina 1st, Vina 5th, three unknown")
+      await ev.shot("03-peringkat")
+
+      await berikut()
+      const soal3 = page.getByRole("article", { name: "Soal 3" })
+      await soal3.getByRole("img", { name: "Deret: 3, 5, 9, 17, ?" }).waitFor({ timeout: TIMEOUT })
+      await soal3.getByRole("button", { name: /Minta petunjuk/ }).click()
+      await page.getByRole("button", { name: "Pakai petunjuk" }).click()
+      await soal3.getByRole("region", { name: "Petunjuk" }).getByRole("img", { name: "Deret: 3, 5, 9, 17, ?. Selisih: 3 ke 5 +2, 5 ke 9 +4, 9 ke 17 +8" }).waitFor({ timeout: TIMEOUT })
+      ev.step("Soal 3 draws the series as tiles; its hint draws the same tiles with the first three differences")
+      await ev.shot("04-deret")
+
+      await berikut()
+      const soal4 = page.getByRole("article", { name: "Soal 4" })
+      expect((await soal4.getByRole("img", { name: /Diagram Venn/ }).count()) === 0, "a syllogism question draws no Venn diagram of its own")
+      await soal4.getByRole("button", { name: /Minta petunjuk/ }).click()
+      await page.getByRole("button", { name: "Pakai petunjuk" }).click()
+      const panel4 = soal4.getByRole("region", { name: "Petunjuk" })
+      await panel4.getByRole("button", { name: /Bantu lagi/ }).click()
+      const venn = panel4.getByRole("img", { name: "Diagram Venn: Teladan di dalam Disiplin, Teladan terpisah dengan Sering terlambat, Disiplin terpisah dengan Sering terlambat" })
+      await venn.waitFor({ timeout: TIMEOUT })
+      ev.step("Soal 4 (silogisme) has no picture; its hint draws the premises as a Venn diagram")
+      await venn.scrollIntoViewIfNeeded()
+      await ev.shot("05-venn")
+      await page.evaluate(() => document.documentElement.classList.add("dark"))
+      // The theme toggle switches with transitions off; adding the class directly needs them to finish.
+      await page.waitForTimeout(500)
+      await ev.shot("05-venn-gelap")
+      await page.evaluate(() => document.documentElement.classList.remove("dark"))
+
+      await berikut()
+      const soal5 = page.getByRole("article", { name: "Soal 5" })
+      const data = soal5.getByRole("table", { name: "Penjualan sepeda" })
+      await data.waitFor({ state: "attached", timeout: TIMEOUT })
+      const isi = (await data.getByRole("row").allTextContents()).map((t) => t.trim())
+      expect(JSON.stringify(isi) === JSON.stringify(["KelompokNilai (unit)", "Jan120", "Feb80", "Mar150", "Apr100"]), `chart table: ${JSON.stringify(isi)}`)
+      await soal5.getByText("150", { exact: true }).first().waitFor({ timeout: TIMEOUT })
+      ev.step("Soal 5 draws 4 bars with their values printed, readable as a table to screen readers")
+      await ev.shot("06-grafik")
+
+      await berikut()
+      const soal6 = page.getByRole("article", { name: "Soal 6" })
+      const waktu = soal6.getByRole("list", { name: "Perumusan dasar negara" }).getByRole("listitem")
+      await waktu.first().waitFor({ timeout: TIMEOUT })
+      expect((await waktu.count()) === 5, "the timeline holds 5 events")
+      expect(/peristiwa yang dicari/.test(await waktu.nth(1).innerText()), "the asked event shows as the unknown")
+      const [a, b] = [await waktu.nth(0).boundingBox(), await waktu.nth(1).boundingBox()]
+      expect(Math.abs(a.y - b.y) < 2 && b.x > a.x, "on a wide screen the timeline runs left to right")
+      ev.step("Soal 6 (TWK) draws a horizontal timeline of 5 events with 22 Juni 1945 as the unknown")
+      await ev.shot("07-garis-waktu")
+
+      await page.setViewportSize({ width: 375, height: 812 })
+      const [c, d] = [await waktu.nth(0).boundingBox(), await waktu.nth(1).boundingBox()]
+      expect(d.y > c.y + c.height - 2 && Math.abs(c.x - d.x) < 2, "at 375px the timeline stacks top to bottom")
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal scroll at 375px")
+      await soal6.scrollIntoViewIfNeeded()
+      await ev.shot("08-garis-waktu-375")
+      await page.getByRole("button", { name: "Soal sebelumnya" }).first().click()
+      await page.getByRole("button", { name: "Soal sebelumnya" }).first().click()
+      await page.getByRole("button", { name: "Soal sebelumnya" }).first().click()
+      await page.getByRole("button", { name: "Soal sebelumnya" }).first().click()
+      await page.getByRole("button", { name: "Soal sebelumnya" }).first().click()
+      await soal1.getByRole("img", { name: /^Meja bundar/ }).first().waitFor({ timeout: TIMEOUT })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal scroll at 375px on the round table")
+      await soal1.scrollIntoViewIfNeeded()
+      await ev.shot("09-meja-375")
+      ev.step("at 375px the timeline is vertical, and the round table and its hint fit without horizontal scroll")
+    },
+  },
+
   "latihan-skd": {
     feature: "latihan-skd",
     costsMoney: true,

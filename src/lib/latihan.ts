@@ -2,6 +2,7 @@ import { z } from "zod"
 import { SkemaFigur, rapiFigur, type Figur, type Panel } from "./figur"
 import { PELAMAR, TOTAL_PELAMAR } from "./pelamar"
 import type { Petunjuk } from "./petunjuk"
+import { JENIS_VISUAL, KOLOM_VISUAL, rapiVisual, type Visual } from "./visual"
 
 /**
  * Tryout SKD (Seleksi Kompetensi Dasar) CPNS 2026.
@@ -38,15 +39,15 @@ export const CETAK_BIRU: { subtes: Subtes; topik: string; jumlah: number; arahan
   { subtes: "TWK", topik: "Nasionalisme", jumlah: 6, arahan: "Studi kasus sikap mendahulukan kepentingan bangsa, cinta tanah air, dan menolak paham yang memecah belah, termasuk politik luar negeri bebas aktif." },
   { subtes: "TWK", topik: "Integritas", jumlah: 6, arahan: "Kejujuran, konsistensi, anti korupsi dan gratifikasi, konflik kepentingan dalam tugas ASN." },
   { subtes: "TWK", topik: "Bela negara", jumlah: 6, arahan: "Nilai dasar bela negara (UU 23/2019), kesadaran berbangsa, rela berkorban, wujud bela negara nonmiliter, serta membedakan ancaman, tantangan, hambatan, dan gangguan (ATHG) dari sebuah kasus." },
-  { subtes: "TWK", topik: "Empat konsensus kebangsaan", jumlah: 6, arahan: "Dua soal Pancasila (perilaku yang mencerminkan satu sila, terutama sila yang sering tertukar seperti 2 dan 5 atau 3 dan 4; sejarah sidang BPUPKI dan PPKI), dua soal UUD 1945 (wewenang lembaga negara seperti MPR, DPR, DPD, MA, MK, KY, BPK; hak presiden memberi grasi, rehabilitasi, amnesti, abolisi), satu soal NKRI, satu soal Bhinneka Tunggal Ika." },
+  { subtes: "TWK", topik: "Empat konsensus kebangsaan", jumlah: 6, arahan: "Dua soal Pancasila (perilaku yang mencerminkan satu sila, terutama sila yang sering tertukar seperti 2 dan 5 atau 3 dan 4; sejarah sidang BPUPKI dan PPKI, yang urutan peristiwanya digambar dengan visual 'garis waktu'), dua soal UUD 1945 (wewenang lembaga negara seperti MPR, DPR, DPD, MA, MK, KY, BPK; hak presiden memberi grasi, rehabilitasi, amnesti, abolisi), satu soal NKRI, satu soal Bhinneka Tunggal Ika." },
   { subtes: "TWK", topik: "Bahasa Indonesia", jumlah: 6, arahan: "Ejaan dan tanda baca menurut EYD, kalimat efektif, gagasan utama dan simpulan paragraf, kata baku, serta sejarah dan kedudukan bahasa Indonesia sebagai bahasa negara." },
-  { subtes: "TIU", topik: "Verbal: silogisme", jumlah: 3, arahan: "Dua atau tiga premis, pilih simpulan yang paling tepat; sertakan premis berkuantor (semua, sebagian, tidak ada) dan bersyarat (jika ... maka)." },
+  { subtes: "TIU", topik: "Verbal: silogisme", jumlah: 3, arahan: "Dua atau tiga premis, pilih simpulan yang paling tepat; sertakan premis berkuantor (semua, sebagian, tidak ada) dan bersyarat (jika ... maka). Soal tidak memakai visual: diagram 'venn' hanya untuk petunjuk." },
   { subtes: "TIU", topik: "Verbal: penalaran induktif", jumlah: 3, arahan: "Dari beberapa fakta atau pengamatan, tarik generalisasi atau simpulan yang paling kuat; pengecoh terlalu luas atau tidak didukung data." },
-  { subtes: "TIU", topik: "Verbal: analitis", jumlah: 4, arahan: "Penalaran analitis dengan aturan: urutan duduk, jadwal, posisi atau peringkat beberapa orang. Satu soal = satu set aturan + satu pertanyaan." },
+  { subtes: "TIU", topik: "Verbal: analitis", jumlah: 4, arahan: "Penalaran analitis dengan aturan: urutan duduk, jadwal, posisi atau peringkat beberapa orang. Satu soal = satu set aturan + satu pertanyaan. Soal duduk melingkar memakai visual 'meja' berbentuk bundar, duduk berjajar atau antrean memakai 'meja' berjajar, urutan atau peringkat (tinggi, nilai, waktu tiba) memakai 'peringkat'; jadwal memakai 'tabel'." },
   { subtes: "TIU", topik: "Numerik: berhitung", jumlah: 3, arahan: "Operasi pecahan, desimal, persen, akar dan pangkat yang bisa dihitung tanpa kalkulator dengan trik." },
-  { subtes: "TIU", topik: "Numerik: deret angka", jumlah: 4, arahan: "Deret dengan pola bertingkat, selang-seling, atau kombinasi operasi; tentukan suku berikutnya atau yang hilang." },
-  { subtes: "TIU", topik: "Numerik: perbandingan kuantitatif", jumlah: 4, arahan: "Bandingkan dua kuantitas P dan Q. Pilihan selalu: P > Q, P < Q, P = Q, hubungan P dan Q tidak dapat ditentukan, 2P = Q (atau variasi wajar lainnya)." },
-  { subtes: "TIU", topik: "Numerik: soal cerita", jumlah: 4, arahan: "Soal cerita kecepatan, pekerjaan, untung-rugi, campuran, usia atau perbandingan. Boleh memakai tabel teks di kolom gambar." },
+  { subtes: "TIU", topik: "Numerik: deret angka", jumlah: 4, arahan: "Deret dengan pola bertingkat, selang-seling, atau kombinasi operasi; tentukan suku berikutnya atau yang hilang. Deretnya ditaruh di visual 'deret' (suku yang dicari string kosong, catatan kosong), bukan di teks soal." },
+  { subtes: "TIU", topik: "Numerik: perbandingan kuantitatif", jumlah: 4, arahan: "Bandingkan dua kuantitas P dan Q. Pilihan selalu: P > Q, P < Q, P = Q, hubungan P dan Q tidak dapat ditentukan, 2P = Q (atau variasi wajar lainnya). Bila P dan Q diambil dari data beberapa kelompok, tampilkan datanya di visual 'grafik'." },
+  { subtes: "TIU", topik: "Numerik: soal cerita", jumlah: 4, arahan: "Soal cerita kecepatan, pekerjaan, untung-rugi, campuran, usia atau perbandingan. Data beberapa kolom (harga, jadwal) ditaruh di visual 'tabel'; satu angka per kelompok atau bulan (penjualan, jumlah siswa) di visual 'grafik'." },
   { subtes: "TIU", topik: "Figural: serial", jumlah: 4, arahan: "Barisan 4 sampai 5 kotak yang berubah dengan pola (putaran panah atau segitiga, bentuk berpindah posisi searah jarum jam, jumlah bentuk bertambah, isi bergantian penuh-kosong-arsir, atau dua pola sekaligus); tentukan kotak berikutnya. Kotak '?' di akhir." },
   { subtes: "TIU", topik: "Figural: analogi", jumlah: 3, arahan: "Empat kotak A, B, C, ? dengan aturan A ke B yang sama dengan C ke ?: perubahan isi, jumlah, putaran, posisi, atau ukuran. Kolom 4." },
   { subtes: "TIU", topik: "Figural: penalaran matriks", jumlah: 3, arahan: "Matriks 3x3 kotak (kolom 3) dengan satu kotak '?', biasanya di kanan bawah; pola berlaku per baris dan per kolom, misalnya bentuk per baris dan isi per kolom." },
@@ -108,8 +109,10 @@ export interface Soal {
   subtes: Subtes
   topik: string
   tanya: string
-  /** Tabel teks (atau pola figural pada soal lama), ditampilkan berhuruf tetap; string kosong bila tidak ada. */
+  /** Teks berhuruf tetap, misalnya deret angka; soal lama juga menyimpan tabel di sini. String kosong bila tidak ada. */
   gambar: string
+  /** Tabel, kursi di meja, atau peringkat yang digambar aplikasi. */
+  visual?: Visual
   /** Gambar soal figural, digambar sebagai SVG. */
   figur?: Figur
   /** Selalu lima, urutannya sudah diacak server. */
@@ -164,7 +167,13 @@ export const SkemaKeluaran = z.object({
       gambar: z
         .string()
         .describe(
-          "tabel data soal: satu baris per baris, kolom dipisah '|', baris pertama judul kolom, tanpa garis pemisah. String kosong bila tidak perlu. Soal figural memakai kolom 'figur', bukan ini",
+          "jarang dipakai: teks berhuruf tetap yang tidak cocok dengan jenis visual mana pun. String kosong bila tidak perlu. Tabel, kursi, peringkat, deret, garis waktu dan grafik memakai 'visual'; soal figural memakai 'figur'",
+        ),
+      visual: z
+        .object({ jenis: z.enum(JENIS_VISUAL), judul: z.string().describe("judul pendek gambar, 2-5 kata"), ...KOLOM_VISUAL })
+        .nullable()
+        .describe(
+          "gambar data soal: 'tabel' untuk data bertabel, 'meja' untuk duduk melingkar atau berjajar, 'peringkat' untuk urutan atau peringkat, 'deret' untuk deret angka, 'garis waktu' untuk urutan peristiwa sejarah, 'grafik' untuk satu angka per kelompok. 'venn' tidak dipakai di soal. Null bila tidak perlu. Tidak boleh membocorkan jawaban: isi hanya posisi yang sudah dipastikan teks soal sendiri; posisi, suku atau peristiwa yang ditanyakan string kosong",
         ),
       figur: SkemaFigur.nullable().describe("wajib untuk soal figural, null untuk soal lain"),
       pilihan: z
@@ -199,6 +208,7 @@ export function rapikanSoal(keluaran: Keluaran, acak: () => number = Math.random
     if (new Set(teks.map((t) => t.toLowerCase())).size !== 5) return []
     const figur = s.figur && rapiFigur(s.figur)
     if (s.figur && !figur) return []
+    const visual = s.visual && rapiVisual(s.visual.jenis, s.visual)
     const pilihan: Pilihan[] = teks.map((t, i) => ({
       teks: t,
       nilai: NILAI_URUT[s.subtes][i],
@@ -214,6 +224,7 @@ export function rapikanSoal(keluaran: Keluaran, acak: () => number = Math.random
         topik: s.topik.trim(),
         tanya: s.tanya.trim(),
         gambar: s.gambar.replace(/\s+$/, "").replace(/^\n+/, ""),
+        ...(visual && { visual }),
         ...(figur && { figur: figur.figur }),
         pilihan,
         bahas: s.bahas.trim(),

@@ -38,8 +38,10 @@ import {
 } from "@/lib/latihan"
 import { DaftarAspek } from "./aspek"
 import { FigurSoal, KotakFigur } from "./figur"
-import { MintaPetunjuk, PanelPetunjuk, Tabel, TeksSorot, kutipanTerbuka } from "./petunjuk"
+import { MintaPetunjuk, PanelPetunjuk, TeksSorot, kutipanTerbuka } from "./petunjuk"
+import { GambarVisual } from "./visual"
 import type { Petunjuk } from "@/lib/petunjuk"
+import type { Visual } from "@/lib/visual"
 import { Lipat } from "./kolom"
 import { mintaJson } from "./latihan-skd"
 
@@ -673,6 +675,12 @@ function PindahSoal({ no, onPilih, soal, kelas, ringkas }: Omit<PropsNavigasi, "
   )
 }
 
+/** Soal lama menyimpan tabelnya sebagai teks berkolom "|" di `gambar`. */
+const tabelLama = (gambar: string): Visual | null => {
+  const t = bacaTabel(gambar)
+  return t && { jenis: "tabel", judul: "", ...t }
+}
+
 const nilaiTerbaik = (s: Soal) => Math.max(...s.pilihan.map((p) => p.nilai))
 
 function KartuSoal({
@@ -700,7 +708,7 @@ function KartuSoal({
   const terbaik = nilaiTerbaik(s)
   const poin = rapiNilai(terbaik * FAKTOR_PETUNJUK)
   const bergambar = s.pilihan.some((p) => p.panel)
-  const tabel = bacaTabel(s.gambar)
+  const visual = s.visual ?? tabelLama(s.gambar)
   const tampil = dipakai ? petunjuk : undefined
   // Petunjuk yang dibuka sebelum kartu ini tampil langsung terbuka semua; yang baru tiba dibuka satu per satu.
   const [terlihat, setTerlihat] = useState(() => (dinilai ? Infinity : (tampil?.blok.length ?? 1)))
@@ -714,8 +722,11 @@ function KartuSoal({
       <p className="mt-3 leading-relaxed whitespace-pre-line">
         <TeksSorot teks={s.tanya} kutipan={kutipan} />
       </p>
-      {tabel ? (
-        <Tabel {...tabel} className="mt-3 rounded-xl border bg-card" />
+      {visual ? (
+        <figure className="mt-3 rounded-xl border bg-card p-3">
+          {visual.judul && <figcaption className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{visual.judul}</figcaption>}
+          <GambarVisual visual={visual} className="mx-auto" />
+        </figure>
       ) : (
         s.gambar && <pre className="mt-3 overflow-x-auto rounded-xl bg-muted p-3 font-mono text-lg leading-snug">{s.gambar}</pre>
       )}

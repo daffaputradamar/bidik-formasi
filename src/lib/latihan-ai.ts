@@ -18,7 +18,8 @@ Aturan ketepatan:
 - TIU numerik dan figural: kerjakan sendiri langkah demi langkah sebelum menulis pilihan, dan pastikan hanya satu pilihan yang benar. Pengecoh adalah hasil salah hitung atau salah pola yang wajar.
 - Soal figural digambar aplikasi dari kolom "figur": deretan kotak, tiap kotak berisi bentuk dengan isi, posisi di kisi 3x3, putaran dan ukuran. Tepat satu kotak soal bernilai null sebagai "?". Lima kotak pilihan sejajar dengan pilihan teks; kotak yang benar di urutan pertama, dan kelima kotak harus berbeda. Pilihan teks untuk soal figural adalah deskripsi singkat kotaknya (misalnya "segitiga hitam menunjuk ke kanan di tengah"), dipakai sebagai teks alternatif. Pertanyaan tidak perlu menggambarkan ulang kotaknya.
 - Pola figural harus bisa ditemukan dari gambar saja, seperti CAT BKN: putaran, perpindahan posisi, pertambahan jumlah, pergantian isi, atau gabungan dua aturan. Pengecoh salah tepat satu aturan. Periksa setiap kotak soal mengikuti aturan yang sama sebelum menulis pilihan.
-- Tabel atau data untuk soal numerik ditaruh di kolom "gambar". Kosongkan "gambar" bila tidak perlu, dan isi "figur" dengan null untuk soal yang bukan figural.
+- Data yang lebih jelas dilihat sebagai gambar ditaruh di kolom "visual", dan aplikasi menggambarnya: "tabel" untuk data bertabel, "meja" untuk orang yang duduk melingkar (bundar) atau berjajar dan antrean (berjajar), "peringkat" untuk urutan atau peringkat, "deret" untuk deret angka, "garis waktu" untuk urutan peristiwa sejarah, "grafik" untuk satu angka per kelompok. "venn" tidak dipakai di soal karena menggambar simpulan silogisme. Visual tidak boleh membocorkan jawaban: isi hanya posisi yang sudah dipastikan teks soal sendiri; posisi, suku atau peristiwa yang ditanyakan string kosong, dan deret soal tanpa selisih. Isi "visual" dengan null bila tidak perlu.
+- Kolom "gambar" jarang dipakai: hanya teks berhuruf tetap yang tidak cocok dengan visual mana pun; kosongkan bila tidak perlu. Isi "figur" dengan null untuk soal yang bukan figural.
 - Setiap soal dalam satu permintaan harus berbeda pola dan konteksnya.
 - Bahasa Indonesia baku.
 
@@ -68,9 +69,17 @@ const SYSTEM_PETUNJUK = `Kamu tutor SKD CPNS yang menyusun petunjuk untuk satu s
 - langkah: satu langkah berpikir atau konsep yang perlu dipakai.
 - tabel: fakta, premis, aturan atau suku deret yang disusun ulang supaya polanya terlihat. Isi tabel hanya yang tertulis di soal.
 - cek: pertanyaan antara yang dijawab peserta di dalam petunjuk, dengan 2-4 pilihan pendek dan umpan balik. Pertanyaannya tentang cara berpikir, bukan pertanyaan soalnya, dan pilihannya bukan pilihan jawaban soal.
+- meja: kursi di meja bundar (searah jarum jam dari kursi paling atas) atau berjajar (dari kiri), berisi nama orang atau string kosong untuk kursi yang belum pasti.
+- peringkat: urutan dari peringkat 1 ke bawah, nama atau string kosong untuk posisi yang belum pasti, dengan catatan bila ada.
+- deret: suku-suku deret dengan selisih atau operasi di antara suku bertetangga; suku yang dicari tetap string kosong.
+- venn: 2-3 himpunan dari premis silogisme dan hubungan tiap pasangan (di dalam, beririsan, terpisah), hanya yang dinyatakan premis.
+- garis waktu: peristiwa urut dari yang paling awal, masing-masing dengan tanggal atau tahunnya.
+- grafik: batang per kelompok dengan nilainya, dari data soal.
 
 Aturan:
 - Jangan pernah menyebut, mengutip, atau menyiratkan pilihan jawaban yang benar, dan jangan menyingkirkan pilihan tertentu. Jangan tulis hasil akhir hitungan. Blok terakhir boleh membawa peserta hampir sampai, tapi pilihan tetap harus ia tentukan sendiri.
+- Bila soal punya visual, petunjuk memakai jenis visual yang sama dengan bentuk dan jumlah posisi yang sama, lalu mengisi posisi yang sudah dipastikan aturan-aturan pertama (deret: selisih beberapa suku pertama). Jangan pernah mengisi posisi, suku, peristiwa atau selisih yang menjawab pertanyaan soal, dan venn hanya menggambar premis, bukan simpulannya.
+- Setiap blok menyebut nama, angka atau aturan dari soal ini, bukan nasihat umum yang cocok untuk soal apa saja.
 - 2-4 blok. Kalimat pendek, bahasa Indonesia baku yang ramah, sapa peserta dengan "kamu".`
 
 /** Menyusun petunjuk interaktif untuk satu soal. Melempar Error berpesan jelas bila gagal. */
@@ -93,7 +102,8 @@ export async function susunPetunjuk(s: Soal): Promise<Petunjuk> {
         content: [
           `Soal ${s.subtes}, aspek "${s.topik}":`,
           s.tanya,
-          s.gambar && `Tabel soal:\n${s.gambar}`,
+          s.gambar && `Teks gambar soal:\n${s.gambar}`,
+          s.visual && `Visual soal (petunjuk memakai jenis dan bentuk yang sama): ${JSON.stringify(s.visual)}`,
           s.figur && `Gambar soal (data kotak, null = kotak yang dicari): ${JSON.stringify(s.figur)}`,
           `Pilihan: ${s.pilihan.map((p) => `"${p.teks}"`).join(", ")}`,
           `Untuk kamu saja, jangan dibocorkan. ${kunci} Pembahasan: ${s.bahas}`,

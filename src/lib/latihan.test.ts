@@ -10,6 +10,7 @@ const soal = (s: Partial<Keluaran["soal"][number]>): Keluaran["soal"][number] =>
   pilihan: ["benar", "b", "c", "d", "e"],
   bahas: "Karena …",
   figur: null,
+  visual: null,
   ...s,
 })
 
@@ -245,4 +246,14 @@ describe("tabel data soal", () => {
     expect(bacaTabel("2, 4, 8, 16, ?")).toBeNull()
     expect(bacaTabel("A | B\n1 | 2 | 3")).toBeNull()
   })
+})
+
+test("a question keeps its drawable visual, and loses only the visual when it cannot be drawn", () => {
+  const meja = { jenis: "meja" as const, judul: "Meja", kolom: [], baris: [], bentuk: "bundar" as const, urutan: [], catatan: [], himpunan: [], hubungan: [], nilai: [], satuan: "" }
+  const { soal: hasil, dibuang } = rapikanSoal({
+    soal: [soal({ visual: { ...meja, kursi: ["A", "", "B", "", "", ""] } }), soal({ visual: { ...meja, kursi: ["A"] } })],
+  })
+  expect(dibuang).toBe(0)
+  expect(hasil[0].visual).toEqual({ jenis: "meja", judul: "Meja", bentuk: "bundar", kursi: ["A", "", "B", "", "", ""] })
+  expect(hasil[1].visual).toBeUndefined()
 })
