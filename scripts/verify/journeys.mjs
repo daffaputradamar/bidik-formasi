@@ -578,7 +578,9 @@ export const JOURNEYS = {
         await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, 0, $2, 'Uji', 1, '[]')", [id, subtes])
         await ev.db("insert into latihan_percobaan (latihan_id, ke, mulai, selesai, skor) values ($1, 1, $2, $2, $3)", [id, hari(mundur), JSON.stringify([skor(subtes, nilai, soal)])])
       }
-      ev.step("stored scored one-subtes tryouts: TWK 70, 85, 95 on the last three days, TIU 90 yesterday")
+      const [{ id: baru }] = await ev.db("insert into latihan (user_id, durasi_menit) values ($1, 27) returning id", [userId])
+      await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah) values ($1, 0, 'TWK', 'Uji', 1)", [baru])
+      ev.step("stored scored one-subtes tryouts: TWK 70, 85, 95 on the last three days, TIU 90 yesterday, plus an unstarted TWK today")
 
       await signInAndDismiss({ page, signIn, ev })
       await buka(page, /Latihan SKD/)
@@ -606,13 +608,29 @@ export const JOURNEYS = {
 
       const riwayat = page.getByRole("region", { name: "Riwayat tryout" })
       const grupTwk = riwayat.getByRole("region", { name: "Latihan TWK" })
-      const namaTwk = await grupTwk.getByText(/^Latihan TWK ke-\d$/).allInnerTexts()
-      expect(namaTwk.join() === "Latihan TWK ke-3,Latihan TWK ke-2,Latihan TWK ke-1", `TWK group lists ${namaTwk.join()}`)
+      const namaTwk = () => grupTwk.getByText(/^Latihan TWK ke-\d$/).allInnerTexts()
+      expect((await namaTwk()).join() === "Latihan TWK ke-4,Latihan TWK ke-3,Latihan TWK ke-2", `TWK group lists ${await namaTwk()}`)
       expect((await riwayat.getByRole("region", { name: "Latihan TIU" }).getByText(/^Latihan TIU ke-1$/).count()) === 1, "TIU group has its own ke-1")
       expect((await riwayat.getByRole("region", { name: "Tryout SKD lengkap" }).count()) === 0, "no empty SKD group")
-      ev.step("history groups tryouts by type: Latihan TWK ke-3, ke-2, ke-1 newest first, and a separate Latihan TIU ke-1")
+      ev.step("history groups tryouts by type, newest first, and shows the 3 newest of 4 TWK: ke-4, ke-3, ke-2")
+      const saring = riwayat.getByRole("group", { name: "Saring riwayat" })
+      const chip = (n) => saring.getByRole("button", { name: n })
+      const chips = (await saring.getByRole("button").allInnerTexts()).map((x) => x.replace(/\s+/g, " "))
+      expect(chips.join() === "Semua 5,TWK 4,TIU 1,Belum selesai 1", `filter chips: ${chips.join()}`)
       await riwayat.scrollIntoViewIfNeeded()
       await ev.shot("03-riwayat")
+      await grupTwk.getByRole("button", { name: "Tampilkan semua 4 latihan TWK" }).click()
+      expect((await namaTwk()).length === 4, "Tampilkan semua shows all 4 TWK")
+      ev.step("Tampilkan semua 4 latihan TWK reveals ke-1")
+      await chip(/^TIU/).click()
+      expect((await chip(/^TIU/).getAttribute("aria-pressed")) === "true", "TIU chip pressed")
+      expect((await grupTwk.count()) === 0 && (await riwayat.getByRole("region", { name: "Latihan TIU" }).count()) === 1, "TIU filter shows only TIU")
+      await chip(/^Belum selesai/).click()
+      const belum = await riwayat.getByText(/^Latihan T.. ke-\d$/).allInnerTexts()
+      expect(belum.join() === "Latihan TWK ke-4", `Belum selesai lists ${belum.join()}`)
+      ev.step("chips filter to TIU only, then to the one unfinished tryout, which keeps its number ke-4")
+      await ev.shot("04-belum-selesai")
+      await chip(/^Semua/).click()
 
       let kiriman = null
       await page.route("**/api/latihan", (route) => {

@@ -5,6 +5,7 @@ import {
   ArrowsLeftRightIcon,
   BankIcon,
   BookOpenTextIcon,
+  CaretDownIcon,
   BriefcaseIcon,
   CalculatorIcon,
   CheckCircleIcon,
@@ -36,6 +37,7 @@ import { useKonfirmasi } from "@/components/ui/konfirmasi"
 import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import {
+  CAKUPAN,
   CETAK_BIRU,
   DURASI_SKD_MENIT,
   INFO_SUBTES,
@@ -177,48 +179,111 @@ export function LatihanSkd() {
             Belum ada tryout. Tekan “Buat tryout baru” untuk mulai.
           </div>
         ) : (
-          kelompokRiwayat(daftar).map(({ cakupan, isi }) => {
-            const gaya = cakupan === "SKD" ? GAYA_SKD : GAYA_SUBTES[cakupan]
-            const Ikon = gaya.ikon
-            const judul = cakupan === "SKD" ? "Tryout SKD lengkap" : `Latihan ${cakupan}`
-            return (
-              <section key={cakupan} aria-label={judul} className="flex flex-col gap-2">
-                <h4 className="flex items-center gap-2 font-heading font-bold">
-                  <span className={cn("flex size-7 items-center justify-center rounded-lg", gaya.latar, gaya.teks)}>
-                    <Ikon weight="duotone" className="size-[18px]" />
-                  </span>
-                  {judul}
-                  <span className="text-sm font-semibold text-muted-foreground tabular-nums">{isi.length}</span>
-                </h4>
-                <ul className="flex flex-col gap-2">
-                  {isi.map(({ t, nomor }) => {
-                    const nama = `${namaCakupan(cakupan, true)} ke-${nomor}`
-                    return (
-                      <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
-                        <div className="min-w-0 flex-1">
-                          <p className="flex flex-wrap items-baseline gap-x-2">
-                            <span className="font-semibold">{`${namaCakupan(cakupan)} ke-${nomor}`}</span>
-                            <span className="text-xs text-muted-foreground">{tanggal(t.dibuat)}</span>
-                          </p>
-                          <StatusTryout t={t} />
-                        </div>
-                        <Button variant="outline" onClick={() => setDibuka(t.id)}>
-                          {labelBuka(t)}
-                        </Button>
-                        <Button variant="ghost" size="icon" aria-label={`Hapus ${nama}`} onClick={() => hapus(t, nama)}>
-                          <TrashIcon />
-                        </Button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
-            )
-          })
+          <RiwayatTryout daftar={daftar} onBuka={setDibuka} onHapus={hapus} />
         )}
         {dialogKonfirmasi}
       </section>
     </div>
+  )
+}
+
+type Saring = "semua" | "belum" | Cakupan
+
+/** Riwayat yang tampil per kelompok sebelum "Tampilkan semua". */
+const RINGKAS = 3
+
+const belumSelesai = (t: RingkasTryout) => !percobaanTerakhir(t)?.selesai
+
+function RiwayatTryout({
+  daftar,
+  onBuka,
+  onHapus,
+}: {
+  daftar: RingkasTryout[]
+  onBuka: (id: string) => void
+  onHapus: (t: RingkasTryout, nama: string) => void
+}) {
+  const [saring, setSaring] = useState<Saring>("semua")
+  const [dibentang, setDibentang] = useState<Cakupan[]>([])
+  const pilihan = [
+    { kunci: "semua" as Saring, label: "Semua", n: daftar.length },
+    ...CAKUPAN.map((c) => ({ kunci: c as Saring, label: c === "SKD" ? "SKD lengkap" : c, n: daftar.filter((t) => t.cakupan === c).length })),
+    { kunci: "belum" as Saring, label: "Belum selesai", n: daftar.filter(belumSelesai).length },
+  ].filter((x) => x.kunci === "semua" || x.n > 0)
+  // Pilihan yang isinya habis (misalnya setelah menghapus) kembali ke "Semua".
+  const aktif = pilihan.some((x) => x.kunci === saring) ? saring : "semua"
+  // Nomor dihitung dari seluruh riwayat, jadi "Latihan TWK ke-3" tetap ke-3 saat disaring.
+  const kelompok = kelompokRiwayat(daftar)
+    .filter((k) => aktif === "semua" || aktif === "belum" || k.cakupan === aktif)
+    .map((k) => ({ ...k, isi: aktif === "belum" ? k.isi.filter((x) => belumSelesai(x.t)) : k.isi }))
+    .filter((k) => k.isi.length > 0)
+
+  return (
+    <>
+      {pilihan.length > 2 && (
+        <div role="group" aria-label="Saring riwayat" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {pilihan.map((x) => (
+            <button
+              key={x.kunci}
+              type="button"
+              aria-pressed={x.kunci === aktif}
+              onClick={() => setSaring(x.kunci)}
+              className={cn(
+                "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-muted",
+                x.kunci === aktif && "border-primary bg-primary/10 text-primary hover:bg-primary/15",
+              )}
+            >
+              {x.label}
+              <span className="text-xs tabular-nums opacity-70">{x.n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {kelompok.map(({ cakupan, isi }) => {
+        const gaya = cakupan === "SKD" ? GAYA_SKD : GAYA_SUBTES[cakupan]
+        const Ikon = gaya.ikon
+        const judul = cakupan === "SKD" ? "Tryout SKD lengkap" : `Latihan ${cakupan}`
+        const ringkas = aktif === "semua" && !dibentang.includes(cakupan) && isi.length > RINGKAS
+        return (
+          <section key={cakupan} aria-label={judul} className="flex flex-col gap-2">
+            <h4 className="flex items-center gap-2 font-heading font-bold">
+              <span className={cn("flex size-7 items-center justify-center rounded-lg", gaya.latar, gaya.teks)}>
+                <Ikon weight="duotone" className="size-[18px]" />
+              </span>
+              {judul}
+              <span className="text-sm font-semibold text-muted-foreground tabular-nums">{isi.length}</span>
+            </h4>
+            <ul className="flex flex-col gap-2">
+              {(ringkas ? isi.slice(0, RINGKAS) : isi).map(({ t, nomor }) => {
+                const nama = `${namaCakupan(cakupan, true)} ke-${nomor}`
+                return (
+                  <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="font-semibold">{`${namaCakupan(cakupan)} ke-${nomor}`}</span>
+                        <span className="text-xs text-muted-foreground">{tanggal(t.dibuat)}</span>
+                      </p>
+                      <StatusTryout t={t} />
+                    </div>
+                    <Button variant="outline" onClick={() => onBuka(t.id)}>
+                      {labelBuka(t)}
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label={`Hapus ${nama}`} onClick={() => onHapus(t, nama)}>
+                      <TrashIcon />
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+            {ringkas && (
+              <Button variant="ghost" className="self-start" onClick={() => setDibentang((d) => [...d, cakupan])}>
+                <CaretDownIcon /> Tampilkan semua {isi.length} {namaCakupan(cakupan, true)}
+              </Button>
+            )}
+          </section>
+        )
+      })}
+    </>
   )
 }
 
