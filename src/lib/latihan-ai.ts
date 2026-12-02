@@ -21,7 +21,7 @@ Aturan ketepatan:
 - Bahasa Indonesia baku.
 
 Gaya soal, seperti tryout bimbel CPNS yang paling mirip CAT BKN:
-- TWK: utamakan studi kasus 3-5 kalimat dengan tokoh dan situasi konkret, lalu tanya sikap, makna, atau nilai yang paling tepat. Soal pasal dan sejarah memakai pengecoh yang dekat (pasal atau ayat tetangga, tokoh atau tanggal sidang yang lain).
+- TWK: utamakan studi kasus 3-5 kalimat dengan tokoh dan situasi konkret, lalu tanya sikap, makna, atau nilai yang paling tepat. Soal pasal dan sejarah memakai pengecoh yang dekat (pasal atau ayat tetangga, tokoh atau tanggal sidang yang lain, wewenang lembaga negara yang mirip). Pilihan sengaja mirip dan sulit dibedakan; pembahasan menjelaskan kata kunci yang membedakannya.
 - TIU: pengecoh adalah hasil kesalahan yang paling sering dibuat (lupa satu langkah, salah urutan operasi, pola deret satu tingkat padahal dua). Soal numerik bisa dikerjakan cepat dengan trik, tapi lama bila dihitung kasar. Penalaran analitis memakai 5-6 orang atau benda dengan 4-5 aturan.
 - TKP: kelima pilihan sama-sama terdengar baik dan panjangnya mirip; bedanya ada pada inisiatif, tanggung jawab pribadi, dan mendahulukan kepentingan organisasi. Jangan pakai pilihan yang jelas buruk atau kasar.
 - Panjang pilihan dalam satu soal mirip, supaya jawaban benar tidak bisa ditebak dari pilihan yang paling panjang atau paling lengkap.

@@ -33,11 +33,11 @@ export const SUMBER_SKD = {
  * TWK rata 6 per aspek), dipetakan ke aspek baru kisi-kisi 2026.
  */
 export const CETAK_BIRU: { subtes: Subtes; topik: string; jumlah: number; arahan: string }[] = [
-  { subtes: "TWK", topik: "Nasionalisme", jumlah: 6, arahan: "Studi kasus sikap mendahulukan kepentingan bangsa, cinta tanah air, dan menolak paham yang memecah belah." },
+  { subtes: "TWK", topik: "Nasionalisme", jumlah: 6, arahan: "Studi kasus sikap mendahulukan kepentingan bangsa, cinta tanah air, dan menolak paham yang memecah belah, termasuk politik luar negeri bebas aktif." },
   { subtes: "TWK", topik: "Integritas", jumlah: 6, arahan: "Kejujuran, konsistensi, anti korupsi dan gratifikasi, konflik kepentingan dalam tugas ASN." },
-  { subtes: "TWK", topik: "Bela negara", jumlah: 6, arahan: "Nilai dasar bela negara (UU 23/2019), kesadaran berbangsa, rela berkorban, wujud bela negara nonmiliter." },
-  { subtes: "TWK", topik: "Empat konsensus kebangsaan", jumlah: 6, arahan: "Dua soal Pancasila (sejarah perumusan, makna sila), dua soal UUD 1945 (pasal hasil amendemen), satu soal NKRI, satu soal Bhinneka Tunggal Ika." },
-  { subtes: "TWK", topik: "Bahasa Indonesia", jumlah: 6, arahan: "Ejaan dan tanda baca menurut EYD, kalimat efektif, ide pokok paragraf, kata baku, serta sejarah dan kedudukan bahasa Indonesia sebagai bahasa negara." },
+  { subtes: "TWK", topik: "Bela negara", jumlah: 6, arahan: "Nilai dasar bela negara (UU 23/2019), kesadaran berbangsa, rela berkorban, wujud bela negara nonmiliter, serta membedakan ancaman, tantangan, hambatan, dan gangguan (ATHG) dari sebuah kasus." },
+  { subtes: "TWK", topik: "Empat konsensus kebangsaan", jumlah: 6, arahan: "Dua soal Pancasila (perilaku yang mencerminkan satu sila, terutama sila yang sering tertukar seperti 2 dan 5 atau 3 dan 4; sejarah sidang BPUPKI dan PPKI), dua soal UUD 1945 (wewenang lembaga negara seperti MPR, DPR, DPD, MA, MK, KY, BPK; hak presiden memberi grasi, rehabilitasi, amnesti, abolisi), satu soal NKRI, satu soal Bhinneka Tunggal Ika." },
+  { subtes: "TWK", topik: "Bahasa Indonesia", jumlah: 6, arahan: "Ejaan dan tanda baca menurut EYD, kalimat efektif, gagasan utama dan simpulan paragraf, kata baku, serta sejarah dan kedudukan bahasa Indonesia sebagai bahasa negara." },
   { subtes: "TIU", topik: "Verbal: silogisme", jumlah: 3, arahan: "Dua atau tiga premis, pilih simpulan yang paling tepat; sertakan premis berkuantor (semua, sebagian, tidak ada) dan bersyarat (jika ... maka)." },
   { subtes: "TIU", topik: "Verbal: penalaran induktif", jumlah: 3, arahan: "Dari beberapa fakta atau pengamatan, tarik generalisasi atau simpulan yang paling kuat; pengecoh terlalu luas atau tidak didukung data." },
   { subtes: "TIU", topik: "Verbal: analitis", jumlah: 4, arahan: "Penalaran analitis dengan aturan: urutan duduk, jadwal, posisi atau peringkat beberapa orang. Satu soal = satu set aturan + satu pertanyaan." },
