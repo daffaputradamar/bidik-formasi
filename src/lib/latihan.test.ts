@@ -50,14 +50,22 @@ test("the blueprint adds up to the official 30/35/45 per subtest, in CAT order",
 })
 
 test("a tryout moves from composing to ready, running, out of time and finished", () => {
-  const dasar = { mulai: null, selesai: null, durasiMenit: 100 }
+  const dasar = { durasiMenit: 100, lengkap: true }
   const mulai = "2026-12-02T01:00:00.000Z"
   const t0 = Date.parse(mulai)
-  expect(tahapTryout({ ...dasar, lengkap: false }, t0)).toBe("menyusun")
-  expect(tahapTryout({ ...dasar, lengkap: true }, t0)).toBe("siap")
-  expect(tahapTryout({ ...dasar, mulai, lengkap: true }, t0 + 99 * 60_000)).toBe("berjalan")
-  expect(tahapTryout({ ...dasar, mulai, lengkap: true }, t0 + 100 * 60_000)).toBe("waktu-habis")
-  expect(tahapTryout({ ...dasar, mulai, selesai: mulai, lengkap: true }, t0)).toBe("selesai")
+  expect(tahapTryout({ ...dasar, lengkap: false, percobaan: [] }, t0)).toBe("menyusun")
+  expect(tahapTryout({ ...dasar, percobaan: [] }, t0)).toBe("siap")
+  expect(tahapTryout({ ...dasar, percobaan: [{ mulai, selesai: null }] }, t0 + 99 * 60_000)).toBe("berjalan")
+  expect(tahapTryout({ ...dasar, percobaan: [{ mulai, selesai: null }] }, t0 + 100 * 60_000)).toBe("waktu-habis")
+  expect(tahapTryout({ ...dasar, percobaan: [{ mulai, selesai: mulai }] }, t0)).toBe("selesai")
+})
+
+test("a retry follows the newest attempt: running again until it is finished", () => {
+  const selesai = { mulai: "2026-12-02T01:00:00.000Z", selesai: "2026-12-02T02:00:00.000Z" }
+  const ulang = { mulai: "2026-12-03T01:00:00.000Z", selesai: null }
+  const t = Date.parse(ulang.mulai) + 60_000
+  expect(tahapTryout({ durasiMenit: 100, lengkap: true, percobaan: [selesai, ulang] }, t)).toBe("berjalan")
+  expect(tahapTryout({ durasiMenit: 100, lengkap: true, percobaan: [selesai, { ...ulang, selesai: ulang.mulai }] }, t)).toBe("selesai")
 })
 
 test("answers are keyed per section and question, so sections can be filled in any order", () => {
@@ -66,5 +74,5 @@ test("answers are keyed per section and question, so sections can be filled in a
     { urutan: 0, subtes: "TWK" as const, topik: "a", jumlah: 1, soal: [s[0]], galat: null },
     { urutan: 1, subtes: "TWK" as const, topik: "b", jumlah: 1, soal: [s[1]], galat: null },
   ]
-  expect(ratakan({ bagian, jawaban: { "1:0": 2 } })).toEqual({ soal: s, kunci: ["0:0", "1:0"], jawaban: [null, 2] })
+  expect(ratakan(bagian, { "1:0": 2 })).toEqual({ soal: s, kunci: ["0:0", "1:0"], jawaban: [null, 2] })
 })

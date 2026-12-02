@@ -1,14 +1,15 @@
 # Latihan SKD
 
-"Latihan SKD" runs full SKD tryouts like the CPNS 2026 test: 110 questions (TWK 30, TIU 35, TKP 45) in 100 minutes, following the 2026 kisi-kisi in KepmenPANRB 674/2026 and a per-aspect blueprint (`CETAK_BIRU` in `src/lib/latihan.ts`). Claude composes each tryout in 21 sections, one request per section, five at a time. Every tryout, its answers and its score are stored in the database (`latihan`, `latihan_bagian`), so the history keeps every past tryout. A panel shows CPNS 2026 applicant numbers from BKN. One tryout uses one of the user's 50 daily AI requests.
+"Latihan SKD" runs full SKD tryouts like the CPNS 2026 test: 110 questions (TWK 30, TIU 35, TKP 45) in 100 minutes, following the 2026 kisi-kisi in KepmenPANRB 674/2026 and a per-aspect blueprint (`CETAK_BIRU` in `src/lib/latihan.ts`). Claude composes each tryout in 21 sections, one request per section, five at a time. Every tryout, its questions and each attempt with its answers and score are stored in the database (`latihan`, `latihan_bagian`, `latihan_percobaan`), so the history keeps every past tryout and every attempt. A panel shows CPNS 2026 applicant numbers from BKN. One tryout uses one of the user's 50 daily AI requests.
 
 ## Sub-features
 
-- `latihan-riwayat` lists every tryout with its stage or score, and deletes one after the in-app `alertdialog` "Hapus tryout …?".
+- `latihan-riwayat` lists every tryout with its latest attempt's stage or score (plus `N percobaan · terbaik X` after a retry), and deletes one after the in-app `alertdialog` "Hapus tryout …?".
 - `latihan-buat` creates a tryout and composes its sections in parallel. Each section request is idempotent: a composed section is never redone, a section being composed by another request answers 202, and a claim older than five minutes is taken over. Leaving the page and coming back resumes the missing sections. Failed sections show their error and a retry button.
-- `latihan-mulai` starts the 100-minute clock on the server; it runs on even if the page is closed.
+- `latihan-mulai` opens attempt 1 and starts the 100-minute clock on the server; it runs on even if the page is closed.
+- `latihan-ulang` retries a finished tryout from `Ulangi tryout` after an in-app confirm: a new attempt with the same questions, no answers and a fresh clock. Earlier attempts keep their answers and scores. Answers and `selesai` carry the attempt number, so a late save from an old attempt cannot touch a newer one.
 - `latihan-kerjakan` shows one question at a time with a numbered navigator per subtest. Answers save about 0.7 s after each pick, and the server rejects answers after time is up.
-- `latihan-nilai` scores on "Akhiri dan nilai" or when time runs out, stores the score, and shows per-subtest results against the official passing grades with a pembahasan per question; the navigator colours right, wrong and blank.
+- `latihan-nilai` scores on "Akhiri dan nilai" or when time runs out, stores the score on that attempt, and shows per-subtest results against the official passing grades with a pembahasan per question; the navigator colours right, wrong and blank. With more than one attempt, `region "Riwayat percobaan"` lists each attempt with its score, the change from the one before and a `Terbaik` badge; pressing one shows that attempt's answers.
 - `latihan-persaingan` shows the registration snapshot and BKN's applicant estimate with sources.
 
 ## How to get to it (user POV)
@@ -29,7 +30,7 @@ Preconditions:
 - **Score.** It presses `Akhiri dan nilai` (accepting the confirm), expects `region "Hasil tryout"` with three subtests, reads `latihan.skor`, then returns to the history and expects `Lihat pembahasan`.
 - **Not yet scripted.** Retrying a failed section and the time-out path.
 
-`pnpm verify drive latihan-konfirmasi` is free. It stores two 3-question tryouts for the test user, then checks that `Hapus` asks in an `alertdialog` (Batal keeps it, Hapus deletes it from the list and the database), and that `Akhiri dan nilai` with blank questions asks in-app, Escape keeps the tryout running and confirming scores it.
+`pnpm verify drive latihan-konfirmasi` is free. It stores two 3-question tryouts for the test user, then checks that `Hapus` asks in an `alertdialog` (Batal keeps it, Hapus deletes it from the list and the database), and that `Akhiri dan nilai` with blank questions asks in-app, Escape keeps the tryout running and confirming scores it. It then presses `Ulangi tryout`, answers one question in attempt 2, ends it, and expects `Riwayat percobaan` with two attempts and `+5`, attempt 1's own blank answers when picked, two scored rows in `latihan_percobaan`, and `2 percobaan · terbaik 5` in the history after a reload.
 
 ## Gotchas
 

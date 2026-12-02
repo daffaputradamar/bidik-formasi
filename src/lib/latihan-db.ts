@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNull, lt, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm"
 import { z } from "zod"
 import { db, schema } from "@/db"
 import {
@@ -8,6 +8,7 @@ import {
   ratakan,
   rencanaBagian,
   type HasilSubtes,
+  type Percobaan,
   type RingkasTryout,
   type Soal,
   type Subtes,
@@ -16,6 +17,7 @@ import {
 
 const t = schema.latihan
 const b = schema.latihanBagian
+const p = schema.latihanPercobaan
 
 /** Penyusunan satu bagian yang lebih lama dari ini dianggap macet dan boleh diambil alih. */
 const KLAIM_BASI_MENIT = 5
@@ -25,6 +27,15 @@ const TENGGANG_MS = 30_000
 const Jawaban = z.record(z.string().regex(/^\d+:\d+$/), z.number().int().min(0).max(4))
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null)
+
+type BarisPercobaan = typeof p.$inferSelect
+const kePercobaan = (r: BarisPercobaan): Percobaan => ({
+  ke: r.ke,
+  mulai: r.mulai.toISOString(),
+  selesai: iso(r.selesai),
+  jawaban: r.jawaban as Record<string, number>,
+  skor: r.skor as HasilSubtes[] | null,
+})
 
 /** Membuat tryout baru beserta rencana bagiannya; soalnya disusun kemudian, per bagian. */
 export async function buatTryout(userId: string): Promise<string> {
@@ -40,36 +51,39 @@ export async function daftarTryout(userId: string): Promise<RingkasTryout[]> {
     .select({
       id: t.id,
       dibuat: t.dibuat,
-      mulai: t.mulai,
-      selesai: t.selesai,
-      skor: t.skor,
       soalTotal: sql<number>`(select coalesce(sum(${b.jumlah}), 0)::int from ${b} where ${b.latihanId} = ${t.id})`,
       soalTersusun: sql<number>`(select coalesce(sum(jsonb_array_length(${b.soal})), 0)::int from ${b} where ${b.latihanId} = ${t.id} and ${b.soal} is not null)`,
     })
     .from(t)
     .where(eq(t.userId, userId))
     .orderBy(desc(t.dibuat))
+  if (rows.length === 0) return []
+  const semua = await db
+    .select({ latihanId: p.latihanId, ke: p.ke, mulai: p.mulai, selesai: p.selesai, skor: p.skor })
+    .from(p)
+    .where(inArray(p.latihanId, rows.map((r) => r.id)))
+    .orderBy(asc(p.ke))
   return rows.map((r) => ({
     ...r,
     dibuat: r.dibuat.toISOString(),
-    mulai: iso(r.mulai),
-    selesai: iso(r.selesai),
-    skor: r.skor as HasilSubtes[] | null,
+    percobaan: semua
+      .filter((x) => x.latihanId === r.id)
+      .map((x) => ({ ke: x.ke, mulai: x.mulai.toISOString(), selesai: iso(x.selesai), skor: x.skor as HasilSubtes[] | null })),
   }))
 }
 
 export async function ambilTryout(userId: string, id: string): Promise<Tryout | null> {
   const [row] = await db.select().from(t).where(and(eq(t.id, id), eq(t.userId, userId)))
   if (!row) return null
-  const bagian = await db.select().from(b).where(eq(b.latihanId, id)).orderBy(asc(b.urutan))
+  const [bagian, percobaan] = await Promise.all([
+    db.select().from(b).where(eq(b.latihanId, id)).orderBy(asc(b.urutan)),
+    db.select().from(p).where(eq(p.latihanId, id)).orderBy(asc(p.ke)),
+  ])
   return {
     id: row.id,
     dibuat: row.dibuat.toISOString(),
     durasiMenit: row.durasiMenit,
-    mulai: iso(row.mulai),
-    selesai: iso(row.selesai),
-    jawaban: row.jawaban as Record<string, number>,
-    skor: row.skor as HasilSubtes[] | null,
+    percobaan: percobaan.map(kePercobaan),
     bagian: bagian.map((x) => ({
       urutan: x.urutan,
       subtes: x.subtes as Subtes,
@@ -120,34 +134,53 @@ export async function gagalBagian(id: string, urutan: number, galat: string) {
   await db.update(b).set({ diklaim: null, galat: galat.slice(0, 500) }).where(and(eq(b.latihanId, id), eq(b.urutan, urutan)))
 }
 
-export type Ubahan = { jenis: "jawab"; jawaban: unknown } | { jenis: "mulai" } | { jenis: "selesai" }
+export type Ubahan = { jenis: "mulai" } | { jenis: "jawab"; ke: number; jawaban: unknown } | { jenis: "selesai"; ke: number }
 
 /**
- * Perubahan oleh pengguna. Jawaban hanya diterima selama tryout berjalan; "mulai" hanya
- * sekali dan hanya setelah semua soal tersusun; "selesai" menghitung dan menyimpan skor.
- * Semuanya aman diulang.
+ * Perubahan oleh pengguna, semuanya aman diulang.
+ *  - "mulai" membuka percobaan baru setelah semua soal tersusun, untuk pertama kali maupun
+ *    untuk mengulang. Bila masih ada percobaan yang terbuka, percobaan itu yang dipakai.
+ *  - "jawab" dan "selesai" menyebut nomor percobaannya, jadi kiriman yang terlambat dari
+ *    percobaan lama tidak bisa mengubah percobaan yang lebih baru.
  */
 export async function ubahTryout(userId: string, id: string, u: Ubahan): Promise<Tryout | "tidak-ada" | "ditolak"> {
   const tryout = await ambilTryout(userId, id)
   if (!tryout) return "tidak-ada"
-  const milik = and(eq(t.id, id), eq(t.userId, userId))
+  const terakhir = tryout.percobaan.at(-1)
 
   if (u.jenis === "mulai") {
     if (tryout.bagian.some((x) => !x.soal)) return "ditolak"
-    await db.update(t).set({ mulai: sql`coalesce(${t.mulai}, now())` }).where(milik)
-  } else if (u.jenis === "jawab") {
-    const jawaban = Jawaban.safeParse(u.jawaban)
-    if (!jawaban.success || !tryout.mulai || tryout.selesai) return "ditolak"
-    if (Date.now() > batasWaktu(tryout) + TENGGANG_MS) return "ditolak"
-    await db.update(t).set({ jawaban: jawaban.data }).where(and(milik, isNull(t.selesai)))
+    if (terakhir && !terakhir.selesai) {
+      if (Date.now() <= batasWaktu(terakhir, tryout.durasiMenit) + TENGGANG_MS) return tryout
+      await tutup(tryout, terakhir)
+    }
+    // Kunci utama (latihan_id, ke): bila dua permintaan berlomba, hanya satu yang menambah baris.
+    await db
+      .insert(p)
+      .values({ latihanId: id, ke: (terakhir?.ke ?? 0) + 1 })
+      .onConflictDoNothing()
   } else {
-    if (!tryout.mulai) return "ditolak"
-    if (!tryout.selesai) {
-      const { soal, jawaban } = ratakan(tryout)
-      await db.update(t).set({ selesai: sql`now()`, skor: nilaiLatihan(soal, jawaban) }).where(and(milik, isNull(t.selesai)))
+    const percobaan = tryout.percobaan.find((x) => x.ke === u.ke)
+    if (!percobaan) return "ditolak"
+    if (u.jenis === "jawab") {
+      const jawaban = Jawaban.safeParse(u.jawaban)
+      if (!jawaban.success || percobaan.selesai) return "ditolak"
+      if (Date.now() > batasWaktu(percobaan, tryout.durasiMenit) + TENGGANG_MS) return "ditolak"
+      await db.update(p).set({ jawaban: jawaban.data }).where(and(eq(p.latihanId, id), eq(p.ke, u.ke), isNull(p.selesai)))
+    } else if (!percobaan.selesai) {
+      await tutup(tryout, percobaan)
     }
   }
   return (await ambilTryout(userId, id)) ?? "tidak-ada"
+}
+
+/** Menilai percobaan dari jawaban yang tersimpan dan menutupnya. */
+async function tutup(tryout: Tryout, percobaan: Percobaan) {
+  const { soal, jawaban } = ratakan(tryout.bagian, percobaan.jawaban)
+  await db
+    .update(p)
+    .set({ selesai: sql`now()`, skor: nilaiLatihan(soal, jawaban) })
+    .where(and(eq(p.latihanId, tryout.id), eq(p.ke, percobaan.ke), isNull(p.selesai)))
 }
 
 export async function hapusTryout(userId: string, id: string) {

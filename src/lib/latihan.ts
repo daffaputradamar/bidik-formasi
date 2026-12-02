@@ -202,49 +202,65 @@ export interface BagianTryout {
   galat: string | null
 }
 
-export interface Tryout {
-  id: string
-  dibuat: string
-  durasiMenit: number
-  mulai: string | null
+/** Satu kali pengerjaan tryout. Soalnya milik tryout, jadi mengulang memakai soal yang sama. */
+export interface Percobaan {
+  /** 1 untuk percobaan pertama, lalu naik satu per ulangan. */
+  ke: number
+  mulai: string
   selesai: string | null
   /** { "<urutan bagian>:<indeks soal>": indeks pilihan } */
   jawaban: Record<string, number>
   skor: HasilSubtes[] | null
-  bagian: BagianTryout[]
 }
+
+export interface Tryout {
+  id: string
+  dibuat: string
+  durasiMenit: number
+  bagian: BagianTryout[]
+  /** Urut dari percobaan pertama; yang terakhir adalah yang sedang atau terakhir dikerjakan. */
+  percobaan: Percobaan[]
+}
+
+export type RingkasPercobaan = Omit<Percobaan, "jawaban">
 
 export interface RingkasTryout {
   id: string
   dibuat: string
-  mulai: string | null
-  selesai: string | null
-  skor: HasilSubtes[] | null
   soalTersusun: number
   soalTotal: number
+  percobaan: RingkasPercobaan[]
 }
 
-/** Tahap tryout, diturunkan dari datanya, bukan disimpan terpisah. */
+export const percobaanTerakhir = <P>(t: { percobaan: P[] }): P | undefined => t.percobaan.at(-1)
+
+/** Tahap tryout, diturunkan dari soal dan percobaan terakhirnya, bukan disimpan terpisah. */
 export type Tahap = "menyusun" | "siap" | "berjalan" | "waktu-habis" | "selesai"
 
-export function tahapTryout(t: Pick<Tryout, "mulai" | "selesai" | "durasiMenit"> & { lengkap: boolean }, sekarang: number): Tahap {
-  if (t.selesai) return "selesai"
-  if (!t.lengkap) return "menyusun"
-  if (!t.mulai) return "siap"
-  return sekarang >= batasWaktu(t) ? "waktu-habis" : "berjalan"
+export function tahapTryout(
+  t: { durasiMenit: number; lengkap: boolean; percobaan: Pick<Percobaan, "mulai" | "selesai">[] },
+  sekarang: number,
+): Tahap {
+  const p = percobaanTerakhir(t)
+  if (!p) return t.lengkap ? "siap" : "menyusun"
+  if (p.selesai) return "selesai"
+  return sekarang >= batasWaktu(p, t.durasiMenit) ? "waktu-habis" : "berjalan"
 }
 
-export const batasWaktu = (t: Pick<Tryout, "mulai" | "durasiMenit">) => Date.parse(t.mulai ?? "") + t.durasiMenit * 60_000
+export const batasWaktu = (p: Pick<Percobaan, "mulai">, durasiMenit: number) => Date.parse(p.mulai) + durasiMenit * 60_000
 
 /** Soal semua bagian berurutan, dengan kunci jawaban dan jawaban sejajar (null bila kosong). */
-export function ratakan(t: Pick<Tryout, "bagian" | "jawaban">): { soal: Soal[]; kunci: string[]; jawaban: (number | null)[] } {
+export function ratakan(
+  bagian: Pick<BagianTryout, "urutan" | "soal">[],
+  jawabanPeta: Record<string, number> = {},
+): { soal: Soal[]; kunci: string[]; jawaban: (number | null)[] } {
   const soal: Soal[] = []
   const kunci: string[] = []
-  for (const b of t.bagian) {
+  for (const b of bagian) {
     for (const [i, s] of (b.soal ?? []).entries()) {
       soal.push(s)
       kunci.push(`${b.urutan}:${i}`)
     }
   }
-  return { soal, kunci, jawaban: kunci.map((k) => t.jawaban[k] ?? null) }
+  return { soal, kunci, jawaban: kunci.map((k) => jawabanPeta[k] ?? null) }
 }

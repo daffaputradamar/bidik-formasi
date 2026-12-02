@@ -105,15 +105,31 @@ export const latihan = pgTable(
     userId: text("user_id").notNull(),
     dibuat: timestamp("dibuat", { withTimezone: true }).notNull().defaultNow(),
     durasiMenit: integer("durasi_menit").notNull(),
-    /** Diisi saat pengguna menekan "Mulai"; batas waktu dihitung dari sini. */
-    mulai: timestamp("mulai", { withTimezone: true }),
+  },
+  (t) => [index("latihan_user_idx").on(t.userId, t.dibuat)],
+)
+
+/**
+ * Satu kali pengerjaan tryout. Mengulang tryout menambah baris dengan `ke` berikutnya dan soal
+ * yang sama; kunci utama (latihan_id, ke) membuat dua permintaan "mulai" bersamaan hanya
+ * menghasilkan satu percobaan.
+ */
+export const latihanPercobaan = pgTable(
+  "latihan_percobaan",
+  {
+    latihanId: uuid("latihan_id")
+      .notNull()
+      .references(() => latihan.id, { onDelete: "cascade" }),
+    ke: integer("ke").notNull(),
+    /** Batas waktu dihitung dari sini. */
+    mulai: timestamp("mulai", { withTimezone: true }).notNull().defaultNow(),
     selesai: timestamp("selesai", { withTimezone: true }),
     /** { "<urutan bagian>:<indeks soal>": indeks pilihan } */
     jawaban: jsonb("jawaban").notNull().default({}),
     /** HasilSubtes[] yang dihitung saat selesai, supaya riwayat tidak perlu memuat semua soal. */
     skor: jsonb("skor"),
   },
-  (t) => [index("latihan_user_idx").on(t.userId, t.dibuat)],
+  (t) => [primaryKey({ columns: [t.latihanId, t.ke] })],
 )
 
 /**

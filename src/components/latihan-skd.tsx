@@ -15,6 +15,7 @@ import {
   SUMBER_SKD,
   TOTAL_SOAL_SKD,
   nilaiTotal,
+  percobaanTerakhir,
   type RingkasTryout,
 } from "@/lib/latihan"
 import { Lipat } from "./kolom"
@@ -139,7 +140,7 @@ export function LatihanSkd() {
                   <StatusTryout t={t} />
                 </div>
                 <Button variant="outline" onClick={() => setDibuka(t.id)}>
-                  {t.selesai ? "Lihat pembahasan" : t.mulai ? "Lanjutkan" : t.soalTersusun < t.soalTotal ? "Lanjut susun" : "Mulai"}
+                  {labelBuka(t)}
                 </Button>
                 <Button variant="ghost" size="icon" aria-label={`Hapus tryout ${tanggal(t.dibuat)}`} onClick={() => hapus(t)}>
                   <TrashIcon />
@@ -154,15 +155,25 @@ export function LatihanSkd() {
   )
 }
 
+function labelBuka(t: RingkasTryout) {
+  const p = percobaanTerakhir(t)
+  if (p) return p.selesai ? "Lihat pembahasan" : "Lanjutkan"
+  return t.soalTersusun < t.soalTotal ? "Lanjut susun" : "Mulai"
+}
+
 function StatusTryout({ t }: { t: RingkasTryout }) {
-  if (t.skor) {
-    const lulus = t.skor.every((h) => h.lulus)
+  const p = percobaanTerakhir(t)
+  const dinilai = t.percobaan.filter((x) => x.skor)
+  const ulangan =
+    dinilai.length > 1 ? `${dinilai.length} percobaan · terbaik ${Math.max(...dinilai.map((x) => nilaiTotal(x.skor!)))}` : null
+  if (p?.skor) {
+    const lulus = p.skor.every((h) => h.lulus)
     return (
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <span className="font-heading text-base font-extrabold tabular-nums">
-          {nilaiTotal(t.skor)} <span className="text-xs font-semibold text-muted-foreground">/ {TOTAL_SOAL_SKD * 5}</span>
+          {nilaiTotal(p.skor)} <span className="text-xs font-semibold text-muted-foreground">/ {TOTAL_SOAL_SKD * 5}</span>
         </span>
-        {t.skor.map((h) => (
+        {p.skor.map((h) => (
           <span key={h.subtes} className={cn("flex items-center gap-1 tabular-nums", h.lulus ? "text-good" : "text-destructive")}>
             {h.lulus ? <CheckCircleIcon weight="fill" /> : <XCircleIcon weight="fill" />}
             {h.subtes} {h.nilai}
@@ -171,16 +182,22 @@ function StatusTryout({ t }: { t: RingkasTryout }) {
         <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", lulus ? "bg-good-soft text-good" : "bg-destructive/10 text-destructive")}>
           {lulus ? "Lolos ambang batas" : "Belum lolos"}
         </span>
+        {ulangan && <span className="text-muted-foreground">{ulangan}</span>}
       </div>
     )
   }
   const teks =
     t.soalTersusun < t.soalTotal
       ? `Soal tersusun ${t.soalTersusun} dari ${t.soalTotal}`
-      : t.mulai
-        ? `Sedang dikerjakan sejak ${tanggal(t.mulai)}`
+      : p
+        ? `${p.ke > 1 ? `Percobaan ke-${p.ke} sedang` : "Sedang"} dikerjakan sejak ${tanggal(p.mulai)}`
         : "Siap dikerjakan"
-  return <p className="mt-1 text-sm text-muted-foreground">{teks}</p>
+  return (
+    <p className="mt-1 text-sm text-muted-foreground">
+      {teks}
+      {ulangan && ` · ${ulangan}`}
+    </p>
+  )
 }
 
 function Sebaran() {

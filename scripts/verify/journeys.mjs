@@ -449,6 +449,42 @@ export const JOURNEYS = {
       await page.getByRole("region", { name: "Hasil tryout" }).waitFor({ timeout: TIMEOUT })
       ev.step("confirming scores the tryout")
       await ev.shot("03-hasil")
+
+      // Retry: same questions, a second attempt, and both results kept.
+      await page.getByRole("button", { name: "Ulangi tryout" }).click()
+      const tanyaUlang = page.getByRole("alertdialog", { name: "Mulai percobaan ke-2?" })
+      await tanyaUlang.getByRole("button", { name: "Mulai ulang" }).click()
+      await page.getByText(/Percobaan ke-2/).waitFor({ timeout: TIMEOUT })
+      expect(await page.getByText("0 dari 3 dijawab").isVisible(), "the retry did not start empty")
+      ev.step("Ulangi tryout asks in-app, then starts attempt 2 with the same questions and no answers")
+
+      await page.getByRole("article", { name: "Soal 1" }).getByText("Pilihan 1").click()
+      await page.getByText("1 dari 3 dijawab · tersimpan").waitFor({ timeout: TIMEOUT })
+      await page.getByRole("button", { name: "Akhiri dan nilai" }).click()
+      await tanyaAkhiri.getByRole("button", { name: "Akhiri dan nilai" }).click()
+      const riwayatPercobaan = page.getByRole("region", { name: "Riwayat percobaan" })
+      await riwayatPercobaan.waitFor({ timeout: TIMEOUT })
+      const baris = riwayatPercobaan.getByRole("button", { name: /^Percobaan ke-/ })
+      expect((await baris.count()) === 2, "expected two attempts in the history")
+      expect(await riwayatPercobaan.getByText("+5").isVisible(), "attempt 2 should show +5 over attempt 1")
+      expect((await baris.nth(1).getAttribute("aria-pressed")) === "true", "the newest attempt should be shown first")
+      ev.step("after attempt 2 the history lists both attempts, attempt 2 is +5 and shown")
+      await ev.shot("04-riwayat-percobaan")
+
+      await baris.first().click()
+      await page.getByText("Nilai total · percobaan ke-1").waitFor({ timeout: TIMEOUT })
+      expect(await page.getByRole("article", { name: "Soal 1" }).getByText("Tidak dijawab").isVisible(), "attempt 1 should show its own blank answer")
+      ev.step("picking attempt 1 shows its own score and answers")
+
+      const percobaan = await ev.db(
+        "select p.ke, p.skor is not null as dinilai from latihan_percobaan p join latihan l on l.id = p.latihan_id where l.user_id = $1 order by p.ke",
+        [userId],
+      )
+      expect(percobaan.length === 2 && percobaan.every((x) => x.dinilai), `stored attempts: ${JSON.stringify(percobaan)}`)
+      await page.reload()
+      await page.getByRole("region", { name: "Riwayat tryout" }).getByText(/2 percobaan · terbaik 5/).waitFor({ timeout: TIMEOUT })
+      ev.step("both attempts are stored and the history list shows 2 percobaan · terbaik 5 after a reload")
+      await ev.shot("05-daftar")
     },
   },
 
@@ -488,7 +524,7 @@ export const JOURNEYS = {
       await page.getByText(/4 dari 110 dijawab · menyimpan/).waitFor({ timeout: TIMEOUT })
       await page.getByRole("button", { name: "Soal 56", exact: true }).click()
       await page.getByText(/4 dari 110 dijawab · tersimpan/).waitFor({ timeout: TIMEOUT })
-      const [disimpan] = await ev.db("select jawaban from latihan where user_id = $1", [userId])
+      const [disimpan] = await ev.db("select p.jawaban from latihan_percobaan p join latihan l on l.id = p.latihan_id where l.user_id = $1", [userId])
       expect(Object.keys(disimpan.jawaban).length === 4, `stored ${Object.keys(disimpan.jawaban).length} answers`)
       ev.step("answered questions 1 (TWK), 31 (TIU verbal), 56 (TIU figural) and 66 (TKP); 4 answers stored")
       await ev.shot("03-figural")
@@ -506,7 +542,7 @@ export const JOURNEYS = {
       const hasil = page.getByRole("region", { name: "Hasil tryout" })
       await hasil.waitFor({ timeout: TIMEOUT })
       expect((await hasil.getByText(/^Ambang \d+ · \d+\/\d+ dijawab$/).count()) === 3, "not all three subtests scored")
-      const [row] = await ev.db("select skor, selesai from latihan where user_id = $1", [userId])
+      const [row] = await ev.db("select p.skor, p.selesai from latihan_percobaan p join latihan l on l.id = p.latihan_id where l.user_id = $1", [userId])
       expect(row.selesai && row.skor.length === 3, "score not stored")
       ev.step(`scored and stored: ${row.skor.map((h) => `${h.subtes} ${h.nilai}`).join(", ")}`)
       await page.getByText(/^Nilaimu \d dari 5$/).waitFor({ timeout: TIMEOUT })

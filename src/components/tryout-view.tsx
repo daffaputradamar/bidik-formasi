@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
+  ArrowCounterClockwiseIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   ArrowsClockwiseIcon,
@@ -21,14 +22,17 @@ import {
   TOTAL_SOAL_SKD,
   batasWaktu,
   nilaiTotal,
+  percobaanTerakhir,
   ratakan,
   tahapTryout,
+  type Percobaan,
   type Soal,
   type Tryout,
 } from "@/lib/latihan"
 import { mintaJson } from "./latihan-skd"
 
 const HURUF = "ABCDE"
+const tanggal = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
 const PARALEL = 5
 const TUNGGU_SEDANG_MS = 10_000
 
@@ -85,9 +89,15 @@ export function TryoutView({ id, onKembali }: { id: string; onKembali: () => voi
       ) : tahap === "siap" ? (
         <Siap tryout={tryout} onMulai={setTryout} />
       ) : tahap === "selesai" ? (
-        <Pembahasan tryout={tryout} />
+        <Pembahasan key={tryout.percobaan.length} tryout={tryout} onUlang={setTryout} />
       ) : (
-        <Pengerjaan tryout={tryout} sekarang={sekarang} onUbah={setTryout} />
+        <Pengerjaan
+          key={tryout.percobaan.length}
+          tryout={tryout}
+          percobaan={percobaanTerakhir(tryout)!}
+          sekarang={sekarang}
+          onUbah={setTryout}
+        />
       )}
     </div>
   )
@@ -257,15 +267,18 @@ const ubah = (id: string, body: object, keepalive = false) =>
 
 function Pengerjaan({
   tryout,
+  percobaan,
   sekarang,
   onUbah,
 }: {
   tryout: Tryout
+  percobaan: Percobaan
   sekarang: number
   onUbah: (t: Tryout) => void
 }) {
-  const { soal, kunci } = useMemo(() => ratakan(tryout), [tryout])
-  const [jawaban, setJawaban] = useState<Record<string, number>>(tryout.jawaban)
+  const { ke } = percobaan
+  const { soal, kunci } = useMemo(() => ratakan(tryout.bagian), [tryout.bagian])
+  const [jawaban, setJawaban] = useState<Record<string, number>>(percobaan.jawaban)
   const [no, setNo] = useState(0)
   const [simpan, setSimpan] = useState<"tersimpan" | "menyimpan" | "gagal">("tersimpan")
   const [mengakhiri, setMengakhiri] = useState(false)
@@ -275,7 +288,7 @@ function Pengerjaan({
 
   const kirim = (j: Record<string, number>) => {
     setSimpan("menyimpan")
-    return ubah(tryout.id, { jenis: "jawab", jawaban: j })
+    return ubah(tryout.id, { jenis: "jawab", ke, jawaban: j })
       .then(() => setSimpan("tersimpan"))
       .catch(() => setSimpan("gagal"))
   }
@@ -297,8 +310,8 @@ function Pengerjaan({
     clearTimeout(tunda.current)
     tunda.current = undefined
     try {
-      if (!karenaWaktu) await ubah(tryout.id, { jenis: "jawab", jawaban: terbaru.current })
-      onUbah(await ubah(tryout.id, { jenis: "selesai" }))
+      if (!karenaWaktu) await ubah(tryout.id, { jenis: "jawab", ke, jawaban: terbaru.current })
+      onUbah(await ubah(tryout.id, { jenis: "selesai", ke }))
     } catch {
       setSimpan("gagal")
       setMengakhiri(false)
@@ -312,17 +325,17 @@ function Pengerjaan({
       if (!tunda.current) return
       clearTimeout(tunda.current)
       tunda.current = undefined
-      void ubah(tryout.id, { jenis: "jawab", jawaban: terbaru.current }, true).catch(() => {})
+      void ubah(tryout.id, { jenis: "jawab", ke, jawaban: terbaru.current }, true).catch(() => {})
     }
     addEventListener("pagehide", kirimSisa)
     return () => {
       removeEventListener("pagehide", kirimSisa)
       kirimSisa()
     }
-  }, [tryout.id])
+  }, [tryout.id, ke])
 
   // Waktu habis: jawaban terakhir yang tersimpan yang dinilai, seperti CAT.
-  const batas = batasWaktu(tryout)
+  const batas = batasWaktu(percobaan, tryout.durasiMenit)
   useEffect(() => {
     const t = setTimeout(() => akhiri(true), Math.max(0, batas - Date.now()))
     return () => clearTimeout(t)
@@ -344,6 +357,7 @@ function Pengerjaan({
           <TimerIcon weight="duotone" className="size-5" /> {jam(sisa)}
         </span>
         <span className="text-sm text-muted-foreground">
+          {ke > 1 && <b className="text-foreground">Percobaan ke-{ke} · </b>}
           {dijawab} dari {soal.length} dijawab ·{" "}
           {simpan === "menyimpan" ? "menyimpan…" : simpan === "gagal" ? <span className="text-destructive">gagal menyimpan</span> : "tersimpan"}
         </span>
@@ -390,26 +404,57 @@ function Pengerjaan({
   )
 }
 
-function Pembahasan({ tryout }: { tryout: Tryout }) {
-  const { soal, jawaban } = useMemo(() => ratakan(tryout), [tryout])
+function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) => void }) {
+  const selesai = tryout.percobaan.filter((x) => x.skor)
+  const [ke, setKe] = useState(selesai.at(-1)!.ke)
+  const dilihat = selesai.find((x) => x.ke === ke)!
+  const { soal, jawaban } = useMemo(() => ratakan(tryout.bagian, dilihat.jawaban), [tryout.bagian, dilihat])
   const [no, setNo] = useState(0)
-  const skor = tryout.skor ?? []
+  const skor = dilihat.skor ?? []
   const lulus = skor.length > 0 && skor.every((h) => h.lulus)
+  const [tanya, dialogKonfirmasi] = useKonfirmasi()
+  const [mengulang, setMengulang] = useState(false)
+  const [galat, setGalat] = useState<string | null>(null)
+
+  async function ulang() {
+    const berikut = tryout.percobaan.length + 1
+    const yakin = await tanya({
+      judul: `Mulai percobaan ke-${berikut}?`,
+      keterangan: `Soalnya sama dengan tryout ini, dan waktu ${tryout.durasiMenit} menit langsung berjalan. Hasil percobaan sebelumnya tetap tersimpan.`,
+      setuju: "Mulai ulang",
+    })
+    if (!yakin) return
+    setMengulang(true)
+    setGalat(null)
+    try {
+      onUlang(await ubah(tryout.id, { jenis: "mulai" }))
+    } catch (e) {
+      setGalat(`Tryout gagal diulang: ${(e as Error).message}`)
+      setMengulang(false)
+    }
+  }
 
   return (
     <>
       <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:p-6" aria-label="Hasil tryout">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-muted-foreground">Nilai total</p>
+            <p className="text-sm font-semibold text-muted-foreground">
+              Nilai total{selesai.length > 1 && ` · percobaan ke-${dilihat.ke}`}
+            </p>
             <p className="font-heading text-4xl font-extrabold tabular-nums">
               {nilaiTotal(skor)}
               <span className="text-lg font-semibold text-muted-foreground"> / {TOTAL_SOAL_SKD * 5}</span>
             </p>
           </div>
-          <span className={cn("rounded-full px-3 py-1 text-sm font-bold", lulus ? "bg-good-soft text-good" : "bg-destructive/10 text-destructive")}>
-            {lulus ? "Lolos semua ambang batas" : "Belum lolos ambang batas"}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={cn("rounded-full px-3 py-1 text-sm font-bold", lulus ? "bg-good-soft text-good" : "bg-destructive/10 text-destructive")}>
+              {lulus ? "Lolos semua ambang batas" : "Belum lolos ambang batas"}
+            </span>
+            <Button disabled={mengulang} onClick={ulang}>
+              {mengulang ? <Spinner /> : <ArrowCounterClockwiseIcon weight="bold" />} Ulangi tryout
+            </Button>
+          </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {skor.map((h) => (
@@ -426,7 +471,24 @@ function Pembahasan({ tryout }: { tryout: Tryout }) {
             </div>
           ))}
         </div>
+        {galat && (
+          <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+            {galat}
+          </p>
+        )}
+        {dialogKonfirmasi}
       </section>
+
+      {selesai.length > 1 && (
+        <RiwayatPercobaan
+          percobaan={selesai}
+          dilihat={ke}
+          onPilih={(k) => {
+            setKe(k)
+            setNo(0)
+          }}
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
         <KartuSoal soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} dinilai />
@@ -571,5 +633,66 @@ function KartuSoal({
         </div>
       )}
     </article>
+  )
+}
+
+/** Semua percobaan yang sudah dinilai, dengan selisih nilai dari percobaan sebelumnya. */
+function RiwayatPercobaan({
+  percobaan,
+  dilihat,
+  onPilih,
+}: {
+  percobaan: Percobaan[]
+  dilihat: number
+  onPilih: (ke: number) => void
+}) {
+  const nilai = percobaan.map((x) => nilaiTotal(x.skor ?? []))
+  const terbaik = Math.max(...nilai)
+  return (
+    <section aria-label="Riwayat percobaan" className="flex flex-col gap-2 rounded-2xl border bg-card p-4 sm:p-5">
+      <h3 className="font-heading font-bold">Riwayat percobaan</h3>
+      <p className="text-sm text-muted-foreground">Pilih satu percobaan untuk melihat jawaban dan pembahasannya.</p>
+      <ol className="flex flex-col gap-1.5">
+        {percobaan.map((x, i) => {
+          const selisih = i > 0 ? nilai[i] - nilai[i - 1] : null
+          const lulus = (x.skor ?? []).every((h) => h.lulus)
+          return (
+            <li key={x.ke}>
+              <button
+                type="button"
+                aria-pressed={x.ke === dilihat}
+                onClick={() => onPilih(x.ke)}
+                className={cn(
+                  "flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border p-3 text-left text-sm transition-colors hover:bg-muted",
+                  x.ke === dilihat && "border-primary bg-primary/5",
+                )}
+              >
+                <span className="font-semibold">Percobaan ke-{x.ke}</span>
+                <span className="text-muted-foreground">{tanggal(x.selesai ?? x.mulai)}</span>
+                <span className="ml-auto flex items-center gap-2">
+                  {selisih != null && (
+                    <span
+                      className={cn(
+                        "text-xs font-bold tabular-nums",
+                        selisih > 0 ? "text-good" : selisih < 0 ? "text-destructive" : "text-muted-foreground",
+                      )}
+                    >
+                      {selisih > 0 ? `+${selisih}` : selisih === 0 ? "±0" : selisih}
+                    </span>
+                  )}
+                  <span className="font-heading text-base font-extrabold tabular-nums">{nilai[i]}</span>
+                  {nilai[i] === terbaik && (
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">Terbaik</span>
+                  )}
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", lulus ? "bg-good-soft text-good" : "bg-destructive/10 text-destructive")}>
+                    {lulus ? "Lolos" : "Belum lolos"}
+                  </span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }

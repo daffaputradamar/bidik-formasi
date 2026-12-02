@@ -22,6 +22,13 @@
       "when": 1796178566416,
       "tag": "0002_latihan_rekomendasi",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796186059392,
+      "tag": "0003_latihan_percobaan",
+      "breakpoints": true
     }
   ]
 }

@@ -7,10 +7,11 @@ export const dynamic = "force-dynamic"
 type Ctx = { params: Promise<{ id: string }> }
 const Id = z.uuid()
 
+const Ke = z.number().int().min(1)
 const Ubahan = z.discriminatedUnion("jenis", [
-  z.object({ jenis: z.literal("jawab"), jawaban: z.unknown() }),
   z.object({ jenis: z.literal("mulai") }),
-  z.object({ jenis: z.literal("selesai") }),
+  z.object({ jenis: z.literal("jawab"), ke: Ke, jawaban: z.unknown() }),
+  z.object({ jenis: z.literal("selesai"), ke: Ke }),
 ])
 
 const tidakAda = () => Response.json({ error: "Tryout tidak ditemukan." }, { status: 404 })
@@ -24,7 +25,7 @@ export async function GET(_req: Request, ctx: Ctx) {
   return tryout ? Response.json(tryout) : tidakAda()
 }
 
-/** Menjawab, memulai, atau menyelesaikan tryout. */
+/** Memulai atau mengulang tryout, menjawab, atau menyelesaikan satu percobaan. */
 export async function PATCH(req: Request, ctx: Ctx) {
   const userId = await penggunaSekarang()
   if (!userId) return belumMasuk()
