@@ -1,17 +1,15 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import {
   ArrowsLeftRightIcon,
   BankIcon,
   BookOpenTextIcon,
-  BrainIcon,
   BriefcaseIcon,
   CalculatorIcon,
   CheckCircleIcon,
   DevicesIcon,
   ExamIcon,
-  FlagBannerIcon,
   FlagIcon,
   GlobeHemisphereEastIcon,
   GridNineIcon,
@@ -29,7 +27,6 @@ import {
   TimerIcon,
   TrashIcon,
   TreeStructureIcon,
-  UserFocusIcon,
   UsersThreeIcon,
   XCircleIcon,
   type Icon,
@@ -46,12 +43,16 @@ import {
   SUBTES,
   SUMBER_SKD,
   TOTAL_SOAL_SKD,
+  namaCakupan,
   nilaiTotal,
   percobaanTerakhir,
+  progresHarian,
+  type Cakupan,
   type RingkasTryout,
   type Subtes,
 } from "@/lib/latihan"
 import { Lipat } from "./kolom"
+import { GAYA_SUBTES, ProgresHarian } from "./progres-harian"
 import { TryoutView } from "./tryout-view"
 
 const angka = (n: number) => n.toLocaleString("id-ID")
@@ -83,11 +84,17 @@ export function LatihanSkd() {
     muat()
   }, [muat])
 
-  async function buat() {
+  const progres = useMemo(() => daftar && progresHarian(daftar), [daftar])
+
+  async function buat(cakupan: Cakupan) {
     setSibuk(true)
     setGalat(null)
     try {
-      const { id } = await mintaJson<{ id: string }>("/api/latihan", { method: "POST" })
+      const { id } = await mintaJson<{ id: string }>("/api/latihan", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ cakupan }),
+      })
       setDibuka(id)
     } catch (e) {
       setGalat(`Tryout gagal dibuat: ${(e as Error).message}`)
@@ -98,7 +105,7 @@ export function LatihanSkd() {
 
   async function hapus(t: RingkasTryout) {
     const yakin = await tanya({
-      judul: `Hapus tryout ${tanggal(t.dibuat)}?`,
+      judul: `Hapus ${namaCakupan(t.cakupan, true)} ${tanggal(t.dibuat)}?`,
       keterangan: "Soal, jawaban dan nilainya ikut terhapus dan tidak bisa dikembalikan.",
       setuju: "Hapus",
       bahaya: true,
@@ -139,7 +146,7 @@ export function LatihanSkd() {
               tersimpan di akunmu.
             </p>
           </div>
-          <Button size="lg" disabled={sibuk} onClick={buat}>
+          <Button size="lg" disabled={sibuk} onClick={() => buat("SKD")}>
             {sibuk ? <Spinner /> : <PlusIcon weight="bold" />} Buat tryout baru
           </Button>
         </div>
@@ -153,6 +160,8 @@ export function LatihanSkd() {
           </p>
         )}
       </section>
+
+      {progres && <ProgresHarian progres={progres} sibuk={sibuk} onLatih={buat} />}
 
       <section aria-label="Riwayat tryout" className="flex flex-col gap-3">
         <h3 className="font-heading text-lg font-bold">Riwayat tryout</h3>
@@ -169,13 +178,15 @@ export function LatihanSkd() {
             {daftar.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">Tryout {tanggal(t.dibuat)}</p>
+                  <p className="font-semibold">
+                    {namaCakupan(t.cakupan)} · {tanggal(t.dibuat)}
+                  </p>
                   <StatusTryout t={t} />
                 </div>
                 <Button variant="outline" onClick={() => setDibuka(t.id)}>
                   {labelBuka(t)}
                 </Button>
-                <Button variant="ghost" size="icon" aria-label={`Hapus tryout ${tanggal(t.dibuat)}`} onClick={() => hapus(t)}>
+                <Button variant="ghost" size="icon" aria-label={`Hapus ${namaCakupan(t.cakupan, true)} ${tanggal(t.dibuat)}`} onClick={() => hapus(t)}>
                   <TrashIcon />
                 </Button>
               </li>
@@ -204,7 +215,7 @@ function StatusTryout({ t }: { t: RingkasTryout }) {
     return (
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <span className="font-heading text-base font-extrabold tabular-nums">
-          {nilaiTotal(p.skor)} <span className="text-xs font-semibold text-muted-foreground">/ {TOTAL_SOAL_SKD * 5}</span>
+          {nilaiTotal(p.skor)} <span className="text-xs font-semibold text-muted-foreground">/ {p.skor.reduce((n, h) => n + h.maks, 0)}</span>
         </span>
         {p.skor.map((h) => (
           <span key={h.subtes} className={cn("flex items-center gap-1 tabular-nums", h.lulus ? "text-good" : "text-destructive")}>
@@ -231,13 +242,6 @@ function StatusTryout({ t }: { t: RingkasTryout }) {
       {ulangan && ` · ${ulangan}`}
     </p>
   )
-}
-
-/** Warna dan ikon tiap subtes; warnanya hanya penanda kategori, bukan baik/buruk. */
-const GAYA_SUBTES: Record<Subtes, { ikon: Icon; teks: string; latar: string; isi: string }> = {
-  TWK: { ikon: FlagBannerIcon, teks: "text-twk", latar: "bg-twk/12", isi: "bg-twk" },
-  TIU: { ikon: BrainIcon, teks: "text-tiu", latar: "bg-tiu/12", isi: "bg-tiu" },
-  TKP: { ikon: UserFocusIcon, teks: "text-tkp", latar: "bg-tkp/12", isi: "bg-tkp" },
 }
 
 export const IKON_ASPEK: Record<string, Icon> = {

@@ -567,6 +567,59 @@ export const JOURNEYS = {
     },
   },
 
+  "latihan-harian": {
+    feature: "latihan-skd",
+    async run({ page, signIn, userId, ev }) {
+      // Scored first attempts on the last three WIB days: TWK 70, 85, 95 and TIU 90 yesterday. TKP never.
+      const hari = (mundur) => new Date(Date.now() - mundur * 86_400_000).toISOString()
+      const skor = (subtes, nilai, soal) => ({ subtes, soal, dijawab: soal, nilai, maks: soal * 5, ambang: 0, lulus: true })
+      for (const [mundur, subtes, nilai, soal] of [[3, "TWK", 70, 30], [2, "TWK", 85, 30], [1, "TWK", 95, 30], [1, "TIU", 90, 35]]) {
+        const [{ id }] = await ev.db("insert into latihan (user_id, durasi_menit, dibuat) values ($1, 27, $2) returning id", [userId, hari(mundur)])
+        await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, 0, $2, 'Uji', 1, '[]')", [id, subtes])
+        await ev.db("insert into latihan_percobaan (latihan_id, ke, mulai, selesai, skor) values ($1, 1, $2, $2, $3)", [id, hari(mundur), JSON.stringify([skor(subtes, nilai, soal)])])
+      }
+      ev.step("stored scored one-subtes tryouts: TWK 70, 85, 95 on the last three days, TIU 90 yesterday")
+
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      const progres = page.getByRole("region", { name: "Progres harian" })
+      await progres.waitFor({ timeout: TIMEOUT })
+      await progres.getByText("3 hari berturut-turut").waitFor({ timeout: TIMEOUT })
+      const twk = progres.getByRole("article", { name: "Progres TWK" })
+      await twk.getByText(/naik 10 dari/).waitFor({ timeout: TIMEOUT })
+      expect((await twk.locator("circle").count()) === 3, "TWK chart should have three points")
+      expect(/95\s*\/ 150/.test(await twk.innerText()), "TWK shows 95 / 150")
+      const tkp = progres.getByRole("article", { name: "Progres TKP" })
+      await tkp.getByText("Belum ada nilai TKP.", { exact: false }).waitFor({ timeout: TIMEOUT })
+      await tkp.getByText("Saran hari ini").waitFor({ timeout: TIMEOUT })
+      expect((await progres.getByText("Saran hari ini").count()) === 1, "only one subtes is suggested")
+      ev.step("Progres harian shows a 3-day streak, TWK 95 / 150 up 10, TIU from yesterday, and TKP suggested for today")
+      await progres.scrollIntoViewIfNeeded()
+      await ev.shot("01-progres")
+
+      const box = await twk.locator("svg[role=img]").boundingBox()
+      await page.mouse.move(box.x + 4, box.y + box.height / 2)
+      expect(/70\s*\/ 150/.test(await twk.innerText()), "hovering the first day shows 70")
+      ev.step("hovering the chart's first day shows that day's score, 70")
+      await ev.shot("02-hover")
+      await page.mouse.move(0, 0)
+
+      const riwayat = page.getByRole("region", { name: "Riwayat tryout" })
+      expect((await riwayat.getByText(/^Latihan TWK · /).count()) === 3, "history names the one-subtes tryouts Latihan TWK")
+
+      let kiriman = null
+      await page.route("**/api/latihan", (route) => {
+        if (route.request().method() !== "POST") return route.fallback()
+        kiriman = route.request().postDataJSON()
+        return route.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ error: "jatah uji" }) })
+      })
+      await tkp.getByRole("button", { name: "Latihan TKP" }).click()
+      await page.getByRole("alert").getByText("Tryout gagal dibuat: jatah uji").waitFor({ timeout: TIMEOUT })
+      expect(kiriman?.cakupan === "TKP", `POST body was ${JSON.stringify(kiriman)}`)
+      ev.step("Latihan TKP asks the server for a TKP-only tryout (request stubbed so no AI runs)")
+    },
+  },
+
   "latihan-skd": {
     feature: "latihan-skd",
     costsMoney: true,

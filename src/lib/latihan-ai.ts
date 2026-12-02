@@ -18,7 +18,14 @@ Aturan ketepatan:
 - Soal figural ditampilkan sebagai teks berhuruf tetap (monospace). Gambarkan pola dengan simbol Unicode sederhana (▲ △ ■ □ ● ○ ◆ ◇ ★ ☆, panah ↑ → ↓ ←) di kolom "gambar", satu baris per baris pola, rata dengan spasi. Tanda tanya (?) menandai bagian yang dicari. Pilihan jawabannya juga ditulis dengan simbol yang sama.
 - Tabel atau data untuk soal numerik juga boleh ditaruh di kolom "gambar". Kosongkan "gambar" bila tidak perlu.
 - Setiap soal dalam satu permintaan harus berbeda pola dan konteksnya.
-- Bahasa Indonesia baku.`
+- Bahasa Indonesia baku.
+
+Gaya soal, seperti tryout bimbel CPNS yang paling mirip CAT BKN:
+- TWK: utamakan studi kasus 3-5 kalimat dengan tokoh dan situasi konkret, lalu tanya sikap, makna, atau nilai yang paling tepat. Soal pasal dan sejarah memakai pengecoh yang dekat (pasal atau ayat tetangga, tokoh atau tanggal sidang yang lain).
+- TIU: pengecoh adalah hasil kesalahan yang paling sering dibuat (lupa satu langkah, salah urutan operasi, pola deret satu tingkat padahal dua). Soal numerik bisa dikerjakan cepat dengan trik, tapi lama bila dihitung kasar. Penalaran analitis memakai 5-6 orang atau benda dengan 4-5 aturan.
+- TKP: kelima pilihan sama-sama terdengar baik dan panjangnya mirip; bedanya ada pada inisiatif, tanggung jawab pribadi, dan mendahulukan kepentingan organisasi. Jangan pakai pilihan yang jelas buruk atau kasar.
+- Panjang pilihan dalam satu soal mirip, supaya jawaban benar tidak bisa ditebak dari pilihan yang paling panjang atau paling lengkap.
+- Tulis soal orisinal. Jangan menyalin soal dari buku, bimbel, atau tryout mana pun.`
 
 /** Menyusun soal untuk satu bagian tryout. Melempar Error berpesan jelas bila gagal. */
 export async function susunSoal(rencana: { subtes: Subtes; topik: string; jumlah: number }): Promise<Soal[]> {

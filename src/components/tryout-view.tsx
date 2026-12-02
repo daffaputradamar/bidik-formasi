@@ -21,7 +21,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import {
   INFO_SUBTES,
-  TOTAL_SOAL_SKD,
   batasWaktu,
   nilaiTotal,
   percobaanTerakhir,
@@ -39,6 +38,8 @@ const PARALEL = 5
 const TUNGGU_SEDANG_MS = 10_000
 
 type StatusBagian = "antre" | "menyusun" | "tersusun" | "gagal"
+
+const jumlahSoal = (t: Tryout) => t.bagian.reduce((n, b) => n + b.jumlah, 0)
 
 function jam(ms: number) {
   const d = Math.max(0, Math.round(ms / 1000))
@@ -176,6 +177,7 @@ function Penyusunan({ tryout, onSelesai }: { tryout: Tryout; onSelesai: (t: Tryo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [putaran])
 
+  const total = jumlahSoal(tryout)
   const tersusun = tryout.bagian.filter((b) => status[b.urutan] === "tersusun").reduce((n, b) => n + b.jumlah, 0)
   const adaGagal = Object.values(status).includes("gagal")
   const sedang = Object.values(status).some((s) => s === "menyusun" || s === "antre")
@@ -183,17 +185,17 @@ function Penyusunan({ tryout, onSelesai }: { tryout: Tryout; onSelesai: (t: Tryo
   return (
     <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:p-6" aria-label="Penyusunan soal">
       <div>
-        <h2 className="font-heading text-xl font-bold">AI sedang menyusun {TOTAL_SOAL_SKD} soal</h2>
+        <h2 className="font-heading text-xl font-bold">AI sedang menyusun {total} soal</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Biasanya selesai dalam 3 sampai 5 menit. Kamu boleh meninggalkan halaman ini; penyusunan berlanjut saat tryout
           dibuka lagi. Waktu pengerjaan baru berjalan setelah kamu menekan “Mulai”.
         </p>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(tersusun / TOTAL_SOAL_SKD) * 100}%` }} />
+        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(tersusun / total) * 100}%` }} />
       </div>
       <p className="text-sm font-semibold tabular-nums">
-        {tersusun} dari {TOTAL_SOAL_SKD} soal tersusun
+        {tersusun} dari {total} soal tersusun
       </p>
       <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
         {tryout.bagian.map((b) => (
@@ -242,7 +244,7 @@ function Siap({ tryout, onMulai }: { tryout: Tryout; onMulai: (t: Tryout) => voi
       <h2 className="font-heading text-xl font-bold">Soal siap. Kerjakan seperti ujian sungguhan.</h2>
       <ul className="list-disc pl-5 text-sm text-muted-foreground">
         <li>
-          {TOTAL_SOAL_SKD} soal, waktu {tryout.durasiMenit} menit. Waktu berjalan terus sejak kamu menekan “Mulai”, termasuk
+          {jumlahSoal(tryout)} soal, waktu {tryout.durasiMenit} menit. Waktu berjalan terus sejak kamu menekan “Mulai”, termasuk
           bila halaman ditutup.
         </li>
         <li>Soal boleh dikerjakan acak; pakai nomor soal untuk berpindah. Jawaban tersimpan otomatis.</li>
@@ -452,7 +454,7 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
             </p>
             <p className="font-heading text-4xl font-extrabold tabular-nums">
               {nilaiTotal(skor)}
-              <span className="text-lg font-semibold text-muted-foreground"> / {TOTAL_SOAL_SKD * 5}</span>
+              <span className="text-lg font-semibold text-muted-foreground"> / {skor.reduce((n, h) => n + h.maks, 0)}</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

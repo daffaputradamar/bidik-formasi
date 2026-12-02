@@ -1,5 +1,5 @@
-import { expect, test } from "vitest"
-import { CETAK_BIRU, INFO_SUBTES, SUBTES, nilaiLatihan, rapikanSoal, ratakan, tahapTryout, type Keluaran } from "./latihan"
+import { describe, expect, test } from "vitest"
+import { CETAK_BIRU, INFO_SUBTES, SUBTES, durasiCakupan, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
 
 const soal = (s: Partial<Keluaran["soal"][number]>): Keluaran["soal"][number] => ({
   subtes: "TWK",
@@ -75,4 +75,67 @@ test("answers are keyed per section and question, so sections can be filled in a
     { urutan: 1, subtes: "TWK" as const, topik: "b", jumlah: 1, soal: [s[1]], galat: null },
   ]
   expect(ratakan(bagian, { "1:0": 2 })).toEqual({ soal: s, kunci: ["0:0", "1:0"], jawaban: [null, 2] })
+})
+
+describe("latihan harian", () => {
+  const skor = (subtes: "TWK" | "TIU" | "TKP", nilai: number) => ({ subtes, soal: 1, dijawab: 1, nilai, maks: 5, ambang: 1, lulus: true })
+  const tryout = (selesai: string, hasil: ReturnType<typeof skor>[], ulang?: ReturnType<typeof skor>[]) => ({
+    percobaan: [
+      { ke: 1, mulai: selesai, selesai, skor: hasil },
+      ...(ulang ? [{ ke: 2, mulai: selesai, selesai, skor: ulang }] : []),
+    ],
+  })
+
+  test("a one-subtes tryout holds only that subtes' questions, in a time share that adds up to 100 minutes", () => {
+    expect(rencanaBagian("TIU").every((b) => b.subtes === "TIU")).toBe(true)
+    expect(rencanaBagian("TIU").reduce((n, b) => n + b.jumlah, 0)).toBe(INFO_SUBTES.TIU.soal)
+    expect(rencanaBagian().reduce((n, b) => n + b.jumlah, 0)).toBe(110)
+    expect(SUBTES.map(durasiCakupan)).toEqual([27, 32, 41])
+    expect(durasiCakupan("SKD")).toBe(100)
+  })
+
+  test("each day shows the first attempt's score per subtes, averaged, and full SKD tryouts count for all three", () => {
+    const p = progresHarian(
+      [
+        tryout("2026-11-30T03:00:00Z", [skor("TWK", 80)]),
+        tryout("2026-11-30T05:00:00Z", [skor("TWK", 90)], [skor("TWK", 150)]),
+        tryout("2026-12-01T03:00:00Z", [skor("TWK", 100), skor("TIU", 110), skor("TKP", 170)]),
+      ],
+      Date.parse("2026-12-01T10:00:00Z"),
+    )
+    expect(p.perSubtes.TWK).toEqual([
+      { hari: "2026-11-30", nilai: 85, tryout: 2 },
+      { hari: "2026-12-01", nilai: 100, tryout: 1 },
+    ])
+    expect(p.perSubtes.TIU).toEqual([{ hari: "2026-12-01", nilai: 110, tryout: 1 }])
+    expect(p.sudahHariIni).toEqual(["TWK", "TIU", "TKP"])
+  })
+
+  test("days are counted in WIB, so a late-night session belongs to that evening", () => {
+    const p = progresHarian([tryout("2026-11-30T16:30:00Z", [skor("TWK", 80)])], Date.parse("2026-12-01T01:00:00Z"))
+    expect(p.perSubtes.TWK[0].hari).toBe("2026-11-30")
+  })
+
+  test("the streak runs back from today, or from yesterday when today is not done yet", () => {
+    const daftar = [
+      tryout("2026-11-28T03:00:00Z", [skor("TWK", 80)]),
+      tryout("2026-11-30T03:00:00Z", [skor("TIU", 80)]),
+      tryout("2026-12-01T03:00:00Z", [skor("TKP", 80)]),
+    ]
+    expect(progresHarian(daftar, Date.parse("2026-12-01T10:00:00Z")).beruntun).toBe(2)
+    expect(progresHarian(daftar, Date.parse("2026-12-02T03:00:00Z")).beruntun).toBe(2)
+    expect(progresHarian(daftar, Date.parse("2026-12-03T03:00:00Z")).beruntun).toBe(0)
+  })
+
+  test("today's suggestion rotates to the subtes practiced longest ago, starting with ones never practiced", () => {
+    const now = Date.parse("2026-12-02T03:00:00Z")
+    expect(progresHarian([], now).saran).toBe("TWK")
+    expect(progresHarian([tryout("2026-12-01T03:00:00Z", [skor("TWK", 80)])], now).saran).toBe("TIU")
+    expect(
+      progresHarian(
+        [tryout("2026-11-30T03:00:00Z", [skor("TWK", 80)]), tryout("2026-11-29T03:00:00Z", [skor("TIU", 80)]), tryout("2026-12-01T03:00:00Z", [skor("TKP", 80)])],
+        now,
+      ).saran,
+    ).toBe("TIU")
+  })
 })

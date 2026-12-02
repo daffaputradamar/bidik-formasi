@@ -4,6 +4,8 @@
 
 ## Sub-features
 
+- `latihan-harian` is the daily practice section: one tryout per subtes (TWK 30 soal/27 menit, TIU 35/32, TKP 45/41), a chart per subtes of the first attempt's score per WIB day, a streak, and a suggestion for the subtes practiced longest ago.
+
 - `latihan-riwayat` lists every tryout with its latest attempt's stage or score (plus `N percobaan · terbaik X` after a retry), and deletes one after the in-app `alertdialog` "Hapus tryout …?".
 - `latihan-buat` creates a tryout and composes its sections in parallel. Each section request is idempotent: a composed section is never redone, a section being composed by another request answers 202, and a claim older than five minutes is taken over. Leaving the page and coming back resumes the missing sections. Failed sections show their error and a retry button.
 - `latihan-mulai` opens attempt 1 and starts the 100-minute clock on the server; it runs on even if the page is closed.
@@ -32,6 +34,8 @@ Preconditions:
 - **Not yet scripted.** Retrying a failed section and the time-out path.
 
 `pnpm verify drive latihan-konfirmasi` is free. It stores two 3-question tryouts for the test user, then checks that `Hapus` asks in an `alertdialog` (Batal keeps it, Hapus deletes it from the list and the database), and that `Akhiri dan nilai` with blank questions asks in-app, Escape keeps the tryout running and confirming scores it. It then presses `Ulangi tryout`, answers one question in attempt 2, ends it, and expects `Riwayat percobaan` with two attempts and `+5`, attempt 1's own blank answers when picked, two scored rows in `latihan_percobaan`, and `2 percobaan · terbaik 5` in the history after a reload.
+
+`pnpm verify drive latihan-harian` is free. It stores scored one-subtes tryouts (TWK 70, 85, 95 on the last three days, TIU 90 yesterday) and expects `region "Progres harian"` with `3 hari berturut-turut`, `article "Progres TWK"` at `95 / 150` with `naik 10 dari`, three chart points, and `Saran hari ini` only on TKP. Hovering the first point shows `70 / 150`. It stubs `POST /api/latihan` with a 429, presses `Latihan TKP`, and expects the body `{ cakupan: "TKP" }` and the error alert, so no AI runs.
 
 ## Gotchas
 

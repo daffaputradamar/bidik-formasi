@@ -58,8 +58,24 @@ export const CETAK_BIRU: { subtes: Subtes; topik: string; jumlah: number; arahan
 
 export const ARAHAN_TOPIK: Record<string, string> = Object.fromEntries(CETAK_BIRU.map((c) => [c.topik, c.arahan]))
 
+/** Yang diujikan satu tryout: SKD lengkap, atau satu subtes saja untuk latihan harian. */
+export type Cakupan = "SKD" | Subtes
+export const CAKUPAN: readonly Cakupan[] = ["SKD", ...SUBTES]
+
 /** Satu bagian tryout per aspek, urut TWK, TIU, TKP seperti CAT BKN. */
-export const rencanaBagian = () => CETAK_BIRU.map(({ subtes, topik, jumlah }) => ({ subtes, topik, jumlah }))
+export const rencanaBagian = (cakupan: Cakupan = "SKD") =>
+  CETAK_BIRU.filter((c) => cakupan === "SKD" || c.subtes === cakupan).map(({ subtes, topik, jumlah }) => ({ subtes, topik, jumlah }))
+
+/** Waktu satu subtes sebanding dengan jumlah soalnya: TWK 27, TIU 32, TKP 41 menit, jumlahnya 100. */
+export const durasiCakupan = (c: Cakupan) =>
+  c === "SKD" ? DURASI_SKD_MENIT : Math.round((DURASI_SKD_MENIT * INFO_SUBTES[c].soal) / TOTAL_SOAL_SKD)
+
+export const cakupanDari = (subtes: readonly string[]): Cakupan =>
+  new Set(subtes).size === 1 && SUBTES.includes(subtes[0] as Subtes) ? (subtes[0] as Subtes) : "SKD"
+
+/** "Tryout SKD" atau "Latihan TWK"; `tengah` untuk di tengah kalimat ("hapus latihan TWK"). */
+export const namaCakupan = (c: Cakupan, tengah = false) =>
+  `${tengah ? (c === "SKD" ? "tryout" : "latihan") : c === "SKD" ? "Tryout" : "Latihan"} ${c}`
 
 /**
  * Angka pendaftaran CPNS 2026 dari BKN. Pendaftaran dibuka 27 Nov sampai 21 Des 2026,
@@ -216,6 +232,7 @@ export interface Percobaan {
 export interface Tryout {
   id: string
   dibuat: string
+  cakupan: Cakupan
   durasiMenit: number
   bagian: BagianTryout[]
   /** Urut dari percobaan pertama; yang terakhir adalah yang sedang atau terakhir dikerjakan. */
@@ -227,6 +244,7 @@ export type RingkasPercobaan = Omit<Percobaan, "jawaban">
 export interface RingkasTryout {
   id: string
   dibuat: string
+  cakupan: Cakupan
   soalTersusun: number
   soalTotal: number
   percobaan: RingkasPercobaan[]
@@ -263,4 +281,71 @@ export function ratakan(
     }
   }
   return { soal, kunci, jawaban: kunci.map((k) => jawabanPeta[k] ?? null) }
+}
+
+// ---------- progres harian
+
+const ZONA = "Asia/Jakarta"
+/** "2026-12-02" menurut WIB, supaya latihan jam 23.30 tidak terhitung hari berikutnya. */
+export const hariWib = (waktu: string | number) => new Date(waktu).toLocaleDateString("en-CA", { timeZone: ZONA })
+
+export interface TitikHarian {
+  hari: string
+  /** Rata-rata nilai subtes ini pada hari itu. */
+  nilai: number
+  /** Berapa tryout yang dirata-rata. */
+  tryout: number
+}
+
+export interface Progres {
+  perSubtes: Record<Subtes, TitikHarian[]>
+  /** Hari berturut-turut berlatih, sampai hari ini (atau kemarin bila hari ini belum). */
+  beruntun: number
+  sudahHariIni: Subtes[]
+  /** Subtes yang paling lama tidak dilatih, jadi TWK, TIU, TKP bergiliran tiap hari. */
+  saran: Subtes
+}
+
+/**
+ * Nilai per subtes per hari dari tryout yang sudah dinilai. Hanya percobaan pertama yang dihitung:
+ * mengulang soal yang sama membuat nilai naik tanpa kemampuan ikut naik. Tryout SKD lengkap
+ * mengisi ketiga subtes, latihan satu subtes hanya subtesnya.
+ */
+export function progresHarian(daftar: Pick<RingkasTryout, "percobaan">[], sekarang: number = Date.now()): Progres {
+  const kumpul = new Map<Subtes, Map<string, number[]>>(SUBTES.map((s) => [s, new Map()]))
+  for (const t of daftar) {
+    const p = t.percobaan.find((x) => x.ke === 1)
+    if (!p?.selesai || !p.skor) continue
+    const hari = hariWib(p.selesai)
+    for (const h of p.skor) {
+      const peta = kumpul.get(h.subtes)!
+      peta.set(hari, [...(peta.get(hari) ?? []), h.nilai])
+    }
+  }
+  const perSubtes = Object.fromEntries(
+    SUBTES.map((s) => [
+      s,
+      [...kumpul.get(s)!]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([hari, n]) => ({ hari, nilai: Math.round(n.reduce((a, b) => a + b, 0) / n.length), tryout: n.length })),
+    ]),
+  ) as Record<Subtes, TitikHarian[]>
+
+  const hariIni = hariWib(sekarang)
+  const semuaHari = new Set(SUBTES.flatMap((s) => perSubtes[s].map((t) => t.hari)))
+  let beruntun = 0
+  const hari = new Date(`${hariIni}T12:00:00Z`)
+  if (!semuaHari.has(hariIni)) hari.setUTCDate(hari.getUTCDate() - 1)
+  while (semuaHari.has(hari.toISOString().slice(0, 10))) {
+    beruntun++
+    hari.setUTCDate(hari.getUTCDate() - 1)
+  }
+
+  const terakhir = (s: Subtes) => perSubtes[s].at(-1)?.hari ?? ""
+  return {
+    perSubtes,
+    beruntun,
+    sudahHariIni: SUBTES.filter((s) => terakhir(s) === hariIni),
+    saran: [...SUBTES].sort((a, b) => terakhir(a).localeCompare(terakhir(b)))[0],
+  }
 }
