@@ -364,3 +364,51 @@ export function progresHarian(daftar: Pick<RingkasTryout, "percobaan">[], sekara
     saran: [...SUBTES].sort((a, b) => terakhir(a).localeCompare(terakhir(b)))[0],
   }
 }
+
+// ---------- nilai per aspek
+
+export interface HasilAspek {
+  subtes: Subtes
+  topik: string
+  soal: number
+  nilai: number
+  maks: number
+  /** Jawaban bernilai 5: benar untuk TWK dan TIU, sikap terbaik untuk TKP. */
+  benar: number
+}
+
+/** Nilai satu soal yang sudah dijawab atau dilewati (nilai 0). */
+export type ButirNilai = { subtes: Subtes; topik: string; nilai: number }
+
+/** Menjumlah nilai per aspek, urut seperti kisi-kisi; aspek di luar kisi-kisi menyusul di belakang. */
+export function rekapAspek(butir: ButirNilai[]): HasilAspek[] {
+  const peta = new Map<string, HasilAspek>()
+  for (const b of butir) {
+    const h = peta.get(b.topik) ?? { subtes: b.subtes, topik: b.topik, soal: 0, nilai: 0, maks: 0, benar: 0 }
+    h.soal++
+    h.nilai += b.nilai
+    h.maks += 5
+    if (b.nilai === 5) h.benar++
+    peta.set(b.topik, h)
+  }
+  const urutan = (topik: string) => {
+    const i = CETAK_BIRU.findIndex((c) => c.topik === topik)
+    return i < 0 ? CETAK_BIRU.length : i
+  }
+  return [...peta.values()].sort((a, b) => urutan(a.topik) - urutan(b.topik))
+}
+
+/** Butir nilai satu percobaan, dari soal dan jawabannya yang sejajar. */
+export const butirPercobaan = (soal: Soal[], jawaban: (number | null)[]): ButirNilai[] =>
+  soal.map((s, i) => ({ subtes: s.subtes, topik: s.topik, nilai: jawaban[i] == null ? 0 : (s.pilihan[jawaban[i]]?.nilai ?? 0) }))
+
+/**
+ * Aspek dengan persentase nilai terendah. Aspek yang baru dikerjakan kurang dari `minSoal` soal
+ * dilewati, karena satu soal salah belum berarti lemah, dan aspek bernilai penuh bukan kelemahan.
+ */
+export function aspekTerlemah(hasil: HasilAspek[], n = 5, minSoal = 3): HasilAspek[] {
+  return hasil
+    .filter((h) => h.soal >= minSoal && h.nilai < h.maks)
+    .sort((a, b) => a.nilai / a.maks - b.nilai / b.maks || b.soal - a.soal)
+    .slice(0, n)
+}

@@ -2,35 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import {
-  ArrowsLeftRightIcon,
-  BankIcon,
-  BookOpenTextIcon,
   CaretDownIcon,
-  BriefcaseIcon,
-  CalculatorIcon,
   CheckCircleIcon,
-  DevicesIcon,
   ExamIcon,
-  FlagIcon,
-  GlobeHemisphereEastIcon,
-  GridNineIcon,
-  HandshakeIcon,
-  ListNumbersIcon,
-  MagnifyingGlassIcon,
-  PeaceIcon,
   PlusIcon,
-  PuzzlePieceIcon,
-  ScalesIcon,
-  ShapesIcon,
-  ShieldCheckIcon,
-  ShieldStarIcon,
-  TextAaIcon,
   TimerIcon,
   TrashIcon,
-  TreeStructureIcon,
-  UsersThreeIcon,
   XCircleIcon,
-  type Icon,
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { useKonfirmasi } from "@/components/ui/konfirmasi"
@@ -51,10 +29,12 @@ import {
   percobaanTerakhir,
   progresHarian,
   type Cakupan,
+  type HasilAspek,
   type RingkasTryout,
   type Subtes,
 } from "@/lib/latihan"
 import { Lipat } from "./kolom"
+import { AspekTerlemah, IKON_ASPEK } from "./aspek"
 import { GAYA_SUBTES, ProgresHarian } from "./progres-harian"
 import { TryoutView } from "./tryout-view"
 
@@ -73,6 +53,7 @@ export async function mintaJson<T>(url: string, init?: RequestInit): Promise<T> 
 /** Riwayat tryout dan pintu masuk ke satu tryout. */
 export function LatihanSkd() {
   const [daftar, setDaftar] = useState<RingkasTryout[] | null>(null)
+  const [aspek, setAspek] = useState<HasilAspek[]>([])
   const [dibuka, setDibuka] = useState<string | null>(null)
   const [sibuk, setSibuk] = useState(false)
   const [galat, setGalat] = useState<string | null>(null)
@@ -80,9 +61,11 @@ export function LatihanSkd() {
 
   const muat = useCallback(
     () =>
-      mintaJson<RingkasTryout[]>("/api/latihan")
-        .then(setDaftar)
-        .catch((e: Error) => setGalat(`Riwayat tryout gagal dimuat: ${e.message}`)),
+      Promise.all([
+        mintaJson<RingkasTryout[]>("/api/latihan").then(setDaftar),
+        // Nilai per aspek hanya pelengkap: bila gagal, bagiannya tidak tampil.
+        mintaJson<HasilAspek[]>("/api/latihan/aspek").then(setAspek, () => setAspek([])),
+      ]).catch((e: Error) => setGalat(`Riwayat tryout gagal dimuat: ${e.message}`)),
     [],
   )
   useEffect(() => {
@@ -167,6 +150,7 @@ export function LatihanSkd() {
       </section>
 
       {progres && <ProgresHarian progres={progres} sibuk={sibuk} onLatih={buat} />}
+      <AspekTerlemah hasil={aspek} />
 
       <section aria-label="Riwayat tryout" className="flex flex-col gap-3">
         <h3 className="font-heading text-lg font-bold">Riwayat tryout</h3>
@@ -332,29 +316,6 @@ function StatusTryout({ t }: { t: RingkasTryout }) {
   )
 }
 
-export const IKON_ASPEK: Record<string, Icon> = {
-  Nasionalisme: FlagIcon,
-  Integritas: ShieldCheckIcon,
-  "Bela negara": ShieldStarIcon,
-  "Empat konsensus kebangsaan": BankIcon,
-  "Bahasa Indonesia": TextAaIcon,
-  "Verbal: silogisme": TreeStructureIcon,
-  "Verbal: penalaran induktif": MagnifyingGlassIcon,
-  "Verbal: analitis": PuzzlePieceIcon,
-  "Numerik: berhitung": CalculatorIcon,
-  "Numerik: deret angka": ListNumbersIcon,
-  "Numerik: perbandingan kuantitatif": ScalesIcon,
-  "Numerik: soal cerita": BookOpenTextIcon,
-  "Figural: serial": ShapesIcon,
-  "Figural: analogi": ArrowsLeftRightIcon,
-  "Figural: penalaran matriks": GridNineIcon,
-  "Pelayanan publik": HandshakeIcon,
-  "Jejaring kerja": UsersThreeIcon,
-  "Sosial budaya": GlobeHemisphereEastIcon,
-  "Adaptasi terhadap perkembangan TIK": DevicesIcon,
-  Profesionalisme: BriefcaseIcon,
-  "Anti radikalisme": PeaceIcon,
-}
 
 const PALING_BANYAK = Math.max(...CETAK_BIRU.map((c) => c.jumlah))
 

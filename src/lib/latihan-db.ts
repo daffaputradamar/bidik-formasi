@@ -8,6 +8,7 @@ import {
   nilaiLatihan,
   ratakan,
   rencanaBagian,
+  type ButirNilai,
   type Cakupan,
   type HasilSubtes,
   type Percobaan,
@@ -190,4 +191,20 @@ async function tutup(tryout: Tryout, percobaan: Percobaan) {
 
 export async function hapusTryout(userId: string, id: string) {
   await db.delete(t).where(and(eq(t.id, id), eq(t.userId, userId)))
+}
+
+/**
+ * Nilai tiap soal dari percobaan pertama semua tryout yang sudah dinilai, sama seperti grafik
+ * progres. Nilai pilihan dibaca di Postgres, jadi teks soal dan pembahasan tidak ikut dikirim.
+ */
+export async function butirSemuaTryout(userId: string): Promise<ButirNilai[]> {
+  const { rows } = await db.execute<{ subtes: Subtes; topik: string; nilai: number }>(sql`
+    select ${b.subtes} as subtes, ${b.topik} as topik,
+      coalesce((s.elem -> 'pilihan' -> ((${p.jawaban} ->> (${b.urutan} || ':' || (s.idx - 1)))::int) ->> 'nilai')::int, 0) as nilai
+    from ${t}
+    join ${p} on ${p.latihanId} = ${t.id} and ${p.ke} = 1 and ${p.selesai} is not null
+    join ${b} on ${b.latihanId} = ${t.id} and ${b.soal} is not null
+    cross join lateral jsonb_array_elements(${b.soal}) with ordinality as s(elem, idx)
+    where ${t.userId} = ${userId}`)
+  return rows.map((r) => ({ subtes: r.subtes, topik: r.topik, nilai: Number(r.nilai) }))
 }

@@ -21,6 +21,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import {
   INFO_SUBTES,
+  butirPercobaan,
+  rekapAspek,
   batasWaktu,
   nilaiTotal,
   percobaanTerakhir,
@@ -30,6 +32,8 @@ import {
   type Soal,
   type Tryout,
 } from "@/lib/latihan"
+import { DaftarAspek } from "./aspek"
+import { Lipat } from "./kolom"
 import { mintaJson } from "./latihan-skd"
 
 const HURUF = "ABCDE"
@@ -412,6 +416,9 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
   const [ke, setKe] = useState(selesai.at(-1)!.ke)
   const dilihat = selesai.find((x) => x.ke === ke)!
   const { soal, jawaban } = useMemo(() => ratakan(tryout.bagian, dilihat.jawaban), [tryout.bagian, dilihat])
+  const butir = useMemo(() => butirPercobaan(soal, jawaban), [soal, jawaban])
+  const aspek = useMemo(() => rekapAspek(butir), [butir])
+  const kartu = useRef<HTMLDivElement>(null)
   const kelasNilai = (i: number) => {
     const j = jawaban[i]
     if (j == null) return "border-dashed text-muted-foreground"
@@ -481,6 +488,17 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
             </div>
           ))}
         </div>
+        <Lipat judul="Nilai per aspek" className="text-sm">
+          <p className="mt-2 text-xs text-muted-foreground">Pilih aspek untuk melompat ke soalnya yang belum bernilai penuh.</p>
+          <DaftarAspek
+            hasil={aspek}
+            onPilih={(h) => {
+              const idx = soal.flatMap((s, i) => (s.topik === h.topik ? [i] : []))
+              setNo(idx.find((i) => butir[i].nilai < 5) ?? idx[0])
+              kartu.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }}
+          />
+        </Lipat>
         {galat && (
           <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
             {galat}
@@ -500,7 +518,7 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
         />
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
+      <div ref={kartu} className="grid scroll-mt-24 gap-4 lg:grid-cols-[1fr_17rem]">
         <KartuSoal soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} dinilai />
         <Navigasi className="hidden lg:block" aktif={no} onPilih={setNo} soal={soal} kelas={kelasNilai} />
       </div>

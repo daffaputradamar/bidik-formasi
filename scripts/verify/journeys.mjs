@@ -645,6 +645,52 @@ export const JOURNEYS = {
     },
   },
 
+  "latihan-aspek": {
+    feature: "latihan-skd",
+    async run({ page, signIn, userId, ev }) {
+      // A TIU tryout: Verbal: silogisme (3 questions) then Numerik: deret angka (4). The first option is always right.
+      const soal = (topik, n) =>
+        JSON.stringify(Array.from({ length: n }, (_, i) => ({
+          subtes: "TIU", topik, tanya: `${topik} soal ${i + 1}?`, gambar: "", bahas: "Pembahasan uji.",
+          pilihan: [5, 0, 0, 0, 0].map((nilai, k) => ({ teks: `Pilihan ${k + 1}`, nilai })),
+        })))
+      const [{ id }] = await ev.db("insert into latihan (user_id, durasi_menit) values ($1, 32) returning id", [userId])
+      await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, 0, 'TIU', 'Verbal: silogisme', 3, $2), ($1, 1, 'TIU', 'Numerik: deret angka', 4, $3)", [id, soal("Verbal: silogisme", 3), soal("Numerik: deret angka", 4)])
+      const skor = (nilai) => JSON.stringify([{ subtes: "TIU", soal: 7, dijawab: 7, nilai, maks: 35, ambang: 16, lulus: nilai >= 16 }])
+      // Attempt 1: silogisme 3/3, deret 1/4 (one blank). Attempt 2 (a retry, so not counted): deret misses only its 2nd question.
+      await ev.db("insert into latihan_percobaan (latihan_id, ke, mulai, selesai, jawaban, skor) values ($1, 1, now(), now(), $2, $3), ($1, 2, now(), now(), $4, $5)", [
+        id, JSON.stringify({ "0:0": 0, "0:1": 0, "0:2": 0, "1:0": 0, "1:1": 1, "1:2": 2 }), skor(20),
+        JSON.stringify({ "0:0": 0, "0:1": 0, "0:2": 0, "1:0": 0, "1:1": 3, "1:2": 0, "1:3": 0 }), skor(30),
+      ])
+      ev.step("stored a TIU tryout: attempt 1 has silogisme 3/3 and deret angka 1/4; retry attempt 2 misses only deret question 2")
+
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      const lemah = page.getByRole("region", { name: "Aspek terlemah" })
+      await lemah.waitFor({ timeout: TIMEOUT })
+      const baris = (await lemah.getByRole("listitem").allInnerTexts()).map((x) => x.replace(/\s+/g, " ").trim())
+      expect(baris.length === 1 && /deret angka.*1\/4 benar · 25%/.test(baris[0]), `weakest list: ${baris.join(" | ")}`)
+      ev.step("Aspek terlemah lists deret angka at 1/4 benar · 25% from attempt 1 only, and leaves out silogisme at 3/3")
+      await lemah.scrollIntoViewIfNeeded()
+      await ev.shot("01-aspek-terlemah")
+
+      await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Lihat pembahasan" }).click()
+      const hasil = page.getByRole("region", { name: "Hasil tryout" })
+      await hasil.getByRole("button", { name: "Nilai per aspek" }).click()
+      const deret = hasil.getByRole("button", { name: /deret angka/ })
+      await deret.waitFor({ timeout: TIMEOUT })
+      expect(/3\/4 benar · 75%/.test(await deret.innerText()), `review row: ${await deret.innerText()}`)
+      await ev.shot("02-per-aspek")
+      await deret.click()
+      const soal5 = page.getByRole("article", { name: "Soal 5" })
+      await soal5.waitFor({ timeout: TIMEOUT })
+      await page.waitForTimeout(800)
+      expect(await soal5.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight }), "Soal 5 is scrolled into view")
+      await ev.shot("03-loncat")
+      ev.step("the review's Nilai per aspek shows the viewed attempt (deret 3/4) and jumps to its missed question, Soal 5")
+    },
+  },
+
   "latihan-skd": {
     feature: "latihan-skd",
     costsMoney: true,

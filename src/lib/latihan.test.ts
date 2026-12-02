@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { CETAK_BIRU, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
+import { CETAK_BIRU, aspekTerlemah, butirPercobaan, rekapAspek, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
 
 const soal = (s: Partial<Keluaran["soal"][number]>): Keluaran["soal"][number] => ({
   subtes: "TWK",
@@ -148,4 +148,32 @@ test("history groups by type in SKD, TWK, TIU, TKP order, newest first, numbered
     ["TWK", ["c2", "a1"]],
     ["TIU", ["d1"]],
   ])
+})
+
+describe("nilai per aspek", () => {
+  const b = (topik: string, nilai: number, subtes: "TWK" | "TIU" | "TKP" = "TIU") => ({ subtes, topik, nilai })
+
+  test("sums each aspect in blueprint order, counting full-score answers as correct", () => {
+    const hasil = rekapAspek([b("Numerik: deret angka", 5), b("Verbal: silogisme", 0), b("Numerik: deret angka", 0), b("Pelayanan publik", 4, "TKP")])
+    expect(hasil.map((h) => [h.topik, h.benar, h.soal, h.nilai, h.maks])).toEqual([
+      ["Verbal: silogisme", 0, 1, 0, 5],
+      ["Numerik: deret angka", 1, 2, 5, 10],
+      ["Pelayanan publik", 0, 1, 4, 5],
+    ])
+  })
+
+  test("a skipped question scores 0 for its aspect", () => {
+    const soal = [{ subtes: "TWK" as const, topik: "Integritas", tanya: "?", gambar: "", bahas: "", pilihan: [5, 0, 0, 0, 0].map((nilai) => ({ teks: `${nilai}`, nilai })) }]
+    expect(butirPercobaan([soal[0], soal[0]], [0, null])).toEqual([b("Integritas", 5, "TWK"), b("Integritas", 0, "TWK")])
+  })
+
+  test("the weakest aspects skip full scores and ones with too few questions to judge", () => {
+    const hasil = rekapAspek([
+      ...[5, 0, 0, 0].map((n) => b("Numerik: deret angka", n)),
+      ...[5, 5, 5].map((n) => b("Verbal: silogisme", n)),
+      ...[5, 0, 5].map((n) => b("Verbal: analitis", n)),
+      b("Figural: analogi", 0),
+    ])
+    expect(aspekTerlemah(hasil).map((h) => h.topik)).toEqual(["Numerik: deret angka", "Verbal: analitis"])
+  })
 })

@@ -4,6 +4,8 @@
 
 ## Sub-features
 
+- `aspek` is the per-aspect score: `Aspek terlemah` on the Latihan page (first attempts of all tryouts, served by `GET /api/latihan/aspek`, at least 3 questions and below full score) and `Nilai per aspek` in each review, where a row jumps to that aspect's first question below full score.
+
 - `latihan-harian` is the daily practice section: one tryout per subtes (TWK 30 soal/27 menit, TIU 35/32, TKP 45/41), a chart per subtes of the first attempt's score per WIB day, a streak, and a suggestion for the subtes practiced longest ago.
 
 - `latihan-riwayat` lists every tryout with its latest attempt's stage or score (plus `N percobaan · terbaik X` after a retry), and deletes one after the in-app `alertdialog` "Hapus tryout …?".
@@ -36,6 +38,8 @@ Preconditions:
 `pnpm verify drive latihan-konfirmasi` is free. It stores two 3-question tryouts for the test user, then checks that `Hapus` asks in an `alertdialog` (Batal keeps it, Hapus deletes it from the list and the database), and that `Akhiri dan nilai` with blank questions asks in-app, Escape keeps the tryout running and confirming scores it. It then presses `Ulangi tryout`, answers one question in attempt 2, ends it, and expects `Riwayat percobaan` with two attempts and `+5`, attempt 1's own blank answers when picked, two scored rows in `latihan_percobaan`, and `2 percobaan · terbaik 5` in the history after a reload.
 
 `pnpm verify drive latihan-harian` is free. It stores scored one-subtes tryouts (TWK 70, 85, 95 on the last three days, TIU 90 yesterday) and expects `region "Progres harian"` with `3 hari berturut-turut`, `article "Progres TWK"` at `95 / 150` with `naik 10 dari`, three chart points, and `Saran hari ini` only on TKP. Hovering the first point shows `70 / 150`. It stubs `POST /api/latihan` with a 429, presses `Latihan TKP`, and expects the body `{ cakupan: "TKP" }` and the error alert, so no AI runs.
+
+`pnpm verify drive latihan-aspek` is free. It stores a TIU tryout (silogisme 3 questions, deret angka 4) with attempt 1 at silogisme 3/3 and deret 1/4, and a retry that misses only deret question 2. It expects `region "Aspek terlemah"` to list only deret angka at `1/4 benar · 25%` (retries and full scores left out). In the review it opens `Nilai per aspek`, expects deret at `3/4 benar · 75%` for the viewed attempt, clicks it, and expects `article "Soal 5"` scrolled into view.
 
 ## Gotchas
 
