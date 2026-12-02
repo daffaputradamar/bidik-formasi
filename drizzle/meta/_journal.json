@@ -15,6 +15,13 @@
       "when": 1796031737518,
       "tag": "0001_tiresome_goblin_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796178566416,
+      "tag": "0002_latihan_rekomendasi",
+      "breakpoints": true
     }
   ]
 }

@@ -1,27 +1,37 @@
 "use client"
 
-import { useMemo, useState } from "react"
-import { MagicWandIcon, ArrowsClockwiseIcon, MapPinIcon, SparkleIcon, WarningIcon } from "@phosphor-icons/react"
+import { useEffect, useMemo, useState } from "react"
+import {
+  MagicWandIcon,
+  ArrowsClockwiseIcon,
+  ClockCounterClockwiseIcon,
+  MapPinIcon,
+  SparkleIcon,
+  TrashIcon,
+  WarningIcon,
+} from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { cn, rapi, rentangGaji } from "@/lib/utils"
-import { useLocal } from "@/hooks/use-local"
 import { WARNA_NADA, labelSaingan } from "@/lib/skor"
 import type { Profil } from "@/lib/types"
 import { PilPeluang } from "./formasi-card"
 import type { Baris } from "@/lib/nilai"
 import { Segmen, TombolSimpan } from "./kolom"
-
-interface Tersimpan {
-  ringkasan: string
-  rekomendasi: { id: string; alasan: string; perhatian: string }[]
-  dinilai: number
-  dibuat: string
-}
+import type { Generasi } from "@/lib/rekomendasi"
 
 const MAKS_KANDIDAT = 150
 const MAKS_PER_JABATAN = 6
 const PILIHAN_JUMLAH = [10, 15, 20]
+
+const tanggal = (iso: string, gaya: "long" | "medium") =>
+  new Date(iso).toLocaleString("id-ID", { dateStyle: gaya, timeStyle: "short" })
+
+async function bacaJson(res: Response) {
+  const json = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(json?.error ?? `Server membalas ${res.status}`)
+  return json
+}
 
 /**
  * Kandidat untuk AI: peluang terbaik dulu, tapi dibatasi per jabatan+instansi
@@ -49,6 +59,7 @@ export function RekomendasiAi({
   shortlist,
   onBuka,
   onSimpan,
+  saringan = "",
 }: {
   userId: string
   hasil: Baris[]
@@ -57,14 +68,37 @@ export function RekomendasiAi({
   shortlist: Record<string, string>
   onBuka: (id: string) => void
   onSimpan: (id: string) => void
+  /** Saringan pencarian yang aktif, dalam kalimat; disimpan bersama rekomendasinya. */
+  saringan?: string
 }) {
-  const [data, setData] = useLocal<Tersimpan | null>(`sscasn.rekomendasi.${userId}`, null)
+  /** Yang terbaru dulu. null selama riwayat dimuat. */
+  const [riwayat, setRiwayat] = useState<Generasi[] | null>(null)
+  const [dipilihId, setDipilihId] = useState<string | null>(null)
+  const [mauHapus, setMauHapus] = useState<string | null>(null)
   const [jumlah, setJumlah] = useState(10)
   const [sibuk, setSibuk] = useState(false)
   const [galat, setGalat] = useState<string | null>(null)
 
   const kandidat = useMemo(() => susunKandidat(hasil), [hasil])
   const byId = useMemo(() => new Map(semua.map((b) => [b.id, b])), [semua])
+  const data = riwayat?.find((g) => g.id === dipilihId) ?? riwayat?.[0] ?? null
+
+  useEffect(() => {
+    let batal = false
+    fetch("/api/ai/rekomendasi")
+      .then(bacaJson)
+      .then((r: Generasi[]) => {
+        if (!batal) setRiwayat(r)
+      })
+      .catch((e: Error) => {
+        if (batal) return
+        setRiwayat([])
+        setGalat(`Riwayat rekomendasi gagal dimuat: ${e.message}`)
+      })
+    return () => {
+      batal = true
+    }
+  }, [userId])
 
   async function buat() {
     setSibuk(true)
@@ -73,15 +107,26 @@ export function RekomendasiAi({
       const res = await fetch("/api/ai/rekomendasi", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: kandidat.map((b) => b.id), jumlah, profil }),
+        body: JSON.stringify({ ids: kandidat.map((b) => b.id), jumlah, profil, saringan }),
       })
-      const json = await res.json().catch(() => null)
-      if (!res.ok || !json?.rekomendasi) throw new Error(json?.error ?? `Server membalas ${res.status}`)
-      setData(json as Tersimpan)
+      const baru: Generasi = await bacaJson(res)
+      setRiwayat((r) => [baru, ...(r ?? [])])
+      setDipilihId(baru.id)
     } catch (e) {
-      setGalat((e as Error).message)
+      setGalat(`Rekomendasi gagal dibuat: ${(e as Error).message}`)
     } finally {
       setSibuk(false)
+    }
+  }
+
+  async function hapus(id: string) {
+    setMauHapus(null)
+    setGalat(null)
+    try {
+      await bacaJson(await fetch(`/api/ai/rekomendasi?id=${encodeURIComponent(id)}`, { method: "DELETE" }))
+      setRiwayat((r) => r?.filter((g) => g.id !== id) ?? null)
+    } catch (e) {
+      setGalat(`Rekomendasi gagal dihapus: ${(e as Error).message}`)
     }
   }
 
@@ -94,7 +139,7 @@ export function RekomendasiAi({
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
             AI membaca <b className="text-foreground">{kandidat.length} formasi</b> terbaik dari pencarianmu saat ini (tugas,
-            jumlah kursi, saingan, dan lokasi), lalu menyusun daftar pilihan beserta alasannya. Filter di tab “Cari
+            jumlah kursi, saingan, dan lokasi), lalu menyusun daftar pilihan beserta alasannya. Filter di bagian “Cari
             formasi” ikut dipakai.
           </p>
         </div>
@@ -107,7 +152,7 @@ export function RekomendasiAi({
             onChange={(v) => setJumlah(Number(v))}
             opsi={PILIHAN_JUMLAH.map((n) => ({ value: String(n), isi: n }))}
           />
-          <Button size="lg" className="sm:ml-auto" disabled={sibuk || kandidat.length === 0} onClick={buat}>
+          <Button size="lg" className="sm:ml-auto" disabled={sibuk || !riwayat || kandidat.length === 0} onClick={buat}>
             {sibuk ? <Spinner /> : data ? <ArrowsClockwiseIcon weight="bold" /> : <SparkleIcon weight="fill" />}
             {sibuk ? "AI sedang menimbang…" : data ? "Buat ulang rekomendasi" : `Pilihkan ${jumlah} terbaik`}
           </Button>
@@ -120,10 +165,66 @@ export function RekomendasiAi({
         )}
         {galat && (
           <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
-            Rekomendasi gagal dibuat: {galat}
+            {galat}
           </p>
         )}
       </section>
+
+      {riwayat && riwayat.length > 0 && data && (
+        <section aria-labelledby="judul-riwayat" className="rounded-2xl border bg-card p-4 sm:p-5">
+          <h3 id="judul-riwayat" className="flex items-center gap-2 text-sm font-bold">
+            <ClockCounterClockwiseIcon weight="bold" className="size-4" /> Riwayat rekomendasi ({riwayat.length})
+          </h3>
+          <ul className="mt-2 flex max-h-72 flex-col gap-1 overflow-y-auto">
+            {riwayat.map((g) => {
+              const aktif = g.id === data.id
+              const waktu = tanggal(g.dibuat, "medium")
+              return (
+                <li key={g.id} className={cn("flex items-start gap-1 rounded-xl", aktif && "bg-muted")}>
+                  {mauHapus === g.id ? (
+                    <div className="flex flex-1 flex-wrap items-center gap-2 p-2 text-sm">
+                      <span className="mr-auto">Hapus rekomendasi {waktu}?</span>
+                      <Button
+                        size="sm"
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/85"
+                        onClick={() => hapus(g.id)}
+                      >
+                        Ya, hapus
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setMauHapus(null)}>
+                        Batal
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <Button
+                        variant="plain"
+                        aria-current={aktif ? "true" : undefined}
+                        onClick={() => setDipilihId(g.id)}
+                        className="min-w-0 flex-1 flex-col items-stretch rounded-xl p-2 text-sm hover:bg-muted"
+                      >
+                        <span className="block font-semibold">
+                          {waktu} · {g.rekomendasi.length} pilihan
+                        </span>
+                        {g.saringan && <span className="block truncate text-xs text-muted-foreground">{g.saringan}</span>}
+                        <span className="block truncate text-muted-foreground">{g.ringkasan.split("\n")[0]}</span>
+                      </Button>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={`Hapus rekomendasi ${waktu}`}
+                        onClick={() => setMauHapus(g.id)}
+                      >
+                        <TrashIcon />
+                      </Button>
+                    </>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
       {data && (
         <>
@@ -133,12 +234,12 @@ export function RekomendasiAi({
             </p>
             <p className="mt-1 leading-relaxed">{data.ringkasan}</p>
             <p className="mt-2 text-xs opacity-75">
-              Dibuat {new Date(data.dibuat).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" })} dari{" "}
-              {data.dinilai} formasi. Buat ulang bila data dirimu atau filter berubah.
+              Dibuat {tanggal(data.dibuat, "long")} dari {data.dinilai} formasi
+              {data.saringan && <> ({data.saringan})</>}. Buat ulang bila data dirimu atau filter berubah.
             </p>
           </section>
 
-          <ol className="flex flex-col gap-3">
+          <ol aria-label="Formasi pilihan AI" className="flex flex-col gap-3">
             {data.rekomendasi.map((r, i) => {
               const f = byId.get(r.id)
               if (!f) return null

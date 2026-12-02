@@ -1,11 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk"
+import { and, desc, eq } from "drizzle-orm"
 import { ringkasAkreditasi, syaratAkreditasi } from "@/lib/akreditasi"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { z } from "zod"
 import { detailBanyak } from "@/lib/data"
 import { ketentuanUntuk } from "@/lib/aturan"
 import { aturanUntuk } from "@/lib/aturan-data"
-import { jatahHabis, pakaiJatahAi, penggunaSekarang } from "@/lib/auth"
+import { belumMasuk, jatahHabis, pakaiJatahAi, penggunaSekarang } from "@/lib/auth"
+import { db, schema } from "@/db"
+import { keGenerasi } from "@/lib/rekomendasi"
 import { tebakProvinsi } from "@/lib/wilayah"
 import type { Profil } from "@/lib/types"
 
@@ -13,6 +16,7 @@ export const maxDuration = 300
 
 const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5"
 const MAKS_KANDIDAT = 150
+const t = schema.rekomendasi
 
 const Hasil = z.object({
   ringkasan: z.string().describe("2-3 kalimat: gambaran umum pilihan yang tersedia dan saran utama"),
@@ -46,18 +50,45 @@ const SYARAT_AK = {
   tidak: "tidak diminta",
 }
 
-interface Body {
-  ids?: string[]
-  jumlah?: number
-  profil?: Profil
+const Body = z.object({
+  ids: z.array(z.string().max(100)).default([]),
+  jumlah: z.number().default(10),
+  profil: z.custom<Profil>((v) => typeof v === "object" && v !== null).optional(),
+  /** Saringan pencarian yang aktif, dalam kalimat, supaya pengguna ingat konteks tiap rekomendasi. */
+  saringan: z
+    .string()
+    .default("")
+    .transform((s) => s.trim().slice(0, 1000)),
+})
+
+/** Semua rekomendasi milik pengguna, yang terbaru dulu. */
+export async function GET() {
+  const userId = await penggunaSekarang()
+  if (!userId) return belumMasuk()
+  const rows = await db.select().from(t).where(eq(t.userId, userId)).orderBy(desc(t.dibuat))
+  return Response.json(rows.map(keGenerasi))
+}
+
+export async function DELETE(req: Request) {
+  const userId = await penggunaSekarang()
+  if (!userId) return belumMasuk()
+  const id = z.uuid().safeParse(new URL(req.url).searchParams.get("id"))
+  if (!id.success) return galat("id tidak valid", 400)
+  const hapus = await db
+    .delete(t)
+    .where(and(eq(t.userId, userId), eq(t.id, id.data)))
+    .returning({ id: t.id })
+  if (hapus.length === 0) return galat("Rekomendasi tidak ditemukan.", 404)
+  return Response.json({ ok: true })
 }
 
 export async function POST(req: Request) {
   const userId = await penggunaSekarang()
   if (!userId) return galat("Silakan masuk dulu.", 401)
-  const body = (await req.json().catch(() => null)) as Body | null
-  const ids = [...new Set(body?.ids ?? [])].slice(0, MAKS_KANDIDAT)
-  const jumlah = Math.min(20, Math.max(5, Math.round(body?.jumlah ?? 10)))
+  const body = Body.safeParse(await req.json().catch(() => null))
+  if (!body.success) return galat("Permintaan rekomendasi tidak valid.", 400)
+  const ids = [...new Set(body.data.ids)].slice(0, MAKS_KANDIDAT)
+  const jumlah = Math.min(20, Math.max(5, Math.round(body.data.jumlah)))
   if (ids.length === 0) return galat("Tidak ada formasi untuk dinilai. Longgarkan filter pencarian dulu.", 400)
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
     return galat("Fitur AI belum aktif: isi ANTHROPIC_API_KEY di file .env lalu jalankan ulang server.", 503)
@@ -91,7 +122,7 @@ export async function POST(req: Request) {
     }
   })
 
-  const p = body?.profil
+  const p = body.data.profil
   const profil = {
     jurusan: p?.jurusan || "tidak diisi",
     usia: p?.usia ?? "tidak diisi",
@@ -139,12 +170,17 @@ export async function POST(req: Request) {
       })
       .slice(0, jumlah)
 
-    return Response.json({
-      ringkasan: res.parsed_output.ringkasan,
-      rekomendasi,
-      dinilai: kandidat.length,
-      dibuat: new Date().toISOString(),
-    })
+    const [baris] = await db
+      .insert(t)
+      .values({
+        userId,
+        ringkasan: res.parsed_output.ringkasan,
+        hasil: rekomendasi,
+        dinilai: kandidat.length,
+        saringan: body.data.saringan,
+      })
+      .returning()
+    return Response.json(keGenerasi(baris))
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) {
       return galat("Kunci API Claude tidak valid. Periksa ANTHROPIC_API_KEY di file .env.", 401)
