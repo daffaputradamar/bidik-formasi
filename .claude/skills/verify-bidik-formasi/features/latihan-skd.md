@@ -1,0 +1,36 @@
+# Latihan SKD
+
+"Latihan SKD" runs full SKD tryouts like the CPNS 2026 test: 110 questions (TWK 30, TIU 35, TKP 45) in 100 minutes, following the 2026 kisi-kisi in KepmenPANRB 674/2026 and a per-aspect blueprint (`CETAK_BIRU` in `src/lib/latihan.ts`). Claude composes each tryout in 21 sections, one request per section, five at a time. Every tryout, its answers and its score are stored in the database (`latihan`, `latihan_bagian`), so the history keeps every past tryout. A panel shows CPNS 2026 applicant numbers from BKN. One tryout uses one of the user's 50 daily AI requests.
+
+## Sub-features
+
+- `latihan-riwayat` lists every tryout with its stage or score, and deletes one after a confirm.
+- `latihan-buat` creates a tryout and composes its sections in parallel. Each section request is idempotent: a composed section is never redone, a section being composed by another request answers 202, and a claim older than five minutes is taken over. Leaving the page and coming back resumes the missing sections. Failed sections show their error and a retry button.
+- `latihan-mulai` starts the 100-minute clock on the server; it runs on even if the page is closed.
+- `latihan-kerjakan` shows one question at a time with a numbered navigator per subtest. Answers save about 0.7 s after each pick, and the server rejects answers after time is up.
+- `latihan-nilai` scores on "Akhiri dan nilai" or when time runs out, stores the score, and shows per-subtest results against the official passing grades with a pembahasan per question; the navigator colours right, wrong and blank.
+- `latihan-persaingan` shows the registration snapshot and BKN's applicant estimate with sources.
+
+## How to get to it (user POV)
+
+- Press `link "Latihan SKD"` in `navigation "Navigasi utama"` (sidebar on desktop, bottom bar on phones), or open `?bagian=latihan`.
+
+## Driving it with verify.mjs
+
+Preconditions:
+
+- Baseline from [README](./README.md).
+- `ANTHROPIC_API_KEY` is set in `.env`. One run makes 21 Claude requests; get the owner's OK before running it.
+
+- **Run.** Run `pnpm verify drive latihan-skd --allow-ai`. Without `--allow-ai` the journey reports `skipped`.
+- **Create.** It opens "Latihan SKD", expects an empty history, presses `button "Buat tryout baru"`, and waits up to 15 minutes in `region "Penyusunan soal"` for `button "Mulai tryout"`. It then reads `latihan_bagian` and expects 21 sections holding 110 questions.
+- **Answer.** It presses `Mulai tryout`, expects `timer "Sisa waktu"` and 110 buttons in `navigation "Nomor soal"`, answers questions 1, 31, 56 (figural) and 66 through `article "Soal N"`, and waits for `4 dari 110 dijawab · tersimpan`.
+- **Reload.** It reloads, presses `Lanjutkan` in the history and expects the 4 answers back.
+- **Score.** It presses `Akhiri dan nilai` (accepting the confirm), expects `region "Hasil tryout"` with three subtests, reads `latihan.skor`, then returns to the history and expects `Lihat pembahasan`.
+- **Not yet scripted.** Deleting a tryout, retrying a failed section, and the time-out path.
+
+## Gotchas
+
+- The applicant numbers in `PERSAINGAN` are a snapshot from 1 Dec 2026. Registration runs until 21 Dec 2026, so update them from BKN's posts.
+- In dev, React's double effect run makes the first section requests answer 202 once; they retry after 10 s.
+- Never run this journey in a loop: there is no mock, and each run costs 21 Claude requests.

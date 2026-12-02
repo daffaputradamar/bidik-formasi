@@ -79,10 +79,22 @@ async function localCounts() {
 async function clerk(pathname, init = {}) {
   const key = e.CLERK_SECRET_KEY
   if (!key?.startsWith("sk_test_")) fail("CLERK_SECRET_KEY is missing or not a development key; refusing to touch Clerk.")
-  const r = await fetch(`https://api.clerk.com/v1${pathname}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-  })
+  // The Clerk API resets the connection now and then; a network error (not an HTTP error) is retried.
+  // Retrying is safe: the calls here only read users or mint a fresh short-lived sign-in token.
+  let r
+  for (let i = 1; ; i++) {
+    try {
+      r = await fetch(`https://api.clerk.com/v1${pathname}`, {
+        ...init,
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      })
+      break
+    } catch (err) {
+      if (i === 3) throw err
+      log(`Clerk ${pathname} network error (${err.cause?.code ?? err.message}), retry ${i}`)
+      await new Promise((ok) => setTimeout(ok, 1000 * i))
+    }
+  }
   const body = await r.json()
   if (!r.ok) fail(`Clerk ${pathname} -> ${r.status} ${JSON.stringify(body).slice(0, 300)}`)
   return body
@@ -111,7 +123,7 @@ export async function signInUrl() {
 async function resetTestUserData(userId) {
   return withDb(LOCAL_DB, async (c) => {
     const out = {}
-    for (const t of ["shortlist", "profil", "ai_pemakaian"]) {
+    for (const t of ["shortlist", "profil", "ai_pemakaian", "rekomendasi", "latihan"]) {
       out[t] = (await c.query(`delete from ${t} where user_id = $1`, [userId])).rowCount
     }
     return out

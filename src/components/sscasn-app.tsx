@@ -1,17 +1,7 @@
 "use client"
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
-import { useTheme } from "next-themes"
-import { UserButton } from "@clerk/nextjs"
-import {
-  HeartIcon,
-  MagnifyingGlassIcon,
-  MoonIcon,
-  PencilSimpleIcon,
-  SparkleIcon,
-  SunIcon,
-  TrashIcon,
-} from "@phosphor-icons/react"
+import { HeartIcon, MagnifyingGlassIcon, SparkleIcon, TrashIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -30,9 +20,10 @@ import { DetailSheet } from "./detail-sheet"
 import { AiSheet } from "./ai-sheet"
 import type { KonteksAi } from "@/lib/ai/peristiwa"
 import { RekomendasiAi } from "./rekomendasi-ai"
-import { Merek } from "./merek"
+import { LatihanSkd } from "./latihan-skd"
+import { AppShell, useBagian } from "./app-shell"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
-import { Cek, Lipat, Pilih, PilihChip, Segmen } from "./kolom"
+import { Cek, Lipat, Pilih, PilihChip } from "./kolom"
 
 const HALAMAN = 40
 const MAKS_FOKUS = 20
@@ -70,7 +61,7 @@ export function SscasnApp({ userId }: { userId: string }) {
       .catch((e) => setGalatSimpan(`Shortlist gagal dimuat (${e.message}).`))
   }, [])
 
-  const [tab, setTab] = useState<"jelajah" | "ai" | "shortlist">("jelajah")
+  const [tab, setTab] = useBagian()
   const [q, setQ] = useState("")
   const qTunda = useDeferredValue(q)
   const [instansi, setInstansi] = useState("")
@@ -88,7 +79,6 @@ export function SscasnApp({ userId }: { userId: string }) {
   const [dibuka, setDibuka] = useState<string | null>(null)
   const [bukaAi, setBukaAi] = useState(false)
   const [konteksAi, setKonteksAi] = useState<KonteksAi>({ judul: "Semua formasi", fokus: [], saringan: "" })
-  const { resolvedTheme, setTheme } = useTheme()
 
   useEffect(() => {
     fetch("/api/formasi")
@@ -197,96 +187,78 @@ export function SscasnApp({ userId }: { userId: string }) {
   const akreditasiSaya = ringkasAkreditasi(profil.akreditasi)
   const filterLain = [!hanyaJurusan, !hanyaUsia && profil.usia != null, !hanyaAkreditasi && (akreditasiSaya != null || profil.ipk != null)].filter(Boolean).length
 
-  return (
-    <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-5 p-4 sm:p-8">
-      <header className="flex items-center justify-between gap-3">
-        <Merek />
-        <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Ganti tampilan terang/gelap"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-        >
-          <SunIcon weight="duotone" className="size-5 dark:hidden" />
-          <MoonIcon weight="duotone" className="hidden size-5 dark:block" />
-        </Button>
-        <UserButton />
-        </div>
-      </header>
+  const prioritas = (prioritasAktif(profil.bobot)?.judul ?? "pengaturan sendiri").toLowerCase()
+  const siap = data != null && profilSiap
 
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-secondary p-5 text-secondary-foreground sm:p-7">
-        <div className="max-w-2xl">
-          <h1 className="font-heading text-3xl leading-[1.1] font-extrabold tracking-tight sm:text-4xl">
-            Temukan formasi yang paling pas untukmu
-          </h1>
-          {!profilSiap ? (
-            <p className="mt-2 text-base opacity-70">Memuat data dirimu…</p>
-          ) : (
-          <p className="mt-2 text-base">
-            Untuk lulusan <b>{profil.jurusan ? rapi(profil.jurusan) : "semua jurusan"}</b>
+  return (
+    <AppShell
+      bagian={tab}
+      onPindah={setTab}
+      jumlahPilihanku={tersimpan.length}
+      onUbahProfil={() => setBukaProfil(true)}
+      profil={
+        !profilSiap ? (
+          <p className="opacity-70">Memuat data dirimu…</p>
+        ) : (
+          <>
+            <p className="leading-snug font-bold">{profil.jurusan ? rapi(profil.jurusan) : "Semua jurusan"}</p>
+            <ul className="mt-1.5 flex flex-col gap-0.5 opacity-85">
+              {profil.usia != null && <li>Usia {profil.usia} tahun</li>}
+              {akreditasiSaya && <li>Akreditasi {akreditasiSaya}</li>}
+              {profil.ipk != null && <li>IPK {rapiIpk(profil.ipk)}</li>}
+              <li>Penempatan {prefLokasi.join(", ") || "di mana saja"}</li>
+              <li>Mengutamakan {prioritas}</li>
+            </ul>
+          </>
+        )
+      }
+      deskripsi={
+        tab !== "jelajah" ? undefined : !profilSiap ? (
+          <p>Memuat data dirimu…</p>
+        ) : (
+          <p>
+            Untuk lulusan <b className="text-foreground">{profil.jurusan ? rapi(profil.jurusan) : "semua jurusan"}</b>
             {profil.usia != null && (
               <>
-                , usia <b>{profil.usia} tahun</b>
+                , usia <b className="text-foreground">{profil.usia} tahun</b>
               </>
             )}
             {akreditasiSaya && (
               <>
-                , akreditasi <b>{akreditasiSaya}</b>
+                , akreditasi <b className="text-foreground">{akreditasiSaya}</b>
               </>
             )}
             {profil.ipk != null && (
               <>
-                , IPK <b>{rapiIpk(profil.ipk)}</b>
+                , IPK <b className="text-foreground">{rapiIpk(profil.ipk)}</b>
               </>
             )}
-            , penempatan <b>{prefLokasi.join(", ") || "di mana saja"}</b>. Mengutamakan{" "}
-            <b>{(prioritasAktif(profil.bobot)?.judul ?? "pengaturan sendiri").toLowerCase()}</b>.
+            , penempatan <b className="text-foreground">{prefLokasi.join(", ") || "di mana saja"}</b>. Mengutamakan{" "}
+            <b className="text-foreground">{prioritas}</b>.
           </p>
-          )}
-        </div>
-        <Button size="lg" onClick={() => setBukaProfil(true)}>
-          <PencilSimpleIcon weight="bold" /> Ubah data diri
-        </Button>
-      </section>
-
+        )
+      }
+      aksi={
+        !siap ? null : tab === "jelajah" ? (
+          <Button onClick={() => tanyaAi("Pencarianmu saat ini", [])}>
+            <SparkleIcon weight="fill" /> Tanya AI
+          </Button>
+        ) : tab === "pilihanku" && tersimpan.length > 0 ? (
+          <Button onClick={() => tanyaAi(`${tersimpan.length} formasi di Pilihanku`, tersimpan)}>
+            <SparkleIcon weight="fill" /> Minta AI bantu memilih
+          </Button>
+        ) : null
+      }
+    >
       {galatSimpan && (
         <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
           {galatSimpan}
         </p>
       )}
 
-      <Segmen
-        label="Bagian"
-        testId="bagian"
-        value={tab}
-        onChange={setTab}
-        className="overflow-x-auto"
-        opsi={[
-          { value: "jelajah", isi: "Cari formasi" },
-          {
-            value: "ai",
-            isi: (
-              <>
-                <SparkleIcon weight="fill" className="size-4 text-primary" /> Rekomendasi AI
-              </>
-            ),
-          },
-          {
-            value: "shortlist",
-            isi: (
-              <>
-                <HeartIcon weight="fill" className="size-4 text-rose-500" /> Pilihanku
-                {tersimpan.length > 0 && (
-                  <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">{tersimpan.length}</span>
-                )}
-              </>
-            ),
-          },
-        ]}
-      />
-
-      {!data || !profilSiap ? (
+      {tab === "latihan" ? (
+        <LatihanSkd />
+      ) : !siap ? (
         <p className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
           <Spinner /> Sedang menyiapkan daftar formasi…
         </p>
@@ -388,15 +360,10 @@ export function SscasnApp({ userId }: { userId: string }) {
             </Lipat>
           </section>
 
-          <section className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-base">
-              Ada <b>{hasil.length.toLocaleString("id-ID")} formasi</b> yang cocok, dengan total{" "}
-              <b>{ringkas.kursi.toLocaleString("id-ID")} kursi</b>.
-            </p>
-            <Button onClick={() => tanyaAi("Pencarianmu saat ini", [])}>
-              <SparkleIcon weight="fill" /> Tanya AI
-            </Button>
-          </section>
+          <p className="text-base">
+            Ada <b>{hasil.length.toLocaleString("id-ID")} formasi</b> yang cocok, dengan total{" "}
+            <b>{ringkas.kursi.toLocaleString("id-ID")} kursi</b>.
+          </p>
 
           {ringkas.perInstansi.length > 1 && (
             <div className="-mt-2 flex flex-wrap gap-1.5">
@@ -406,10 +373,11 @@ export function SscasnApp({ userId }: { userId: string }) {
                   variant="outline"
                   size="sm"
                   onClick={() => setInstansi(nama)}
-                  className="rounded-full font-normal"
+                  className="max-w-full rounded-full font-normal"
                   title={`${x.n} formasi`}
                 >
-                  {nama} <span className="text-muted-foreground">· {x.kursi.toLocaleString("id-ID")} kursi</span>
+                  <span className="truncate">{nama}</span>{" "}
+                  <span className="shrink-0 text-muted-foreground">· {x.kursi.toLocaleString("id-ID")} kursi</span>
                 </Button>
               ))}
             </div>
@@ -458,6 +426,7 @@ export function SscasnApp({ userId }: { userId: string }) {
           shortlist={shortlist}
           onBuka={setDibuka}
           onSimpan={toggleSimpan}
+          saringan={saringanTeks}
         />
       ) : tersimpan.length === 0 ? (
         <div className="rounded-3xl border border-dashed p-12 text-center">
@@ -473,14 +442,9 @@ export function SscasnApp({ userId }: { userId: string }) {
         </div>
       ) : (
         <>
-          <section className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-base">
-              <b>{tersimpan.length} formasi</b> tersimpan, diurutkan dari peluang terbaik.
-            </p>
-            <Button onClick={() => tanyaAi(`${tersimpan.length} formasi di Pilihanku`, tersimpan)}>
-              <SparkleIcon weight="fill" /> Minta AI bantu memilih
-            </Button>
-          </section>
+          <p className="text-base">
+            <b>{tersimpan.length} formasi</b> tersimpan, diurutkan dari peluang terbaik.
+          </p>
           <div className="flex flex-col gap-3">
             {tersimpan.map((f, i) => {
               const s = labelSaingan(f.nJurusan, f.semuaJurusan)
@@ -584,7 +548,7 @@ export function SscasnApp({ userId }: { userId: string }) {
         }}
         onClose={() => setBukaAi(false)}
       />
-    </div>
+    </AppShell>
   )
 }
 

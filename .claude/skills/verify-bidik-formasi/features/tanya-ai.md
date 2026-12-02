@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `chat-open` opens from `Tanya AI` next to the result count (context: current filters), from `Minta pendapat AI` in a detail panel (context: that formasi), and from `Minta AI bantu memilih` in Pilihanku (context: saved formasi).
+- `chat-open` opens from `Tanya AI` in the Cari formasi page heading (context: current filters), from `Minta pendapat AI` in a detail panel (context: that formasi), and from `Minta AI bantu memilih` in the Pilihanku page heading (context: saved formasi).
 - `chat-steps` shows each search as a line such as `Mencari formasi (Jawa Timur): 120 cocok`.
 - `chat-cards` shows recommended formasi as cards with a heart and `Lihat selengkapnya`.
 - `chat-sources` shows `Mencari di internet: …` steps and a `region "Sumber dari internet"` with the cited links under an answer that used the web.

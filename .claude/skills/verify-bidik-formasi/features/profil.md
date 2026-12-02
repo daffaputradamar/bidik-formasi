@@ -1,6 +1,6 @@
 # Profile panel
 
-The profile panel asks five questions (major, age, campus akreditasi, preferred provinces, what matters most) that drive which formasi match and how they are rated. It opens by itself on a first visit, saves to the user's account, and its summary appears in the sentence under the page heading.
+The profile panel asks five questions (major, age, campus akreditasi, preferred provinces, what matters most) that drive which formasi match and how they are rated. It opens by itself on a first visit, saves to the user's account, and its summary appears in the sentence under the "Cari formasi" heading and in the sidebar card.
 
 ## Sub-features
 
@@ -16,7 +16,7 @@ The profile panel asks five questions (major, age, campus akreditasi, preferred 
 ## How to get to it (user POV)
 
 - Sign in to an account with no saved profile: the panel opens by itself.
-- Press `Ubah data diri` in the page heading.
+- Press `Ubah data diri` in the sidebar's "Data diriku" card (desktop) or the pencil button in the top bar (phones).
 - Press `Periksa data diri` in the empty state when a search finds nothing.
 
 ## Driving it with verify.mjs

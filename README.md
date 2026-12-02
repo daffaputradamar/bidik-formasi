@@ -65,6 +65,7 @@ ada di database, atau aturan khusus jabatan yang tidak cocok dengan jabatan mana
 | Deteksi provinsi dari nama unit kerja | `src/lib/wilayah.ts` |
 | Kiriman daftar formasi yang dipadatkan | `src/lib/payload.ts` |
 | Claude: tanya-jawab (streaming) dan rekomendasi terstruktur | `src/app/api/ai/` |
+| Latihan SKD: kisi-kisi dan ambang batas 2026, angka pelamar BKN, penilaian | `src/lib/latihan.ts`, `src/app/api/ai/latihan/`, `src/components/latihan-skd.tsx` |
 | Layar utama, halaman sambutan | `src/components/sscasn-app.tsx`, `src/components/sambutan.tsx` |
 
 Shortlist, catatan, dan data diri tersimpan per akun di database. Daftar formasi bersifat publik dan disimpan CDN 10 menit.

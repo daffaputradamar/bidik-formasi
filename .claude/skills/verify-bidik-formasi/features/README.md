@@ -38,3 +38,4 @@ Each feature file starts with an H1 title and one paragraph describing the behav
 - [Akreditasi and IPK](./akreditasi.md): akreditasi and IPK in the profile, per-instansi announcement rules on cards, filter, detail section; journey `akreditasi`.
 - [Tanya AI chat](./tanya-ai.md): chat that searches every formasi with tools and shows cards and follow-ups; journey `tanya-ai`, paid, opt-in.
 - [AI recommendations](./rekomendasi-ai.md): ranked 10/15/20 picks from Claude; journey `rekomendasi-ai`, paid, opt-in.
+- [Latihan SKD](./latihan-skd.md): full 110-question SKD tryouts stored per user with history, scored against the 2026 passing grades, with applicant numbers; journey `latihan-skd`, paid (21 Claude requests), opt-in.

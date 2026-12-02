@@ -1,6 +1,6 @@
 ---
 name: verify-bidik-formasi
-description: Drive the Bidik Formasi web app (Next.js, Clerk sign-in, CASN 2026 formasi finder) in a real Chrome as a signed-in test user and capture proof. Use whenever a change to search, filters, formasi cards, the detail panel, Pilihanku, the profile panel or the AI recommendations must be shown working in the running app, not only in unit tests.
+description: Drive the Bidik Formasi web app (Next.js, Clerk sign-in, CASN 2026 formasi finder) in a real Chrome as a signed-in test user and capture proof. Use whenever a change to search, filters, formasi cards, the detail panel, Pilihanku, the profile panel or the AI recommendations or Latihan SKD must be shown working in the running app, not only in unit tests.
 ---
 
 # Verify Bidik Formasi
@@ -91,4 +91,4 @@ It stops only the process this harness started (the pid in `verify-state.json`, 
 - **Two dev servers.** Next 16 refuses a second `next dev` in the same folder. The verification instance works only because of `NEXT_DIST_DIR` in `next.config.ts`; keep that line.
 - **First visit.** With no saved profile, the profile panel opens by itself once the profile request settles, a moment after sign-in, and makes the rest of the page inert until it closes. Journeys wait for it and close it; a journey that clicks before then hangs on an inert element.
 - **Debounced saves.** Notes and profile changes save about 0.7 s after the last keystroke. Wait about 1.5 s before reading the database.
-- **AI quota.** Each `rekomendasi-ai`, `tanya-ai` or `tanya-ai-sumber` run uses one of the test user's 50 daily AI requests and costs real money; cleanup resets the count.
+- **AI quota.** Each `rekomendasi-ai`, `tanya-ai`, `tanya-ai-sumber` or `latihan-skd` run uses one of the test user's 50 daily AI requests and costs real money; cleanup resets the count.

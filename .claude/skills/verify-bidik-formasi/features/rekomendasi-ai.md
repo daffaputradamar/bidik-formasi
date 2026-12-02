@@ -12,7 +12,7 @@ The "Rekomendasi AI" section asks Claude to rank the best 10, 15 or 20 formasi f
 
 ## How to get to it (user POV)
 
-- Press `radio /Rekomendasi AI/` in `radiogroup "Bagian"`.
+- Press `link "Rekomendasi AI"` in `navigation "Navigasi utama"` (sidebar on desktop, bottom bar on phones), or open `?bagian=ai`.
 - Press `Minta AI pilihkan dari 20 teratas` in "Cari formasi", or `Minta pendapat AI` in a detail panel, for the chat panel.
 
 ## Driving it with verify.mjs

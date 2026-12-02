@@ -15,8 +15,8 @@ The "Cari formasi" section lists every formasi that fits the user's profile, rat
 
 ## How to get to it (user POV)
 
-- Sign in; "Cari formasi" is the default section.
-- Press `radio "Cari formasi"` in `radiogroup "Bagian"` from another section.
+- Sign in; "Cari formasi" is the default section (`?bagian=jelajah` or no query).
+- Press `link "Cari formasi"` in `navigation "Navigasi utama"` (sidebar on desktop, bottom bar on phones) from another section; the active link has `aria-current="page"`.
 
 ## Driving it with verify.mjs
 

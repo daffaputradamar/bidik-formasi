@@ -22,12 +22,12 @@ Preconditions:
 
 - Baseline from [README](./README.md).
 
-- **Profile.** Run `pnpm verify drive akreditasi`. In the first-visit panel it picks `A / Unggul` in `combobox "Perguruan tinggi"`, `B / Baik Sekali` in `combobox "Program studi"`, and types `2,80` in `textbox "IPK"`. The hero then reads `akreditasi kampus A, prodi B, IPK 2,80`, and the `profil` row has `akreditasi: { pt: "unggul", prodi: "baik-sekali", cumlaude: false }` and `ipk: 2.8` (`02-db-profil.json`).
+- **Profile.** Run `pnpm verify drive akreditasi`. In the first-visit panel it picks `A / Unggul` in `combobox "Perguruan tinggi"`, `B / Baik Sekali` in `combobox "Program studi"`, and types `2,80` in `textbox "IPK"`. The sentence under the "Cari formasi" heading then reads `akreditasi kampus A, prodi B, IPK 2,80`, and the `profil` row has `akreditasi: { pt: "unggul", prodi: "baik-sekali", cumlaude: false }` and `ipk: 2.8` (`02-db-profil.json`).
 - **Card.** The first card shows an announcement minimum with `IPK min.`.
 - **IPK filter.** Unticking the akreditasi/IPK checkbox raises the count (with the 1 Dec 2026 data, 228 to 877, because most instansi ask for IPK 3,00); ticking it again restores it.
 - **Lulusan Terbaik.** With `Hanya yang menerima jurusanku` unticked and `Jenis formasi` = `Lulusan Terbaik`, `Belum ada formasi yang cocok` appears. Unticking the checkbox brings back about 100, each showing `A / Unggul + cum laude` and the warning.
 - **Detail.** The first one's panel has heading `Syarat akreditasi & IPK`, `belum memenuhi`, and a `Pengumuman resmi …` link.
-- **Reload.** The hero still shows the akreditasi.
+- **Reload.** The sentence under the heading still shows the akreditasi.
 - **Not yet scripted.** The cum laude checkbox, the `memenuhi` case, jabatan-specific rules (Mahkamah Agung, Kemenkeu) and `ak-ai`.
 
 ## Gotchas

@@ -45,6 +45,13 @@ async function chip(page, group, option) {
   await page.waitForFunction((el) => el.getAttribute("aria-pressed") === "true", await tombol.elementHandle(), { timeout: TIMEOUT })
 }
 
+// Opens a section from the main navigation (sidebar on desktop, bottom bar on phones).
+async function buka(page, name) {
+  const link = page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name })
+  await link.click()
+  await page.waitForFunction((el) => el.getAttribute("aria-current") === "page", await link.elementHandle(), { timeout: TIMEOUT })
+}
+
 async function pick(page, label, option) {
   await page.getByRole("combobox", { name: label, exact: true }).click()
   const cari = page.getByRole("combobox", { name: `Cari ${label.toLowerCase()}` })
@@ -180,7 +187,8 @@ export const JOURNEYS = {
       ev.step(`saved "${nama}" with its heart`)
       await ev.shot("01-saved")
 
-      await page.getByRole("radio", { name: /Pilihanku/ }).click()
+      await buka(page, /Pilihanku/)
+      expect(new URL(page.url()).searchParams.get("bagian") === "pilihanku", `URL after opening Pilihanku: ${page.url()}`)
       const catatan = page.getByRole("textbox", { name: `Catatanku untuk ${nama}` })
       await catatan.waitFor({ timeout: TIMEOUT })
       await catatan.fill("catatan dari verifikasi")
@@ -191,11 +199,10 @@ export const JOURNEYS = {
       ev.step("note typed in Pilihanku is stored")
 
       await page.reload()
-      await page.getByRole("radio", { name: /Pilihanku/ }).click()
       const lagi = page.getByRole("textbox", { name: `Catatanku untuk ${nama}` })
       await lagi.waitFor({ timeout: 60_000 })
       expect((await lagi.inputValue()) === "catatan dari verifikasi", "note lost after reload")
-      ev.step("note survives a reload")
+      ev.step("reload stays on Pilihanku (?bagian=pilihanku) and the note survives")
       await ev.shot("03-after-reload")
 
       await page.getByRole("button", { name: "Hapus", exact: true }).click()
@@ -205,6 +212,10 @@ export const JOURNEYS = {
       expect(sisa[0].n === 0, `shortlist rows left: ${sisa[0].n}`)
       ev.step("Hapus empties Pilihanku and removes the row")
       await ev.shot("04-removed")
+
+      await page.goBack()
+      await page.getByRole("heading", { level: 1, name: "Cari formasi" }).waitFor({ timeout: TIMEOUT })
+      ev.step("the back button returns to Cari formasi")
     },
   },
 
@@ -356,7 +367,7 @@ export const JOURNEYS = {
     costsMoney: true,
     async run({ page, signIn, ev }) {
       await signInAndDismiss({ page, signIn, ev })
-      await page.getByRole("radio", { name: /Rekomendasi AI/ }).click()
+      await buka(page, /Rekomendasi AI/)
       await page.getByRole("radiogroup", { name: "Jumlah pilihan" }).getByRole("radio", { name: "10" }).click()
       await page.getByRole("button", { name: /Pilihkan 10 terbaik/ }).click()
       ev.step("asked Claude for 10 recommendations")
@@ -365,6 +376,72 @@ export const JOURNEYS = {
       expect(n === 10, `got ${n} recommendations`)
       ev.step(`${n} recommendations listed`)
       await ev.shot("01-rekomendasi")
+    },
+  },
+  "latihan-skd": {
+    feature: "latihan-skd",
+    costsMoney: true,
+    async run({ page, signIn, userId, ev }) {
+      page.on("dialog", (d) => d.accept())
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      await page.getByText(/orang per kursi/).waitFor({ timeout: TIMEOUT })
+      await page.getByText("Belum ada tryout.").waitFor({ timeout: TIMEOUT })
+      await ev.shot("01-latihan-awal")
+
+      await page.getByRole("button", { name: "Buat tryout baru" }).click()
+      await page.getByRole("region", { name: "Penyusunan soal" }).waitFor({ timeout: TIMEOUT })
+      ev.step("created a tryout; Claude composes it section by section")
+      await page.getByText(/^\d+ dari 110 soal tersusun/).waitFor({ timeout: TIMEOUT })
+      await ev.shot("02-menyusun")
+      await page.getByRole("button", { name: "Mulai tryout" }).waitFor({ timeout: 900_000 })
+      const [bagian] = await ev.db(
+        "select count(*)::int as n, sum(jsonb_array_length(soal))::int as soal from latihan_bagian b join latihan l on l.id = b.latihan_id where l.user_id = $1 and b.soal is not null",
+        [userId],
+      )
+      expect(bagian.n === 21 && bagian.soal === 110, `stored ${bagian.n} sections with ${bagian.soal} questions`)
+      ev.step("all 21 sections stored, 110 questions")
+
+      await page.getByRole("button", { name: "Mulai tryout" }).click()
+      const nomor = page.getByRole("navigation", { name: "Nomor soal" }).getByRole("button")
+      await page.getByRole("timer", { name: "Sisa waktu" }).waitFor({ timeout: TIMEOUT })
+      expect((await nomor.count()) === 110, `navigator has ${await nomor.count()} numbers`)
+      for (const n of [1, 31, 56, 66]) {
+        await page.getByRole("button", { name: `Soal ${n}`, exact: true }).click()
+        const kartu = page.getByRole("article", { name: `Soal ${n}` })
+        expect((await kartu.getByRole("radio").count()) === 5, `question ${n} does not have 5 options`)
+        await kartu.locator("label").first().click()
+      }
+      await page.getByText(/4 dari 110 dijawab · menyimpan/).waitFor({ timeout: TIMEOUT })
+      await page.getByRole("button", { name: "Soal 56", exact: true }).click()
+      await page.getByText(/4 dari 110 dijawab · tersimpan/).waitFor({ timeout: TIMEOUT })
+      const [disimpan] = await ev.db("select jawaban from latihan where user_id = $1", [userId])
+      expect(Object.keys(disimpan.jawaban).length === 4, `stored ${Object.keys(disimpan.jawaban).length} answers`)
+      ev.step("answered questions 1 (TWK), 31 (TIU verbal), 56 (TIU figural) and 66 (TKP); 4 answers stored")
+      await ev.shot("03-figural")
+
+      // A pick made just before a reload must still be saved.
+      await page.getByRole("button", { name: "Soal 2", exact: true }).click()
+      await page.getByRole("article", { name: "Soal 2" }).locator("label").first().click()
+      await page.reload()
+      await page.getByRole("button", { name: "Lanjutkan" }).click()
+      await page.getByText(/5 dari 110 dijawab/).waitFor({ timeout: 60_000 })
+      ev.step("after a reload the tryout reopens from the history with all 5 answers, including the one picked just before the reload")
+
+      await page.getByRole("button", { name: "Akhiri dan nilai" }).click()
+      const hasil = page.getByRole("region", { name: "Hasil tryout" })
+      await hasil.waitFor({ timeout: TIMEOUT })
+      expect((await hasil.getByText(/^Ambang \d+ · \d+\/\d+ dijawab$/).count()) === 3, "not all three subtests scored")
+      const [row] = await ev.db("select skor, selesai from latihan where user_id = $1", [userId])
+      expect(row.selesai && row.skor.length === 3, "score not stored")
+      ev.step(`scored and stored: ${row.skor.map((h) => `${h.subtes} ${h.nilai}`).join(", ")}`)
+      await page.getByText(/^Nilaimu \d dari 5$/).waitFor({ timeout: TIMEOUT })
+      await ev.shot("04-hasil")
+
+      await page.getByRole("button", { name: "Riwayat tryout" }).click()
+      await page.getByRole("button", { name: "Lihat pembahasan" }).waitFor({ timeout: TIMEOUT })
+      ev.step("the finished tryout is listed in the history with its score")
+      await ev.shot("05-riwayat")
     },
   },
 }
