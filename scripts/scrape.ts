@@ -5,7 +5,13 @@ import "dotenv/config"
 import { getTableColumns, notInArray, sql } from "drizzle-orm"
 import { db, schema } from "../src/db"
 
-const SOURCE = "https://api-rekrutmen.bkn.go.id/portal/api/spf"
+const API = "https://api-rekrutmen.bkn.go.id/portal/api"
+const SOURCE = `${API}/spf`
+const HEADERS = {
+  "User-Agent": "Mozilla/5.0",
+  Origin: "https://sscasn.bkn.go.id",
+  Referer: "https://sscasn.bkn.go.id/",
+}
 
 interface Mentah {
   id: string
@@ -35,23 +41,31 @@ const pecah = (s: string | null) =>
     .map((x) => x.trim())
     .filter(Boolean)
 
-async function main() {
-  console.log("Mengambil data dari", SOURCE)
-  const res = await fetch(SOURCE, {
-    headers: {
-      "User-Agent": "Mozilla/5.0",
-      Origin: "https://sscasn.bkn.go.id",
-      Referer: "https://sscasn.bkn.go.id/",
-    },
-  })
-  if (!res.ok) throw new Error(`SSCASN API membalas ${res.status}`)
-  const json = (await res.json()) as { error: boolean; message?: string; data: Mentah[] }
+/** GET ke API portal; gagal keras bila balasannya bukan daftar data yang berisi. */
+async function ambil<T>(url: string): Promise<T[]> {
+  const res = await fetch(url, { headers: HEADERS })
+  if (!res.ok) throw new Error(`SSCASN API ${url} membalas ${res.status}`)
+  const json = (await res.json()) as { error: boolean; message?: string; data: T[] }
   if (json.error !== false || !Array.isArray(json.data) || json.data.length === 0) {
-    throw new Error(`Respons tidak terduga: ${json.message ?? "tanpa data"}`)
+    throw new Error(`Respons tidak terduga dari ${url}: ${json.message ?? "tanpa data"}`)
+  }
+  return json.data
+}
+
+async function main() {
+  // Sejak Desember 2026 portal memisahkan formasi per seleksi (event): /spf/<event_id>.
+  // Semua seleksi diambil; bila satu saja gagal, tidak ada yang ditulis, supaya formasi seleksi
+  // itu tidak ikut terhapus sebagai "sudah hilang dari portal".
+  const events = await ambil<{ event_id: string; nama_event: string }>(`${API}/event`)
+  const data: Mentah[] = []
+  for (const e of events) {
+    const rows = await ambil<Mentah>(`${SOURCE}/${e.event_id}`)
+    console.log(`${e.nama_event}: ${rows.length} formasi`)
+    data.push(...rows)
   }
 
   const syarat = new Map<string, typeof schema.persyaratan.$inferInsert>()
-  const baris: (typeof schema.formasi.$inferInsert)[] = json.data.map((r) => {
+  const baris: (typeof schema.formasi.$inferInsert)[] = data.map((r) => {
     for (const p of r.persyaratan ?? []) {
       if (!syarat.has(p.id)) syarat.set(p.id, { id: p.id, nama: p.nama, wajib: p.mandatory === 1 })
     }
