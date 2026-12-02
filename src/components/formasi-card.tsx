@@ -1,9 +1,10 @@
 "use client"
 
-import { GraduationCapIcon, IdentificationCardIcon, MapPinIcon, TranslateIcon, UsersThreeIcon, ScalesIcon, WalletIcon, CaretRightIcon } from "@phosphor-icons/react"
+import { GraduationCapIcon, IdentificationCardIcon, MapPinIcon, TranslateIcon, UsersThreeIcon, ScalesIcon, WalletIcon, CaretRightIcon, UserListIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { TombolSimpan } from "./kolom"
 import { cn, rapi, rapiIpk, rentangGaji } from "@/lib/utils"
+import { rapiPelamar } from "@/lib/pelamar"
 import { WARNA_NADA, labelPeluang, labelSaingan } from "@/lib/skor"
 import type { Baris } from "@/lib/nilai"
 import type { SyaratAkreditasi } from "@/lib/akreditasi"
@@ -115,6 +116,15 @@ export function FormasiCard({
               <span className="text-muted-foreground"> · {s.rinci}</span>
             </span>
           </li>
+          {f.pelamar && (
+            <li className="flex items-center gap-2">
+              <UserListIcon weight="duotone" className="size-[18px] shrink-0 text-muted-foreground" />
+              <span>
+                <b>{rapiPelamar(f.pelamar).orang} orang</b> melamar di instansi ini
+                <span className="text-muted-foreground"> · {rapiPelamar(f.pelamar).perKursi} per kursi</span>
+              </span>
+            </li>
+          )}
           <li className="flex items-center gap-2">
             <IdentificationCardIcon weight="duotone" className="size-[18px] shrink-0 text-muted-foreground" />
             <span>

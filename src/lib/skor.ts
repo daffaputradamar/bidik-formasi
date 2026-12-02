@@ -1,4 +1,4 @@
-import { teksPelamar, type PersainganInstansi } from "./pelamar"
+import type { PersainganInstansi } from "./pelamar"
 import type { Bobot } from "./types"
 
 export interface RincianSkor {
@@ -77,7 +77,7 @@ export function labelSaingan(f: Saingan): { teks: string; rinci: string; nada: N
   const v = f.skor.saingan
   const nada: Nada = v >= 60 ? "good" : v >= 35 ? "fair" : "hard"
   const teks = { good: "Saingan sedikit", fair: "Saingan sedang", hard: "Saingan banyak" }[nada]
-  return { teks, rinci: `${jurusan.rinci}, ${teksPelamar(f.pelamar)}`, nada }
+  return { ...jurusan, teks, nada }
 }
 
 export const WARNA_NADA: Record<Nada, { pil: string; teks: string; isi: string }> = {

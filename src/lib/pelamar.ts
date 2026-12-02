@@ -84,9 +84,13 @@ export function petaPersaingan(rows: { instansi: string; event: string; jumlah: 
   }
 }
 
-/** "0,8 pendaftar per kursi di instansinya" */
-export function teksPelamar(p: PersainganInstansi) {
-  return `${p.perKursi.toLocaleString("id-ID", { maximumFractionDigits: p.perKursi < 10 ? 1 : 0 })} pendaftar per kursi di instansinya`
+/** Angka siap tampil: "4.991" orang, "0,7" per kursi, "695" sudah submit. */
+export function rapiPelamar(p: PersainganInstansi) {
+  return {
+    orang: p.pelamar.toLocaleString("id-ID"),
+    perKursi: p.perKursi.toLocaleString("id-ID", { maximumFractionDigits: p.perKursi < 10 ? 1 : 0 }),
+    submit: p.submit.toLocaleString("id-ID"),
+  }
 }
 
 /** Bentuk ringkas untuk AI. */

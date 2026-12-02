@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { cn, rapi, rentangGaji } from "@/lib/utils"
+import { rapiPelamar } from "@/lib/pelamar"
 import { WARNA_NADA, labelSaingan } from "@/lib/skor"
 import type { Profil } from "@/lib/types"
 import { PilPeluang } from "./formasi-card"
@@ -283,6 +284,11 @@ export function RekomendasiAi({
                         <b>{f.jumlah.toLocaleString("id-ID")}</b> kursi
                       </span>
                       <span className={WARNA_NADA[s.nada].teks}>{s.teks}</span>
+                      {f.pelamar && (
+                        <span>
+                          <b>{rapiPelamar(f.pelamar).orang}</b> pelamar di instansi
+                        </span>
+                      )}
                       {(f.gajiMin != null || f.gajiMax != null) && (
                         <span className="text-muted-foreground">{rentangGaji(f.gajiMin, f.gajiMax)}</span>
                       )}

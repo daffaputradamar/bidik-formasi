@@ -192,9 +192,9 @@ export const JOURNEYS = {
     feature: "detail-formasi",
     async run({ page, signIn, ev }) {
       await signInAndDismiss({ page, signIn, ev })
-      const denganPelamar = page.getByText(/pendaftar per kursi di instansinya/)
+      const denganPelamar = page.getByText(/^[\d.]+ orang melamar di instansi ini/)
       await denganPelamar.first().waitFor({ timeout: TIMEOUT })
-      ev.step(`${await denganPelamar.count()} cards rate competition with BKN applicants, e.g. "${(await denganPelamar.first().innerText()).trim()}"`)
+      ev.step(`${await denganPelamar.count()} cards show BKN applicants for their instansi, e.g. "${(await denganPelamar.first().innerText()).trim()}"`)
       const kartu = page.getByRole("button", { name: /Lihat selengkapnya/ }).first()
       const judul = (await page.getByRole("heading", { level: 3 }).first().innerText()).trim()
       await kartu.click()
@@ -208,6 +208,9 @@ export const JOURNEYS = {
       const catatan = panel.getByText(/Saingan (menggabungkan|diperkirakan)/)
       await catatan.waitFor({ timeout: TIMEOUT })
       ev.step(`competition note: "${(await catatan.innerText()).trim()}"`)
+      const fakta = panel.getByText("Pelamar di instansi ini")
+      await fakta.waitFor({ timeout: TIMEOUT })
+      ev.step(`panel fact: "${(await fakta.locator("..").innerText()).replace(/\s+/g, " ").trim()}"`)
       await ev.shot("01-detail")
 
       await panel.getByRole("button", { name: "Tutup" }).click()

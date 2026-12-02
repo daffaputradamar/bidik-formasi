@@ -24,6 +24,7 @@ import { LatihanSkd } from "./latihan-skd"
 import { AppShell, useBagian } from "./app-shell"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Cek, Lipat, Pilih, PilihChip } from "./kolom"
+import { rapiPelamar } from "@/lib/pelamar"
 
 const HALAMAN = 40
 const MAKS_FOKUS = 20
@@ -460,6 +461,9 @@ export function SscasnApp({ userId }: { userId: string }) {
                       <Info label="Kursi" nilai={`${f.jumlah.toLocaleString("id-ID")} orang`} />
                       <Info label="Saingan" nilai={s.teks.replace("Saingan ", "")} kelas={WARNA_NADA[s.nada].teks} />
                       <Info label="Penghasilan" nilai={rentangGaji(f.gajiMin, f.gajiMax)} />
+                      {f.pelamar && (
+                        <Info label="Pelamar instansi" nilai={`${rapiPelamar(f.pelamar).orang} (${rapiPelamar(f.pelamar).perKursi}/kursi)`} />
+                      )}
                     </dl>
                     <div className="mt-3 flex gap-2">
                       <Button variant="outline" size="sm" onClick={() => setDibuka(f.id)}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { PELAMAR, TOTAL_PELAMAR, petaPersaingan } from "./pelamar"
+import { PELAMAR, TOTAL_PELAMAR, petaPersaingan, rapiPelamar } from "./pelamar"
 import { hitungSkor, labelSaingan } from "./skor"
 
 const NAS = PELAMAR.event
@@ -37,12 +37,20 @@ describe("pendaftar per instansi", () => {
     expect(sepi.total).toBeGreaterThan(ramai.total)
   })
 
-  it("label saingan menyebut pendaftar per kursi bila datanya ada", () => {
+  it("instansi yang ramai membuat formasi berjurusan sedikit tetap dinilai saingan banyak", () => {
     const pelamar = { pelamar: 14_923, submit: 1_686, kursi: 200, perKursi: 74.6, relatif: 33 }
     const skor = hitungSkor(5, 2, false, null, BOBOT, pelamar.relatif)
     const l = labelSaingan({ nJurusan: 2, semuaJurusan: false, pelamar, skor })
-    expect(l.nada).toBe("hard")
-    expect(l.rinci).toBe("hanya 2 jurusan boleh melamar, 75 pendaftar per kursi di instansinya")
+    expect(l).toEqual({ teks: "Saingan banyak", rinci: "hanya 2 jurusan boleh melamar", nada: "hard" })
     expect(labelSaingan({ nJurusan: 2, semuaJurusan: false, pelamar: null, skor }).nada).toBe("good")
+  })
+
+  it("angka pelamar ditulis dengan format Indonesia", () => {
+    expect(rapiPelamar({ pelamar: 14_923, submit: 1_686, kursi: 200, perKursi: 74.6, relatif: 33 })).toEqual({
+      orang: "14.923",
+      perKursi: "75",
+      submit: "1.686",
+    })
+    expect(rapiPelamar({ pelamar: 4_991, submit: 695, kursi: 7_285, perKursi: 0.685, relatif: 0.3 }).perKursi).toBe("0,7")
   })
 })

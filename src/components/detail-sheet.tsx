@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { cn, rapi, rapiIpk, rentangGaji } from "@/lib/utils"
-import { PELAMAR } from "@/lib/pelamar"
+import { PELAMAR, rapiPelamar } from "@/lib/pelamar"
 import { WARNA_NADA, labelSaingan, type Nada } from "@/lib/skor"
 import type { FormasiDetail } from "@/lib/types"
 import { PilPeluang } from "./formasi-card"
@@ -204,7 +204,11 @@ export function DetailSheet({
                   nilai={f.skor.kebutuhan}
                   ket={`${f.jumlah.toLocaleString("id-ID")} orang dibutuhkan`}
                 />
-                <Alasan judul="Saingan" nilai={f.skor.saingan} ket={s.rinci} />
+                <Alasan
+                  judul="Saingan"
+                  nilai={f.skor.saingan}
+                  ket={f.pelamar ? `${s.rinci}, ${rapiPelamar(f.pelamar).perKursi} pelamar per kursi di instansi` : s.rinci}
+                />
                 <Alasan
                   judul="Lokasi"
                   nilai={f.skor.penempatan}
@@ -219,7 +223,7 @@ export function DetailSheet({
                 <p className="text-xs text-muted-foreground">
                   {f.pelamar ? (
                     <>
-                      Saingan menggabungkan banyaknya jurusan yang boleh melamar dengan pendaftar di instansi ini:{" "}
+                      Saingan menggabungkan banyaknya jurusan yang boleh melamar dengan pelamar di instansi ini:{" "}
                       {f.pelamar.pelamar.toLocaleString("id-ID")} orang untuk {f.pelamar.kursi.toLocaleString("id-ID")} kursi
                       (rata-rata semua instansi {(f.pelamar.perKursi / f.pelamar.relatif).toLocaleString("id-ID", { maximumFractionDigits: 1 })}{" "}
                       per kursi), data{" "}
@@ -252,6 +256,14 @@ export function DetailSheet({
               </section>
 
               <dl className="grid grid-cols-2 gap-2 text-sm">
+                {f.pelamar && (
+                  <Fakta label="Pelamar di instansi ini">
+                    {rapiPelamar(f.pelamar).orang} orang
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      {rapiPelamar(f.pelamar).submit} sudah submit · {f.pelamar.kursi.toLocaleString("id-ID")} kursi
+                    </span>
+                  </Fakta>
+                )}
                 <Fakta label="Penghasilan per bulan">{rentangGaji(f.gajiMin, f.gajiMax)}</Fakta>
                 <Fakta label="Batas usia">
                   <span className={cn(f.cocokUsia === false && "text-destructive")}>
