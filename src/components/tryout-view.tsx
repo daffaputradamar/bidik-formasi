@@ -1,0 +1,564 @@
+"use client"
+
+import { useEffect, useMemo, useRef, useState } from "react"
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowsClockwiseIcon,
+  CaretLeftIcon,
+  CheckCircleIcon,
+  PlayIcon,
+  TimerIcon,
+  WarningIcon,
+  XCircleIcon,
+} from "@phosphor-icons/react"
+import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import { cn } from "@/lib/utils"
+import {
+  INFO_SUBTES,
+  TOTAL_SOAL_SKD,
+  batasWaktu,
+  nilaiTotal,
+  ratakan,
+  tahapTryout,
+  type Soal,
+  type Tryout,
+} from "@/lib/latihan"
+import { mintaJson } from "./latihan-skd"
+
+const HURUF = "ABCDE"
+const PARALEL = 5
+const TUNGGU_SEDANG_MS = 10_000
+
+type StatusBagian = "antre" | "menyusun" | "tersusun" | "gagal"
+
+function jam(ms: number) {
+  const d = Math.max(0, Math.round(ms / 1000))
+  const m = Math.floor(d / 60)
+  return `${m}:${String(d % 60).padStart(2, "0")}`
+}
+
+export function TryoutView({ id, onKembali }: { id: string; onKembali: () => void }) {
+  const [tryout, setTryout] = useState<Tryout | null>(null)
+  const [galat, setGalat] = useState<string | null>(null)
+  const [sekarang, setSekarang] = useState(() => Date.now())
+
+  useEffect(() => {
+    mintaJson<Tryout>(`/api/latihan/${id}`)
+      .then(setTryout)
+      .catch((e: Error) => setGalat(e.message))
+  }, [id])
+
+  useEffect(() => {
+    const t = setInterval(() => setSekarang(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+
+  if (galat) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <Kembali onKembali={onKembali} />
+        <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+          Tryout gagal dimuat: {galat}
+        </p>
+      </div>
+    )
+  }
+  if (!tryout) {
+    return (
+      <p className="flex items-center gap-2 py-16 text-muted-foreground">
+        <Spinner /> Membuka tryout…
+      </p>
+    )
+  }
+
+  const lengkap = tryout.bagian.every((b) => b.soal)
+  const tahap = tahapTryout({ ...tryout, lengkap }, sekarang)
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Kembali onKembali={onKembali} />
+      {tahap === "menyusun" ? (
+        <Penyusunan tryout={tryout} onSelesai={setTryout} />
+      ) : tahap === "siap" ? (
+        <Siap tryout={tryout} onMulai={setTryout} />
+      ) : tahap === "selesai" ? (
+        <Pembahasan tryout={tryout} />
+      ) : (
+        <Pengerjaan tryout={tryout} sekarang={sekarang} onUbah={setTryout} />
+      )}
+    </div>
+  )
+}
+
+function Kembali({ onKembali }: { onKembali: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" className="-ml-2 self-start" onClick={onKembali}>
+      <CaretLeftIcon weight="bold" /> Riwayat tryout
+    </Button>
+  )
+}
+
+/**
+ * Menyusun bagian yang belum ada soalnya, beberapa sekaligus. Tiap bagian disusun lewat
+ * permintaan sendiri yang aman diulang, jadi menutup halaman di tengah jalan tidak merusak apa pun:
+ * saat dibuka lagi, hanya bagian yang belum tersusun yang dikerjakan.
+ */
+function Penyusunan({ tryout, onSelesai }: { tryout: Tryout; onSelesai: (t: Tryout) => void }) {
+  const awal = () =>
+    Object.fromEntries(tryout.bagian.map((b) => [b.urutan, (b.soal ? "tersusun" : b.galat ? "gagal" : "antre") as StatusBagian]))
+  const [status, setStatus] = useState<Record<number, StatusBagian>>(awal)
+  const [galat, setGalat] = useState<Record<number, string>>(() =>
+    Object.fromEntries(tryout.bagian.flatMap((b) => (b.galat ? [[b.urutan, b.galat]] : []))),
+  )
+  const [putaran, setPutaran] = useState(0)
+  const berjalan = useRef(false)
+
+  useEffect(() => {
+    if (berjalan.current) return
+    berjalan.current = true
+    let batal = false
+    const antre = tryout.bagian.filter((b) => !b.soal && status[b.urutan] !== "tersusun").map((b) => b.urutan)
+
+    async function susun(urutan: number) {
+      setStatus((s) => ({ ...s, [urutan]: "menyusun" }))
+      for (;;) {
+        const res = await fetch(`/api/latihan/${tryout.id}/susun`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ urutan }),
+        }).catch(() => null)
+        if (batal) return
+        if (res?.status === 202) {
+          await new Promise((r) => setTimeout(r, TUNGGU_SEDANG_MS))
+          continue
+        }
+        if (res?.ok) {
+          setStatus((s) => ({ ...s, [urutan]: "tersusun" }))
+        } else {
+          const json = await res?.json().catch(() => null)
+          setGalat((g) => ({ ...g, [urutan]: json?.error ?? "Koneksi terputus." }))
+          setStatus((s) => ({ ...s, [urutan]: "gagal" }))
+        }
+        return
+      }
+    }
+
+    async function pekerja() {
+      for (let u = antre.shift(); u !== undefined && !batal; u = antre.shift()) await susun(u)
+    }
+
+    Promise.all(Array.from({ length: PARALEL }, pekerja)).then(async () => {
+      berjalan.current = false
+      if (batal) return
+      const baru = await mintaJson<Tryout>(`/api/latihan/${tryout.id}`).catch(() => null)
+      if (baru?.bagian.every((b) => b.soal)) onSelesai(baru)
+    })
+    return () => {
+      batal = true
+      berjalan.current = false
+    }
+    // Sengaja hanya bergantung pada putaran: "Coba lagi" memulai putaran baru.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [putaran])
+
+  const tersusun = tryout.bagian.filter((b) => status[b.urutan] === "tersusun").reduce((n, b) => n + b.jumlah, 0)
+  const adaGagal = Object.values(status).includes("gagal")
+  const sedang = Object.values(status).some((s) => s === "menyusun" || s === "antre")
+
+  return (
+    <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:p-6" aria-label="Penyusunan soal">
+      <div>
+        <h2 className="font-heading text-xl font-bold">AI sedang menyusun {TOTAL_SOAL_SKD} soal</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Biasanya selesai dalam 3 sampai 5 menit. Kamu boleh meninggalkan halaman ini; penyusunan berlanjut saat tryout
+          dibuka lagi. Waktu pengerjaan baru berjalan setelah kamu menekan “Mulai”.
+        </p>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(tersusun / TOTAL_SOAL_SKD) * 100}%` }} />
+      </div>
+      <p className="text-sm font-semibold tabular-nums">
+        {tersusun} dari {TOTAL_SOAL_SKD} soal tersusun
+      </p>
+      <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
+        {tryout.bagian.map((b) => (
+          <li key={b.urutan} className="flex items-center gap-2">
+            {status[b.urutan] === "tersusun" ? (
+              <CheckCircleIcon weight="fill" className="size-4 shrink-0 text-good" />
+            ) : status[b.urutan] === "gagal" ? (
+              <WarningIcon weight="fill" className="size-4 shrink-0 text-destructive" />
+            ) : status[b.urutan] === "menyusun" ? (
+              <Spinner className="size-4 shrink-0" />
+            ) : (
+              <span className="size-4 shrink-0 rounded-full border" />
+            )}
+            <span className="min-w-0">
+              {b.subtes} · {b.topik} ({b.jumlah})
+              {status[b.urutan] === "gagal" && galat[b.urutan] && (
+                <span className="block text-xs text-destructive">{galat[b.urutan]}</span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {adaGagal && !sedang && (
+        <Button className="self-start" onClick={() => setPutaran((p) => p + 1)}>
+          <ArrowsClockwiseIcon weight="bold" /> Coba lagi bagian yang gagal
+        </Button>
+      )}
+    </section>
+  )
+}
+
+function Siap({ tryout, onMulai }: { tryout: Tryout; onMulai: (t: Tryout) => void }) {
+  const [sibuk, setSibuk] = useState(false)
+  const [galat, setGalat] = useState<string | null>(null)
+  async function mulai() {
+    setSibuk(true)
+    try {
+      onMulai(await ubah(tryout.id, { jenis: "mulai" }))
+    } catch (e) {
+      setGalat((e as Error).message)
+      setSibuk(false)
+    }
+  }
+  return (
+    <section className="flex flex-col items-start gap-3 rounded-2xl border bg-card p-5 sm:p-6">
+      <h2 className="font-heading text-xl font-bold">Soal siap. Kerjakan seperti ujian sungguhan.</h2>
+      <ul className="list-disc pl-5 text-sm text-muted-foreground">
+        <li>
+          {TOTAL_SOAL_SKD} soal, waktu {tryout.durasiMenit} menit. Waktu berjalan terus sejak kamu menekan “Mulai”, termasuk
+          bila halaman ditutup.
+        </li>
+        <li>Soal boleh dikerjakan acak; pakai nomor soal untuk berpindah. Jawaban tersimpan otomatis.</li>
+        <li>TWK dan TIU: benar 5, salah atau kosong 0. TKP: setiap pilihan bernilai 1 sampai 5, kosong 0.</li>
+        <li>
+          Ambang batas: TWK {INFO_SUBTES.TWK.ambang}, TIU {INFO_SUBTES.TIU.ambang}, TKP {INFO_SUBTES.TKP.ambang}.
+        </li>
+      </ul>
+      {galat && <p role="alert" className="text-sm text-destructive">{galat}</p>}
+      <Button size="lg" disabled={sibuk} onClick={mulai}>
+        {sibuk ? <Spinner /> : <PlayIcon weight="fill" />} Mulai tryout
+      </Button>
+    </section>
+  )
+}
+
+const ubah = (id: string, body: object, keepalive = false) =>
+  mintaJson<Tryout>(`/api/latihan/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    keepalive,
+  })
+
+function Pengerjaan({
+  tryout,
+  sekarang,
+  onUbah,
+}: {
+  tryout: Tryout
+  sekarang: number
+  onUbah: (t: Tryout) => void
+}) {
+  const { soal, kunci } = useMemo(() => ratakan(tryout), [tryout])
+  const [jawaban, setJawaban] = useState<Record<string, number>>(tryout.jawaban)
+  const [no, setNo] = useState(0)
+  const [simpan, setSimpan] = useState<"tersimpan" | "menyimpan" | "gagal">("tersimpan")
+  const [mengakhiri, setMengakhiri] = useState(false)
+  const tunda = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const terbaru = useRef(jawaban)
+
+  const kirim = (j: Record<string, number>) => {
+    setSimpan("menyimpan")
+    return ubah(tryout.id, { jenis: "jawab", jawaban: j })
+      .then(() => setSimpan("tersimpan"))
+      .catch(() => setSimpan("gagal"))
+  }
+
+  function jawab(i: number, p: number) {
+    const baru = { ...terbaru.current, [kunci[i]]: p }
+    terbaru.current = baru
+    setJawaban(baru)
+    setSimpan("menyimpan")
+    clearTimeout(tunda.current)
+    tunda.current = setTimeout(() => {
+      tunda.current = undefined
+      kirim(baru)
+    }, 700)
+  }
+
+  async function akhiri(karenaWaktu = false) {
+    setMengakhiri(true)
+    clearTimeout(tunda.current)
+    tunda.current = undefined
+    try {
+      if (!karenaWaktu) await ubah(tryout.id, { jenis: "jawab", jawaban: terbaru.current })
+      onUbah(await ubah(tryout.id, { jenis: "selesai" }))
+    } catch {
+      setSimpan("gagal")
+      setMengakhiri(false)
+    }
+  }
+
+  // Jawaban yang belum terkirim ikut dikirim saat pengguna meninggalkan tryout: pindah bagian
+  // (unmount) maupun menutup atau memuat ulang halaman (pagehide, yang tidak menjalankan unmount).
+  useEffect(() => {
+    const kirimSisa = () => {
+      if (!tunda.current) return
+      clearTimeout(tunda.current)
+      tunda.current = undefined
+      void ubah(tryout.id, { jenis: "jawab", jawaban: terbaru.current }, true).catch(() => {})
+    }
+    addEventListener("pagehide", kirimSisa)
+    return () => {
+      removeEventListener("pagehide", kirimSisa)
+      kirimSisa()
+    }
+  }, [tryout.id])
+
+  // Waktu habis: jawaban terakhir yang tersimpan yang dinilai, seperti CAT.
+  const batas = batasWaktu(tryout)
+  useEffect(() => {
+    const t = setTimeout(() => akhiri(true), Math.max(0, batas - Date.now()))
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [batas])
+
+  const sisa = batas - sekarang
+  const dijawab = kunci.filter((k) => jawaban[k] != null).length
+  const s = soal[no]
+
+  return (
+    <>
+      <section className="sticky top-2 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border bg-card/95 p-3 shadow-sm backdrop-blur sm:p-4">
+        <span
+          role="timer"
+          aria-label="Sisa waktu"
+          className={cn("flex items-center gap-1.5 font-heading text-lg font-bold tabular-nums", sisa < 10 * 60_000 && "text-destructive")}
+        >
+          <TimerIcon weight="duotone" className="size-5" /> {jam(sisa)}
+        </span>
+        <span className="text-sm text-muted-foreground">
+          {dijawab} dari {soal.length} dijawab ·{" "}
+          {simpan === "menyimpan" ? "menyimpan…" : simpan === "gagal" ? <span className="text-destructive">gagal menyimpan</span> : "tersimpan"}
+        </span>
+        <Button
+          className="ml-auto"
+          disabled={mengakhiri}
+          onClick={() => {
+            const kosong = soal.length - dijawab
+            if (kosong === 0 || confirm(`Masih ada ${kosong} soal kosong. Akhiri tryout sekarang?`)) akhiri()
+          }}
+        >
+          {mengakhiri ? <Spinner /> : <CheckCircleIcon weight="bold" />} Akhiri dan nilai
+        </Button>
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
+        <KartuSoal soal={s} nomor={no + 1} pilih={jawaban[kunci[no]] ?? null} onPilih={(p) => jawab(no, p)} />
+        <Navigasi
+          jumlah={soal.length}
+          aktif={no}
+          onPilih={setNo}
+          kelas={(i) => (jawaban[kunci[i]] != null ? "bg-primary text-primary-foreground border-primary" : "")}
+          soal={soal}
+        />
+      </div>
+      <div className="flex justify-between">
+        <Button variant="outline" disabled={no === 0} onClick={() => setNo(no - 1)}>
+          <ArrowLeftIcon weight="bold" /> Sebelumnya
+        </Button>
+        <Button variant="outline" disabled={no === soal.length - 1} onClick={() => setNo(no + 1)}>
+          Berikutnya <ArrowRightIcon weight="bold" />
+        </Button>
+      </div>
+    </>
+  )
+}
+
+function Pembahasan({ tryout }: { tryout: Tryout }) {
+  const { soal, jawaban } = useMemo(() => ratakan(tryout), [tryout])
+  const [no, setNo] = useState(0)
+  const skor = tryout.skor ?? []
+  const lulus = skor.length > 0 && skor.every((h) => h.lulus)
+
+  return (
+    <>
+      <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:p-6" aria-label="Hasil tryout">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-muted-foreground">Nilai total</p>
+            <p className="font-heading text-4xl font-extrabold tabular-nums">
+              {nilaiTotal(skor)}
+              <span className="text-lg font-semibold text-muted-foreground"> / {TOTAL_SOAL_SKD * 5}</span>
+            </p>
+          </div>
+          <span className={cn("rounded-full px-3 py-1 text-sm font-bold", lulus ? "bg-good-soft text-good" : "bg-destructive/10 text-destructive")}>
+            {lulus ? "Lolos semua ambang batas" : "Belum lolos ambang batas"}
+          </span>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {skor.map((h) => (
+            <div key={h.subtes} className="rounded-xl bg-muted p-3">
+              <p className="text-sm font-semibold">{INFO_SUBTES[h.subtes].nama}</p>
+              <p className="mt-1 font-heading text-2xl font-extrabold tabular-nums">
+                {h.nilai}
+                <span className="text-sm font-semibold text-muted-foreground"> / {h.maks}</span>
+              </p>
+              <p className={cn("flex items-center gap-1 text-sm font-semibold", h.lulus ? "text-good" : "text-destructive")}>
+                {h.lulus ? <CheckCircleIcon weight="fill" /> : <XCircleIcon weight="fill" />}
+                Ambang {h.ambang} · {h.dijawab}/{h.soal} dijawab
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
+        <KartuSoal soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} dinilai />
+        <Navigasi
+          jumlah={soal.length}
+          aktif={no}
+          onPilih={setNo}
+          soal={soal}
+          kelas={(i) => {
+            const j = jawaban[i]
+            if (j == null) return "border-dashed text-muted-foreground"
+            const n = soal[i].pilihan[j].nilai
+            return n === 5 ? "bg-good-soft text-good border-good" : soal[i].subtes === "TKP" && n >= 3 ? "bg-fair-soft text-fair border-fair" : "bg-destructive/10 text-destructive border-destructive"
+          }}
+        />
+      </div>
+      <div className="flex justify-between">
+        <Button variant="outline" disabled={no === 0} onClick={() => setNo(no - 1)}>
+          <ArrowLeftIcon weight="bold" /> Sebelumnya
+        </Button>
+        <Button variant="outline" disabled={no === soal.length - 1} onClick={() => setNo(no + 1)}>
+          Berikutnya <ArrowRightIcon weight="bold" />
+        </Button>
+      </div>
+    </>
+  )
+}
+
+function Navigasi({
+  jumlah,
+  aktif,
+  onPilih,
+  kelas,
+  soal,
+}: {
+  jumlah: number
+  aktif: number
+  onPilih: (i: number) => void
+  kelas: (i: number) => string
+  soal: Soal[]
+}) {
+  return (
+    <nav aria-label="Nomor soal" className="h-fit rounded-2xl border bg-card p-3 lg:sticky lg:top-24">
+      {(["TWK", "TIU", "TKP"] as const).map((sub) => {
+        const idx = Array.from({ length: jumlah }, (_, i) => i).filter((i) => soal[i].subtes === sub)
+        if (idx.length === 0) return null
+        return (
+          <div key={sub} className="mb-2 last:mb-0">
+            <p className="mb-1 text-xs font-bold text-muted-foreground">{sub}</p>
+            <div className="grid grid-cols-8 gap-1 lg:grid-cols-6">
+              {idx.map((i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`Soal ${i + 1}`}
+                  aria-current={i === aktif ? "step" : undefined}
+                  onClick={() => onPilih(i)}
+                  className={cn(
+                    "flex h-8 items-center justify-center rounded-md border text-xs font-semibold tabular-nums transition-colors hover:bg-muted",
+                    kelas(i),
+                    i === aktif && "ring-2 ring-ring ring-offset-1 ring-offset-card",
+                  )}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </nav>
+  )
+}
+
+function KartuSoal({
+  soal: s,
+  nomor,
+  pilih,
+  onPilih,
+  dinilai = false,
+}: {
+  soal: Soal
+  nomor: number
+  pilih: number | null
+  onPilih?: (p: number) => void
+  dinilai?: boolean
+}) {
+  const terbaik = Math.max(...s.pilihan.map((p) => p.nilai))
+  return (
+    <article className="rounded-2xl border bg-card p-4 shadow-xs sm:p-5" aria-label={`Soal ${nomor}`}>
+      <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
+        <span className="rounded-full bg-muted px-2 py-0.5 text-foreground">Soal {nomor}</span>
+        {s.subtes} · {s.topik}
+      </p>
+      <p className="mt-3 leading-relaxed whitespace-pre-line">{s.tanya}</p>
+      {s.gambar && (
+        <pre className="mt-3 overflow-x-auto rounded-xl bg-muted p-3 font-mono text-lg leading-snug">{s.gambar}</pre>
+      )}
+      <fieldset className="mt-4 flex flex-col gap-2" disabled={dinilai}>
+        <legend className="sr-only">Pilihan jawaban soal {nomor}</legend>
+        {s.pilihan.map((p, k) => {
+          const dipilih = pilih === k
+          const kunci = dinilai && p.nilai === terbaik
+          return (
+            <label
+              key={k}
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                !dinilai && (dipilih ? "border-primary bg-primary/5" : "hover:bg-muted"),
+                dinilai && "cursor-default",
+                kunci && "border-good bg-good-soft",
+                dinilai && dipilih && !kunci && "border-destructive bg-destructive/10",
+              )}
+            >
+              <input type="radio" name={`soal-${nomor}`} className="sr-only" checked={dipilih} onChange={() => onPilih?.(k)} />
+              <span
+                className={cn(
+                  "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold",
+                  dipilih && "border-primary bg-primary text-primary-foreground",
+                )}
+              >
+                {HURUF[k]}
+              </span>
+              <span className="flex-1 pt-0.5 whitespace-pre-line">{p.teks}</span>
+              {dinilai && <span className="pt-0.5 text-xs font-semibold tabular-nums text-muted-foreground">+{p.nilai}</span>}
+            </label>
+          )
+        })}
+      </fieldset>
+      {dinilai && (
+        <div className="mt-4 rounded-xl bg-muted p-3 text-sm">
+          <p className="font-semibold">
+            {pilih == null ? (
+              <span className="flex items-center gap-1 text-fair">
+                <WarningIcon weight="fill" /> Tidak dijawab
+              </span>
+            ) : (
+              `Nilaimu ${s.pilihan[pilih].nilai} dari ${terbaik}`
+            )}
+          </p>
+          <p className="mt-1 leading-relaxed">{s.bahas}</p>
+        </div>
+      )}
+    </article>
+  )
+}

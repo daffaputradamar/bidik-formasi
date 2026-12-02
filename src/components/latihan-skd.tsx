@@ -1,0 +1,232 @@
+"use client"
+
+import { useCallback, useEffect, useState } from "react"
+import { CheckCircleIcon, ExamIcon, PlusIcon, TrashIcon, XCircleIcon } from "@phosphor-icons/react"
+import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import { cn } from "@/lib/utils"
+import {
+  CETAK_BIRU,
+  DURASI_SKD_MENIT,
+  INFO_SUBTES,
+  PERSAINGAN,
+  SUBTES,
+  SUMBER_SKD,
+  TOTAL_SOAL_SKD,
+  nilaiTotal,
+  type RingkasTryout,
+} from "@/lib/latihan"
+import { Lipat } from "./kolom"
+import { TryoutView } from "./tryout-view"
+
+const angka = (n: number) => n.toLocaleString("id-ID")
+const tanggal = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
+
+export async function mintaJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init)
+  const json = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(json?.error ?? `Server membalas ${res.status}`)
+  return json as T
+}
+
+/** Riwayat tryout dan pintu masuk ke satu tryout. */
+export function LatihanSkd() {
+  const [daftar, setDaftar] = useState<RingkasTryout[] | null>(null)
+  const [dibuka, setDibuka] = useState<string | null>(null)
+  const [sibuk, setSibuk] = useState(false)
+  const [galat, setGalat] = useState<string | null>(null)
+
+  const muat = useCallback(
+    () =>
+      mintaJson<RingkasTryout[]>("/api/latihan")
+        .then(setDaftar)
+        .catch((e: Error) => setGalat(`Riwayat tryout gagal dimuat: ${e.message}`)),
+    [],
+  )
+  useEffect(() => {
+    muat()
+  }, [muat])
+
+  async function buat() {
+    setSibuk(true)
+    setGalat(null)
+    try {
+      const { id } = await mintaJson<{ id: string }>("/api/latihan", { method: "POST" })
+      setDibuka(id)
+    } catch (e) {
+      setGalat(`Tryout gagal dibuat: ${(e as Error).message}`)
+    } finally {
+      setSibuk(false)
+    }
+  }
+
+  async function hapus(t: RingkasTryout) {
+    if (!confirm(`Hapus tryout ${tanggal(t.dibuat)}? Soal dan jawabannya ikut terhapus.`)) return
+    setDaftar((d) => d?.filter((x) => x.id !== t.id) ?? null)
+    await mintaJson(`/api/latihan/${t.id}`, { method: "DELETE" }).catch((e: Error) => {
+      setGalat(`Tryout gagal dihapus: ${e.message}`)
+      muat()
+    })
+  }
+
+  if (dibuka) {
+    return (
+      <TryoutView
+        id={dibuka}
+        onKembali={() => {
+          setDibuka(null)
+          muat()
+        }}
+      />
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <h2 className="flex items-center gap-2 font-heading text-xl font-bold">
+              <ExamIcon weight="duotone" className="size-6 text-primary" /> Tryout SKD lengkap
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Persis seperti SKD CPNS 2026: <b className="text-foreground">{TOTAL_SOAL_SKD} soal</b> dalam{" "}
+              <b className="text-foreground">{DURASI_SKD_MENIT} menit</b> ({SUBTES.map((s) => `${INFO_SUBTES[s].soal} ${s}`).join(", ")}
+              ), dinilai dengan ambang batas resmi TWK {INFO_SUBTES.TWK.ambang}, TIU {INFO_SUBTES.TIU.ambang}, TKP{" "}
+              {INFO_SUBTES.TKP.ambang}. AI menyusun soal baru untuk setiap tryout, lengkap dengan pembahasan. Semua tryout
+              tersimpan di akunmu.
+            </p>
+          </div>
+          <Button size="lg" disabled={sibuk} onClick={buat}>
+            {sibuk ? <Spinner /> : <PlusIcon weight="bold" />} Buat tryout baru
+          </Button>
+        </div>
+        <Persaingan />
+        <Lipat judul="Sebaran 110 soal per aspek" className="text-sm">
+          <Sebaran />
+        </Lipat>
+        {galat && (
+          <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">
+            {galat}
+          </p>
+        )}
+      </section>
+
+      <section aria-label="Riwayat tryout" className="flex flex-col gap-3">
+        <h3 className="font-heading text-lg font-bold">Riwayat tryout</h3>
+        {daftar == null ? (
+          <p className="flex items-center gap-2 py-8 text-muted-foreground">
+            <Spinner /> Memuat riwayat…
+          </p>
+        ) : daftar.length === 0 ? (
+          <div className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">
+            Belum ada tryout. Tekan “Buat tryout baru” untuk mulai.
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {daftar.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">Tryout {tanggal(t.dibuat)}</p>
+                  <StatusTryout t={t} />
+                </div>
+                <Button variant="outline" onClick={() => setDibuka(t.id)}>
+                  {t.selesai ? "Lihat pembahasan" : t.mulai ? "Lanjutkan" : t.soalTersusun < t.soalTotal ? "Lanjut susun" : "Mulai"}
+                </Button>
+                <Button variant="ghost" size="icon" aria-label={`Hapus tryout ${tanggal(t.dibuat)}`} onClick={() => hapus(t)}>
+                  <TrashIcon />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function StatusTryout({ t }: { t: RingkasTryout }) {
+  if (t.skor) {
+    const lulus = t.skor.every((h) => h.lulus)
+    return (
+      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span className="font-heading text-base font-extrabold tabular-nums">
+          {nilaiTotal(t.skor)} <span className="text-xs font-semibold text-muted-foreground">/ {TOTAL_SOAL_SKD * 5}</span>
+        </span>
+        {t.skor.map((h) => (
+          <span key={h.subtes} className={cn("flex items-center gap-1 tabular-nums", h.lulus ? "text-good" : "text-destructive")}>
+            {h.lulus ? <CheckCircleIcon weight="fill" /> : <XCircleIcon weight="fill" />}
+            {h.subtes} {h.nilai}
+          </span>
+        ))}
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", lulus ? "bg-good-soft text-good" : "bg-destructive/10 text-destructive")}>
+          {lulus ? "Lolos ambang batas" : "Belum lolos"}
+        </span>
+      </div>
+    )
+  }
+  const teks =
+    t.soalTersusun < t.soalTotal
+      ? `Soal tersusun ${t.soalTersusun} dari ${t.soalTotal}`
+      : t.mulai
+        ? `Sedang dikerjakan sejak ${tanggal(t.mulai)}`
+        : "Siap dikerjakan"
+  return <p className="mt-1 text-sm text-muted-foreground">{teks}</p>
+}
+
+function Sebaran() {
+  return (
+    <div className="mt-3 grid gap-3 sm:grid-cols-3">
+      {SUBTES.map((s) => (
+        <div key={s} className="rounded-xl bg-muted p-3">
+          <p className="font-semibold">
+            {s} · {INFO_SUBTES[s].soal} soal
+          </p>
+          <ul className="mt-1 text-muted-foreground">
+            {CETAK_BIRU.filter((c) => c.subtes === s).map((c) => (
+              <li key={c.topik} className="flex justify-between gap-2">
+                <span>{c.topik}</span>
+                <span className="tabular-nums">{c.jumlah}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p className="text-xs text-muted-foreground sm:col-span-3">
+        Jumlah per subtes dan daftar aspeknya resmi dari{" "}
+        <a href={SUMBER_SKD.url} target="_blank" rel="noreferrer" className="underline">
+          {SUMBER_SKD.nama}
+        </a>
+        . Pembagian per aspek tidak diatur resmi; angka di atas mengikuti kebiasaan penyusun tryout. Soal figural
+        ditampilkan sebagai pola simbol, bukan gambar.
+      </p>
+    </div>
+  )
+}
+
+function Persaingan() {
+  const p = PERSAINGAN
+  return (
+    <div className="rounded-2xl bg-secondary p-4 text-sm text-secondary-foreground">
+      <p>
+        Sampai {p.per}, <b>{angka(p.terdaftar)} orang</b> sudah mendaftar CPNS 2026 dan <b>{angka(p.submit)}</b> sudah
+        submit, untuk <b>{angka(p.kebutuhan)} kursi</b>. Pendaftaran baru ditutup {p.tutup}. BKN memperkirakan pelamar
+        tembus <b>{angka(p.perkiraan / 1e6)} juta</b>, sekitar{" "}
+        <b>{angka(Math.round(p.perkiraan / p.kebutuhan))} orang per kursi</b>. Lolos ambang batas saja belum cukup, karena
+        yang lanjut ke SKB hanya peringkat teratas (maksimal 3 kali jumlah kursi). Targetkan nilai jauh di atas ambang.
+      </p>
+      <p className="mt-1 text-xs opacity-75">
+        Sumber:{" "}
+        {p.sumber.map((s, i) => (
+          <span key={s.url}>
+            {i > 0 && ", "}
+            <a href={s.url} target="_blank" rel="noreferrer" className="underline">
+              {s.nama}
+            </a>
+          </span>
+        ))}
+        .
+      </p>
+    </div>
+  )
+}

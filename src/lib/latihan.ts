@@ -1,0 +1,249 @@
+import { z } from "zod"
+
+/**
+ * Tryout SKD (Seleksi Kompetensi Dasar) CPNS 2026.
+ *
+ * Setiap soal punya tepat lima pilihan, dan setiap pilihan membawa nilainya sendiri.
+ * TWK dan TIU: satu pilihan bernilai 5, sisanya 0. TKP: nilai 1 sampai 5, masing-masing sekali.
+ * Model hanya mengurutkan pilihan; nilainya diberi server (lihat rapikanSoal).
+ */
+
+export const SUBTES = ["TWK", "TIU", "TKP"] as const
+export type Subtes = (typeof SUBTES)[number]
+
+export const INFO_SUBTES: Record<Subtes, { nama: string; soal: number; ambang: number }> = {
+  TWK: { nama: "Tes Wawasan Kebangsaan", soal: 30, ambang: 65 },
+  TIU: { nama: "Tes Intelegensia Umum", soal: 35, ambang: 80 },
+  TKP: { nama: "Tes Karakteristik Pribadi", soal: 45, ambang: 166 },
+}
+
+export const DURASI_SKD_MENIT = 100
+export const TOTAL_SOAL_SKD = SUBTES.reduce((n, s) => n + INFO_SUBTES[s].soal, 0)
+
+/** Sumber format, kisi-kisi dan ambang batas. */
+export const SUMBER_SKD = {
+  nama: "KepmenPANRB No. 674 Tahun 2026",
+  url: "https://data-jdih.menpan.go.id/dokumen/2026kepmenpanrb674.pdf",
+}
+
+/**
+ * Sebaran soal per aspek. KepmenPANRB 674/2026 hanya menetapkan jumlah per subtes (30/35/45);
+ * pembagian per aspek di bawah mengikuti kebiasaan penyusun tryout (TIU 10/15/10, TKP 8/8/8/7/7/7,
+ * TWK rata 6 per aspek), dipetakan ke aspek baru kisi-kisi 2026.
+ */
+export const CETAK_BIRU: { subtes: Subtes; topik: string; jumlah: number; arahan: string }[] = [
+  { subtes: "TWK", topik: "Nasionalisme", jumlah: 6, arahan: "Studi kasus sikap mendahulukan kepentingan bangsa, cinta tanah air, dan menolak paham yang memecah belah." },
+  { subtes: "TWK", topik: "Integritas", jumlah: 6, arahan: "Kejujuran, konsistensi, anti korupsi dan gratifikasi, konflik kepentingan dalam tugas ASN." },
+  { subtes: "TWK", topik: "Bela negara", jumlah: 6, arahan: "Nilai dasar bela negara (UU 23/2019), kesadaran berbangsa, rela berkorban, wujud bela negara nonmiliter." },
+  { subtes: "TWK", topik: "Empat konsensus kebangsaan", jumlah: 6, arahan: "Dua soal Pancasila (sejarah perumusan, makna sila), dua soal UUD 1945 (pasal hasil amendemen), satu soal NKRI, satu soal Bhinneka Tunggal Ika." },
+  { subtes: "TWK", topik: "Bahasa Indonesia", jumlah: 6, arahan: "Ejaan dan tanda baca menurut EYD, kalimat efektif, ide pokok paragraf, kata baku, serta sejarah dan kedudukan bahasa Indonesia sebagai bahasa negara." },
+  { subtes: "TIU", topik: "Verbal: silogisme", jumlah: 3, arahan: "Dua atau tiga premis, pilih simpulan yang paling tepat; sertakan premis berkuantor (semua, sebagian, tidak ada) dan bersyarat (jika ... maka)." },
+  { subtes: "TIU", topik: "Verbal: penalaran induktif", jumlah: 3, arahan: "Dari beberapa fakta atau pengamatan, tarik generalisasi atau simpulan yang paling kuat; pengecoh terlalu luas atau tidak didukung data." },
+  { subtes: "TIU", topik: "Verbal: analitis", jumlah: 4, arahan: "Penalaran analitis dengan aturan: urutan duduk, jadwal, posisi atau peringkat beberapa orang. Satu soal = satu set aturan + satu pertanyaan." },
+  { subtes: "TIU", topik: "Numerik: berhitung", jumlah: 3, arahan: "Operasi pecahan, desimal, persen, akar dan pangkat yang bisa dihitung tanpa kalkulator dengan trik." },
+  { subtes: "TIU", topik: "Numerik: deret angka", jumlah: 4, arahan: "Deret dengan pola bertingkat, selang-seling, atau kombinasi operasi; tentukan suku berikutnya atau yang hilang." },
+  { subtes: "TIU", topik: "Numerik: perbandingan kuantitatif", jumlah: 4, arahan: "Bandingkan dua kuantitas P dan Q. Pilihan selalu: P > Q, P < Q, P = Q, hubungan P dan Q tidak dapat ditentukan, 2P = Q (atau variasi wajar lainnya)." },
+  { subtes: "TIU", topik: "Numerik: soal cerita", jumlah: 4, arahan: "Soal cerita kecepatan, pekerjaan, untung-rugi, campuran, usia atau perbandingan. Boleh memakai tabel teks di kolom gambar." },
+  { subtes: "TIU", topik: "Figural: serial", jumlah: 4, arahan: "Barisan 4 sampai 5 gambar simbol yang berubah dengan pola (rotasi panah, perpindahan posisi, bertambahnya jumlah simbol); tentukan gambar berikutnya." },
+  { subtes: "TIU", topik: "Figural: analogi", jumlah: 3, arahan: "A : B = C : ? dengan perubahan isi (penuh/kosong), jumlah, atau arah simbol." },
+  { subtes: "TIU", topik: "Figural: penalaran matriks", jumlah: 3, arahan: "Kisi 3x3 simbol dengan satu sel '?'; pola berlaku per baris dan per kolom." },
+  { subtes: "TKP", topik: "Pelayanan publik", jumlah: 8, arahan: "Situasi melayani masyarakat: keluhan, antrean, prosedur, warga yang kesulitan, permintaan di luar aturan." },
+  { subtes: "TKP", topik: "Jejaring kerja", jumlah: 8, arahan: "Membangun dan memelihara hubungan kerja, kolaborasi lintas unit, berbagi informasi, menghadapi rekan yang sulit." },
+  { subtes: "TKP", topik: "Sosial budaya", jumlah: 8, arahan: "Bekerja dan bergaul dengan orang berbeda suku, agama, budaya, dan pandangan; adaptasi di daerah penempatan." },
+  { subtes: "TKP", topik: "Adaptasi terhadap perkembangan TIK", jumlah: 7, arahan: "Memanfaatkan teknologi dalam pekerjaan, aplikasi baru, keamanan data dan informasi, literasi digital." },
+  { subtes: "TKP", topik: "Profesionalisme", jumlah: 7, arahan: "Tanggung jawab, kualitas kerja, tenggat, pengembangan diri, menerima teguran dan kritik." },
+  { subtes: "TKP", topik: "Anti radikalisme", jumlah: 7, arahan: "Menyikapi ajakan atau konten radikal, intoleransi, hoaks, dan perpecahan di kantor maupun media sosial." },
+]
+
+export const ARAHAN_TOPIK: Record<string, string> = Object.fromEntries(CETAK_BIRU.map((c) => [c.topik, c.arahan]))
+
+/** Satu bagian tryout per aspek, urut TWK, TIU, TKP seperti CAT BKN. */
+export const rencanaBagian = () => CETAK_BIRU.map(({ subtes, topik, jumlah }) => ({ subtes, topik, jumlah }))
+
+/**
+ * Angka pendaftaran CPNS 2026 dari BKN. Pendaftaran dibuka 27 Nov sampai 21 Des 2026,
+ * jadi angka ini cuplikan yang akan basi: perbarui dari unggahan @bkngoidofficial.
+ */
+export const PERSAINGAN = {
+  kebutuhan: 154_052,
+  terdaftar: 297_061,
+  submit: 65_389,
+  per: "1 Desember 2026 pukul 09.49 WIB",
+  tutup: "21 Desember 2026",
+  /** Perkiraan Kepala BKN di DPR, 23 Nov 2026. */
+  perkiraan: 3_080_000,
+  sumber: [
+    { nama: "BKN lewat CNBC Indonesia", url: "https://www.cnbcindonesia.com/news/20261201164912-4-790195/297061-orang-sudah-daftar-cpns-2026-terbanyak-di-instansi-ini" },
+    { nama: "perkiraan BKN", url: "https://radarsemarang.jawapos.com/nasional/2611240025/bkn-prediksi-pelamar-cpns-2026-tembus-308-juta-orang-ujian-digelar-di-143-titik-hingga-luar-negeri" },
+  ],
+}
+
+export interface Pilihan {
+  teks: string
+  nilai: number
+}
+
+export interface Soal {
+  subtes: Subtes
+  topik: string
+  tanya: string
+  /** Pola figural atau tabel, ditampilkan berhuruf tetap; string kosong bila tidak ada. */
+  gambar: string
+  /** Selalu lima, urutannya sudah diacak server. */
+  pilihan: Pilihan[]
+  bahas: string
+}
+
+/**
+ * Bentuk keluaran model. Model tidak menulis nilai: ia mengurutkan pilihan, dan server yang
+ * memberi nilai menurut urutan itu, jadi pola nilai yang tidak sah tidak mungkin terjadi.
+ */
+export const SkemaKeluaran = z.object({
+  soal: z.array(
+    z.object({
+      subtes: z.enum(SUBTES),
+      topik: z.string(),
+      tanya: z.string().describe("teks soal lengkap"),
+      gambar: z
+        .string()
+        .describe("pola figural (simbol Unicode, satu baris per baris pola) atau tabel teks untuk soal; string kosong bila tidak perlu"),
+      pilihan: z
+        .array(z.string())
+        .describe(
+          "tepat 5 pilihan jawaban yang berbeda, tanpa huruf A-E di depannya. TWK/TIU: jawaban benar di urutan PERTAMA. TKP: urut dari sikap paling ideal ASN ke paling tidak ideal. Urutan ini akan diacak sebelum ditampilkan",
+        ),
+      bahas: z
+        .string()
+        .describe("pembahasan 2-4 kalimat: cara menjawab dan kenapa pengecoh salah. Sebut isi pilihannya, jangan hurufnya"),
+    }),
+  ),
+})
+export type Keluaran = z.infer<typeof SkemaKeluaran>
+
+/** Nilai menurut urutan pilihan dari model. */
+const NILAI_URUT: Record<Subtes, number[]> = {
+  TWK: [5, 0, 0, 0, 0],
+  TIU: [5, 0, 0, 0, 0],
+  TKP: [5, 4, 3, 2, 1],
+}
+
+/**
+ * Menyaring keluaran model menjadi soal yang pasti bisa dinilai: soal tanpa teks, tanpa tepat
+ * lima pilihan, atau dengan pilihan kembar dibuang. Nilai diberi dari urutan, lalu pilihan
+ * diacak supaya kunci tidak menumpuk di satu huruf.
+ */
+export function rapikanSoal(keluaran: Keluaran, acak: () => number = Math.random): { soal: Soal[]; dibuang: number } {
+  const soal = keluaran.soal.flatMap((s) => {
+    const teks = s.pilihan.map((p) => p.trim())
+    if (teks.length !== 5 || !s.tanya.trim() || teks.some((t) => !t)) return []
+    if (new Set(teks.map((t) => t.toLowerCase())).size !== 5) return []
+    const pilihan = teks.map((t, i) => ({ teks: t, nilai: NILAI_URUT[s.subtes][i] }))
+    for (let i = pilihan.length - 1; i > 0; i--) {
+      const j = Math.floor(acak() * (i + 1))
+      ;[pilihan[i], pilihan[j]] = [pilihan[j], pilihan[i]]
+    }
+    return [
+      {
+        subtes: s.subtes,
+        topik: s.topik.trim(),
+        tanya: s.tanya.trim(),
+        gambar: s.gambar.replace(/\s+$/, "").replace(/^\n+/, ""),
+        pilihan,
+        bahas: s.bahas.trim(),
+      },
+    ]
+  })
+  return { soal, dibuang: keluaran.soal.length - soal.length }
+}
+
+export interface HasilSubtes {
+  subtes: Subtes
+  soal: number
+  dijawab: number
+  nilai: number
+  maks: number
+  /** Ambang batas sungguhan, disetarakan dengan jumlah soal yang dinilai. */
+  ambang: number
+  lulus: boolean
+}
+
+/** jawaban[i] = indeks pilihan untuk soal ke-i, atau null bila dilewati. */
+export function nilaiLatihan(soal: Soal[], jawaban: (number | null)[]): HasilSubtes[] {
+  return SUBTES.flatMap((subtes) => {
+    const idx = soal.flatMap((s, i) => (s.subtes === subtes ? [i] : []))
+    if (idx.length === 0) return []
+    const nilai = idx.reduce((n, i) => n + (jawaban[i] == null ? 0 : (soal[i].pilihan[jawaban[i]]?.nilai ?? 0)), 0)
+    const ambang = Math.ceil((INFO_SUBTES[subtes].ambang * idx.length) / INFO_SUBTES[subtes].soal)
+    return [
+      {
+        subtes,
+        soal: idx.length,
+        dijawab: idx.filter((i) => jawaban[i] != null).length,
+        nilai,
+        maks: idx.length * 5,
+        ambang,
+        lulus: nilai >= ambang,
+      },
+    ]
+  })
+}
+
+export const nilaiTotal = (skor: HasilSubtes[]) => skor.reduce((n, h) => n + h.nilai, 0)
+
+// ---------- tryout milik pengguna (bentuk kiriman API)
+
+export interface BagianTryout {
+  urutan: number
+  subtes: Subtes
+  topik: string
+  jumlah: number
+  soal: Soal[] | null
+  galat: string | null
+}
+
+export interface Tryout {
+  id: string
+  dibuat: string
+  durasiMenit: number
+  mulai: string | null
+  selesai: string | null
+  /** { "<urutan bagian>:<indeks soal>": indeks pilihan } */
+  jawaban: Record<string, number>
+  skor: HasilSubtes[] | null
+  bagian: BagianTryout[]
+}
+
+export interface RingkasTryout {
+  id: string
+  dibuat: string
+  mulai: string | null
+  selesai: string | null
+  skor: HasilSubtes[] | null
+  soalTersusun: number
+  soalTotal: number
+}
+
+/** Tahap tryout, diturunkan dari datanya, bukan disimpan terpisah. */
+export type Tahap = "menyusun" | "siap" | "berjalan" | "waktu-habis" | "selesai"
+
+export function tahapTryout(t: Pick<Tryout, "mulai" | "selesai" | "durasiMenit"> & { lengkap: boolean }, sekarang: number): Tahap {
+  if (t.selesai) return "selesai"
+  if (!t.lengkap) return "menyusun"
+  if (!t.mulai) return "siap"
+  return sekarang >= batasWaktu(t) ? "waktu-habis" : "berjalan"
+}
+
+export const batasWaktu = (t: Pick<Tryout, "mulai" | "durasiMenit">) => Date.parse(t.mulai ?? "") + t.durasiMenit * 60_000
+
+/** Soal semua bagian berurutan, dengan kunci jawaban dan jawaban sejajar (null bila kosong). */
+export function ratakan(t: Pick<Tryout, "bagian" | "jawaban">): { soal: Soal[]; kunci: string[]; jawaban: (number | null)[] } {
+  const soal: Soal[] = []
+  const kunci: string[] = []
+  for (const b of t.bagian) {
+    for (const [i, s] of (b.soal ?? []).entries()) {
+      soal.push(s)
+      kunci.push(`${b.urutan}:${i}`)
+    }
+  }
+  return { soal, kunci, jawaban: kunci.map((k) => t.jawaban[k] ?? null) }
+}

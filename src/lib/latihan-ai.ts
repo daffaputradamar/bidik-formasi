@@ -1,0 +1,55 @@
+import Anthropic from "@anthropic-ai/sdk"
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
+import { ARAHAN_TOPIK, INFO_SUBTES, SkemaKeluaran, rapikanSoal, type Soal, type Subtes } from "./latihan"
+
+const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5"
+
+const SYSTEM = `Kamu adalah penyusun soal tryout SKD (Seleksi Kompetensi Dasar) CPNS 2026 dengan sistem CAT BKN, mengikuti kisi-kisi KepmenPANRB No. 674 Tahun 2026. Soal setara tingkat kesulitan SKD sungguhan dan sebagian besar menuntut penalaran (HOTS), bukan sekadar hafalan.
+
+Aturan pilihan jawaban:
+- Selalu tepat 5 pilihan yang berbeda, tanpa huruf A-E di depannya.
+- TWK dan TIU: tulis jawaban benar di urutan PERTAMA. Hanya boleh ada satu jawaban benar.
+- TKP: semua pilihan masuk akal; urutkan dari sikap paling sesuai dengan nilai ASN BerAKHLAK ke paling tidak sesuai. Nilainya 5, 4, 3, 2, 1 menurut urutan itu.
+- Urutan pilihan diacak sebelum ditampilkan, jadi pembahasan menyebut isi pilihan, tidak pernah hurufnya.
+
+Aturan ketepatan:
+- TWK: pakai hanya fakta yang kamu yakini benar dan baku (bunyi sila, pasal UUD 1945 hasil amendemen, sejarah perumusan dasar negara, kaidah EYD). Jangan buat soal tentang peristiwa terkini atau angka yang bisa berubah.
+- TIU numerik dan figural: kerjakan sendiri langkah demi langkah sebelum menulis pilihan, dan pastikan hanya satu pilihan yang benar. Pengecoh adalah hasil salah hitung atau salah pola yang wajar.
+- Soal figural ditampilkan sebagai teks berhuruf tetap (monospace). Gambarkan pola dengan simbol Unicode sederhana (▲ △ ■ □ ● ○ ◆ ◇ ★ ☆, panah ↑ → ↓ ←) di kolom "gambar", satu baris per baris pola, rata dengan spasi. Tanda tanya (?) menandai bagian yang dicari. Pilihan jawabannya juga ditulis dengan simbol yang sama.
+- Tabel atau data untuk soal numerik juga boleh ditaruh di kolom "gambar". Kosongkan "gambar" bila tidak perlu.
+- Setiap soal dalam satu permintaan harus berbeda pola dan konteksnya.
+- Bahasa Indonesia baku.`
+
+/** Menyusun soal untuk satu bagian tryout. Melempar Error berpesan jelas bila gagal. */
+export async function susunSoal(rencana: { subtes: Subtes; topik: string; jumlah: number }): Promise<Soal[]> {
+  const arahan = ARAHAN_TOPIK[rencana.topik]
+  const client = new Anthropic()
+  const res = await client.messages.parse({
+    model: MODEL,
+    max_tokens: 16000,
+    system: SYSTEM,
+    output_config: { effort: "medium", format: zodOutputFormat(SkemaKeluaran) },
+    messages: [
+      {
+        role: "user",
+        content: `Buat tepat ${rencana.jumlah} soal ${rencana.subtes} (${INFO_SUBTES[rencana.subtes].nama}) untuk aspek "${rencana.topik}".${
+          arahan ? `\n\nArahan aspek ini: ${arahan}` : ""
+        }\n\nIsi kolom "subtes" dengan ${rencana.subtes} dan "topik" dengan "${rencana.topik}" untuk semua soal.`,
+      },
+    ],
+  })
+  if (res.stop_reason === "refusal") throw new Error("AI menolak menyusun soal ini.")
+  if (!res.parsed_output) {
+    throw new Error(res.stop_reason === "max_tokens" ? "Soal terpotong." : "Soal dari AI tidak bisa dibaca.")
+  }
+  const { soal, dibuang } = rapikanSoal(res.parsed_output)
+  const cocok = soal
+    .filter((s) => s.subtes === rencana.subtes)
+    .map((s) => ({ ...s, topik: rencana.topik }))
+    .slice(0, rencana.jumlah)
+  if (dibuang > 0 || cocok.length !== rencana.jumlah) {
+    console.warn(`[latihan] ${rencana.subtes}/${rencana.topik}: diminta ${rencana.jumlah}, layak ${cocok.length}, dibuang ${dibuang}`)
+  }
+  if (cocok.length < rencana.jumlah) throw new Error(`AI hanya menghasilkan ${cocok.length} dari ${rencana.jumlah} soal yang layak.`)
+  return cocok
+}
