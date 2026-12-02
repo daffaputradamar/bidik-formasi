@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm"
 import { z } from "zod"
 import { db, schema } from "@/db"
+import { bacaPetunjuk, type Petunjuk } from "./petunjuk"
 import {
   batasWaktu,
   cakupanDari,
@@ -96,7 +97,8 @@ export async function ambilTryout(userId: string, id: string): Promise<Tryout | 
       subtes: x.subtes as Subtes,
       topik: x.topik,
       jumlah: x.jumlah,
-      soal: x.soal as Soal[] | null,
+      // Soal lama menyimpan petunjuk sebagai satu kalimat.
+      soal: (x.soal as Soal[] | null)?.map((s) => ({ ...s, petunjuk: bacaPetunjuk(s.petunjuk) })) ?? null,
       galat: x.galat,
     })),
   }
@@ -144,7 +146,6 @@ export async function gagalBagian(id: string, urutan: number, galat: string) {
 export type Ubahan =
   | { jenis: "mulai" }
   | { jenis: "jawab"; ke: number; jawaban: unknown }
-  | { jenis: "petunjuk"; ke: number; kunci: string }
   | { jenis: "selesai"; ke: number }
 
 /**
@@ -173,16 +174,7 @@ export async function ubahTryout(userId: string, id: string, u: Ubahan): Promise
   } else {
     const percobaan = tryout.percobaan.find((x) => x.ke === u.ke)
     if (!percobaan) return "ditolak"
-    if (u.jenis === "petunjuk") {
-      const { soal, kunci } = ratakan(tryout.bagian)
-      if (percobaan.selesai || !soal[kunci.indexOf(u.kunci)]?.petunjuk) return "ditolak"
-      if (Date.now() > batasWaktu(percobaan, tryout.durasiMenit) + TENGGANG_MS) return "ditolak"
-      // Membuka petunjuk dua kali tetap tercatat sekali.
-      await db
-        .update(p)
-        .set({ petunjuk: sql`case when ${p.petunjuk} ? ${u.kunci} then ${p.petunjuk} else ${p.petunjuk} || jsonb_build_array(${u.kunci}::text) end` })
-        .where(and(eq(p.latihanId, id), eq(p.ke, u.ke), isNull(p.selesai)))
-    } else if (u.jenis === "jawab") {
+    if (u.jenis === "jawab") {
       const jawaban = Jawaban.safeParse(u.jawaban)
       if (!jawaban.success || percobaan.selesai) return "ditolak"
       if (Date.now() > batasWaktu(percobaan, tryout.durasiMenit) + TENGGANG_MS) return "ditolak"
@@ -192,6 +184,43 @@ export async function ubahTryout(userId: string, id: string, u: Ubahan): Promise
     }
   }
   return (await ambilTryout(userId, id)) ?? "tidak-ada"
+}
+
+/**
+ * Petunjuk satu soal untuk percobaan yang sedang berjalan. Petunjuk yang pernah disusun dipakai
+ * lagi; bila belum ada, `susun` dipanggil dan hasilnya disimpan di soalnya. Pemakaiannya dicatat
+ * di percobaan itu, sekali saja walau diminta berulang.
+ */
+export async function mintaPetunjuk(
+  userId: string,
+  id: string,
+  ke: number,
+  kunci: string,
+  susun: (s: Soal) => Promise<Petunjuk>,
+): Promise<{ petunjuk: Petunjuk; dipakai: string[] } | "tidak-ada" | "ditolak"> {
+  const tryout = await ambilTryout(userId, id)
+  if (!tryout) return "tidak-ada"
+  const percobaan = tryout.percobaan.find((x) => x.ke === ke)
+  const [urutan, idx] = kunci.split(":").map(Number)
+  const s = tryout.bagian.find((x) => x.urutan === urutan)?.soal?.[idx]
+  if (!percobaan || percobaan.selesai || !s) return "ditolak"
+  if (Date.now() > batasWaktu(percobaan, tryout.durasiMenit) + TENGGANG_MS) return "ditolak"
+
+  let petunjuk = s.petunjuk
+  if (!petunjuk) {
+    petunjuk = await susun(s)
+    await db
+      .update(b)
+      .set({ soal: sql`jsonb_set(${b.soal}, array[${String(idx)}, 'petunjuk'], ${JSON.stringify(petunjuk)}::jsonb)` })
+      .where(and(eq(b.latihanId, id), eq(b.urutan, urutan)))
+  }
+  const [baris] = await db
+    .update(p)
+    .set({ petunjuk: sql`case when ${p.petunjuk} ? ${kunci} then ${p.petunjuk} else ${p.petunjuk} || jsonb_build_array(${kunci}::text) end` })
+    .where(and(eq(p.latihanId, id), eq(p.ke, ke), isNull(p.selesai)))
+    .returning({ petunjuk: p.petunjuk })
+  if (!baris) return "ditolak"
+  return { petunjuk, dipakai: baris.petunjuk as string[] }
 }
 
 /** Menilai percobaan dari jawaban yang tersimpan dan menutupnya. */

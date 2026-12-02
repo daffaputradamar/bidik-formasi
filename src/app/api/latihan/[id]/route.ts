@@ -11,7 +11,6 @@ const Ke = z.number().int().min(1)
 const Ubahan = z.discriminatedUnion("jenis", [
   z.object({ jenis: z.literal("mulai") }),
   z.object({ jenis: z.literal("jawab"), ke: Ke, jawaban: z.unknown() }),
-  z.object({ jenis: z.literal("petunjuk"), ke: Ke, kunci: z.string().regex(/^\d+:\d+$/) }),
   z.object({ jenis: z.literal("selesai"), ke: Ke }),
 ])
 

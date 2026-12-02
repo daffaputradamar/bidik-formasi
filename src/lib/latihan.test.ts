@@ -9,7 +9,6 @@ const soal = (s: Partial<Keluaran["soal"][number]>): Keluaran["soal"][number] =>
   gambar: "",
   pilihan: ["benar", "b", "c", "d", "e"],
   bahas: "Karena …",
-  petunjuk: "Ingat isi alinea terakhir.",
   figur: null,
   ...s,
 })
@@ -188,7 +187,6 @@ describe("petunjuk", () => {
     const [hasil] = nilaiLatihan([s, s, s], [benar, benar, null], [true, false, true])
     expect(FAKTOR_PETUNJUK).toBe(0.5)
     expect(hasil.nilai).toBe(7.5)
-    expect(rapikanSoal({ soal: [soal({ petunjuk: "  " })] }).soal[0].petunjuk).toBeUndefined()
   })
 
   test("ratakan marks which questions had their hint opened", () => {

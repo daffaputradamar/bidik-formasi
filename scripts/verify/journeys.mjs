@@ -694,40 +694,69 @@ export const JOURNEYS = {
   "latihan-petunjuk": {
     feature: "latihan-skd",
     async run({ page, signIn, userId, ev }) {
-      // Two figural TIU questions drawn as pictures, each with a hint. The first option is right.
+      // Soal 1: penalaran induktif whose interactive hint was composed earlier, so asking for it
+      // costs no AI call. Soal 2: figural drawn as pictures, with no hint. The first option is right.
+      const induktif = {
+        subtes: "TIU", topik: "Verbal: penalaran induktif", gambar: "", bahas: "Data hanya menunjukkan kecenderungan.",
+        tanya: "Survei di tiga kelurahan: di Kelurahan A, warga yang rutin bersepeda jarang sakit flu. Di Kelurahan B dan C hasilnya sama. Simpulan yang paling tepat adalah?",
+        pilihan: [
+          "Warga yang rutin bersepeda cenderung jarang sakit flu",
+          "Bersepeda pasti mencegah flu",
+          "Semua warga yang jarang flu adalah pesepeda",
+          "Warga yang tidak bersepeda selalu sakit flu",
+          "Flu hanya menyerang warga yang tidak bersepeda",
+        ].map((teks, k) => ({ teks, nilai: k === 0 ? 5 : 0 })),
+        petunjuk: {
+          blok: [
+            { jenis: "fokus", judul: "Lihat datanya", kutipan: "warga yang rutin bersepeda jarang sakit flu", isi: "Ini satu-satunya hal yang diamati." },
+            { jenis: "tabel", judul: "Susun faktanya", kolom: ["Fakta", "Yang diamati"], baris: [["Kelurahan A", "bersepeda, jarang flu"], ["Kelurahan B", "sama"], ["Kelurahan C", "sama"]] },
+            { jenis: "cek", judul: "Cari kesamaan", tanya: "Apa yang muncul di ketiga fakta?", pilihan: ["Bersepeda menyebabkan kebal flu", "Bersepeda dan jarang flu muncul bersama"], benar: 1, umpan: "Tepat. Datanya menunjukkan keduanya muncul bersama, bukan sebab-akibat." },
+            { jenis: "langkah", judul: "Batas simpulan", isi: "Pilih simpulan yang tidak lebih kuat dari datanya." },
+          ],
+        },
+      }
       const el = (bentuk, putar, isi = "penuh") => ({ bentuk, isi, posisi: 5, putar, ukuran: "sedang" })
-      const figural = (n) => ({
-        subtes: "TIU", topik: "Figural: serial", tanya: `Gambar berikutnya dari deret ${n} adalah?`, gambar: "", bahas: "Segitiga berputar 90 derajat searah jarum jam.",
-        petunjuk: "Perhatikan arah ujung segitiga dari kotak ke kotak.",
+      const figural = {
+        subtes: "TIU", topik: "Figural: serial", tanya: "Gambar berikutnya adalah?", gambar: "", bahas: "Segitiga berputar 90 derajat searah jarum jam.",
         figur: { soal: [el("segitiga", 0), el("segitiga", 90), el("segitiga", 180)].map((x) => [x]).concat([null]), kolom: 4 },
         pilihan: [[270, "kiri"], [0, "atas"], [90, "kanan"], [180, "bawah"], [45, "kanan atas"]].map(([putar, arah], k) => ({
           teks: `segitiga hitam menunjuk ke ${arah}`, nilai: k === 0 ? 5 : 0, panel: [el("segitiga", putar, k === 4 ? "arsir" : "penuh")],
         })),
-      })
+      }
       const [{ id }] = await ev.db("insert into latihan (user_id, durasi_menit) values ($1, 32) returning id", [userId])
-      await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, 0, 'TIU', 'Figural: serial', 2, $2)", [id, JSON.stringify([figural(1), figural(2)])])
-      ev.step("stored a TIU tryout with two figural questions drawn as pictures, each with a hint")
+      await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, 0, 'TIU', 'campur', 2, $2)", [id, JSON.stringify([induktif, figural])])
+      ev.step("stored a TIU tryout: a penalaran induktif question with a composed hint, and a figural question without one")
 
       await signInAndDismiss({ page, signIn, ev })
       await buka(page, /Latihan SKD/)
       await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Mulai" }).click()
       await page.getByRole("button", { name: "Mulai tryout" }).click()
       const soal1 = page.getByRole("article", { name: "Soal 1" })
-      await soal1.getByRole("img", { name: /Gambar soal: 4 kotak, kotak ke-4 yang dicari/ }).waitFor({ timeout: TIMEOUT })
-      expect((await soal1.locator(`svg[viewBox="0 0 90 90"]`).count()) === 9, `Soal 1 draws ${await soal1.locator(`svg[viewBox="0 0 90 90"]`).count()} boxes, expected 4 + 5`)
-      ev.step("Soal 1 draws its 4 question boxes and 5 picture options as SVG")
-      await ev.shot("01-figural")
+      await soal1.getByRole("button", { name: /Minta petunjuk\s*poin maks\. 2,5/ }).click()
+      await page.getByRole("alertdialog", { name: "Pakai petunjuk untuk soal ini?" }).getByText(/dapat 2,5 poin, bukan 5/).waitFor({ timeout: TIMEOUT })
+      await page.getByRole("button", { name: "Pakai petunjuk" }).click()
+      const panel = soal1.getByRole("region", { name: "Petunjuk" })
+      await panel.getByText("Ini satu-satunya hal yang diamati.").waitFor({ timeout: TIMEOUT })
+      expect((await soal1.locator("mark").innerText()) === "warga yang rutin bersepeda jarang sakit flu", "the fokus quote is highlighted in the question")
+      expect((await panel.getByRole("listitem").count()) === 1, "only the first step shows at first")
+      ev.step("Minta petunjuk (poin maks. 2,5) asks in-app, then shows step 1 and highlights its quote in the question")
+      await ev.shot("01-langkah-1")
 
-      await soal1.getByRole("button", { name: /Lihat petunjuk/ }).click()
-      const tanya = page.getByRole("alertdialog", { name: "Buka petunjuk soal ini?" })
-      await tanya.getByRole("button", { name: "Buka petunjuk" }).click()
-      await soal1.getByRole("note", { name: "Petunjuk" }).getByText(/arah ujung segitiga/).waitFor({ timeout: TIMEOUT })
-      ev.step("Lihat petunjuk asks in-app first, then shows the hint marked 'nilai soal ini separuh'")
-      await soal1.getByRole("radio", { name: /menunjuk ke kiri/ }).check({ force: true })
-      await ev.shot("02-petunjuk")
+      await panel.getByRole("button", { name: /Bantu lagi/ }).click()
+      await panel.getByRole("cell", { name: "Kelurahan B" }).waitFor({ timeout: TIMEOUT })
+      await panel.getByRole("button", { name: /Bantu lagi/ }).click()
+      await panel.getByRole("button", { name: "Bersepeda menyebabkan kebal flu" }).click()
+      await panel.getByText("Belum tepat, coba pilih yang lain.").waitFor({ timeout: TIMEOUT })
+      await panel.getByRole("button", { name: "Bersepeda dan jarang flu muncul bersama" }).click()
+      await panel.getByText(/bukan sebab-akibat/).waitFor({ timeout: TIMEOUT })
+      ev.step("Bantu lagi reveals the facts table, then a check question that answers wrong and right")
+      await soal1.getByRole("radio", { name: /cenderung jarang sakit flu/ }).check({ force: true })
+      await ev.shot("02-cek")
 
       await page.getByRole("button", { name: "Berikutnya" }).first().click()
       const soal2 = page.getByRole("article", { name: "Soal 2" })
+      await soal2.getByRole("img", { name: /Gambar soal: 4 kotak, kotak ke-4 yang dicari/ }).waitFor({ timeout: TIMEOUT })
+      expect((await soal2.locator(`svg[viewBox="0 0 90 90"]`).count()) === 9, "Soal 2 draws 4 question boxes + 5 options")
       await soal2.getByRole("radio", { name: /menunjuk ke kiri/ }).check({ force: true })
       await page.getByText("2 dari 2 dijawab · tersimpan").waitFor({ timeout: TIMEOUT })
       await page.getByRole("button", { name: "Akhiri dan nilai" }).click()
@@ -737,8 +766,12 @@ export const JOURNEYS = {
       expect(/Nilai total 7,5 \/ 10/.test(total), `result reads: ${total.slice(0, 80)}`)
       const [{ petunjuk }] = await ev.db("select petunjuk from latihan_percobaan where latihan_id = $1", [id])
       expect(JSON.stringify(petunjuk) === '["0:0"]', `stored hints: ${JSON.stringify(petunjuk)}`)
-      await page.getByRole("article", { name: "Soal 1" }).getByText("Nilaimu 2,5 dari 5 (separuh karena petunjuk)").waitFor({ timeout: TIMEOUT })
-      ev.step("both answered right; the hinted one scores 2,5, so the total is 7,5 / 10 and latihan_percobaan.petunjuk is [\"0:0\"]")
+      const [{ n }] = await ev.db("select count(*)::int as n from ai_pemakaian where user_id = $1", [userId])
+      expect(n === 0, `a composed hint must not use the AI quota, found ${n} rows`)
+      const ulas = page.getByRole("article", { name: "Soal 1" })
+      await ulas.getByText("Nilaimu 2,5 dari 5 · dengan petunjuk").waitFor({ timeout: TIMEOUT })
+      expect((await ulas.getByRole("region", { name: "Petunjuk" }).getByRole("listitem").count()) === 4, "the review shows every hint step")
+      ev.step("both answered right; the hinted one scores 2,5 (total 7,5 / 10), no AI quota used, and the review shows all 4 steps")
       await ev.shot("03-hasil")
     },
   },

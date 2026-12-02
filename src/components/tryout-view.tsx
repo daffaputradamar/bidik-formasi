@@ -13,7 +13,6 @@ import {
   TimerIcon,
   WarningIcon,
   XCircleIcon,
-  LightbulbIcon,
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { useKonfirmasi } from "@/components/ui/konfirmasi"
@@ -21,6 +20,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import {
+  FAKTOR_PETUNJUK,
   INFO_SUBTES,
   nilaiSoal,
   rapiNilai,
@@ -37,6 +37,8 @@ import {
 } from "@/lib/latihan"
 import { DaftarAspek } from "./aspek"
 import { FigurSoal, KotakFigur } from "./figur"
+import { MintaPetunjuk, PanelPetunjuk, TeksSorot, kutipanTerbuka } from "./petunjuk"
+import type { Petunjuk } from "@/lib/petunjuk"
 import { Lipat } from "./kolom"
 import { mintaJson } from "./latihan-skd"
 
@@ -291,8 +293,11 @@ function Pengerjaan({
   const { ke } = percobaan
   const { soal, kunci } = useMemo(() => ratakan(tryout.bagian), [tryout.bagian])
   const [jawaban, setJawaban] = useState<Record<string, number>>(percobaan.jawaban)
-  const [petunjuk, setPetunjuk] = useState(percobaan.petunjuk)
-  const [membuka, setMembuka] = useState(false)
+  const [dipakai, setDipakai] = useState(percobaan.petunjuk)
+  /** Petunjuk yang baru disusun di percobaan ini; yang lama sudah ada di soalnya. */
+  const [isiBaru, setIsiBaru] = useState<Record<string, Petunjuk>>({})
+  const [membuka, setMembuka] = useState<string | null>(null)
+  const [galatPetunjuk, setGalatPetunjuk] = useState<{ kunci: string; pesan: string } | null>(null)
   const [no, setNo] = useState(0)
   const [simpan, setSimpan] = useState<"tersimpan" | "menyimpan" | "gagal">("tersimpan")
   const [mengakhiri, setMengakhiri] = useState(false)
@@ -319,21 +324,32 @@ function Pengerjaan({
     }, 700)
   }
 
-  async function bukaPetunjuk(i: number) {
-    const yakin = await tanya({
-      judul: "Buka petunjuk soal ini?",
-      keterangan: "Bila jawabanmu benar, soal ini hanya mendapat separuh nilainya. Petunjuk yang sudah dibuka tidak bisa ditutup lagi.",
-      setuju: "Buka petunjuk",
-    })
+  async function mintaPetunjuk(i: number) {
+    const k = kunci[i]
+    const maks = nilaiTerbaik(soal[i])
+    const ulang = galatPetunjuk?.kunci === k
+    const yakin =
+      ulang ||
+      (await tanya({
+        judul: "Pakai petunjuk untuk soal ini?",
+        keterangan: `Petunjuk menuntunmu langkah demi langkah tanpa memberi tahu jawabannya. Kalau jawabanmu benar, soal ini dapat ${rapiNilai(maks * FAKTOR_PETUNJUK)} poin, bukan ${maks}.`,
+        setuju: "Pakai petunjuk",
+      }))
     if (!yakin) return
-    setMembuka(true)
+    setMembuka(k)
+    setGalatPetunjuk(null)
     try {
-      const t = await ubah(tryout.id, { jenis: "petunjuk", ke, kunci: kunci[i] })
-      setPetunjuk(t.percobaan.find((x) => x.ke === ke)?.petunjuk ?? [...petunjuk, kunci[i]])
-    } catch {
-      setSimpan("gagal")
+      const r = await mintaJson<{ petunjuk: Petunjuk; dipakai: string[] }>(`/api/latihan/${tryout.id}/petunjuk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ke, kunci: k }),
+      })
+      setIsiBaru((x) => ({ ...x, [k]: r.petunjuk }))
+      setDipakai(r.dipakai)
+    } catch (e) {
+      setGalatPetunjuk({ kunci: k, pesan: e instanceof Error ? e.message : "Petunjuk gagal dimuat." })
     } finally {
-      setMembuka(false)
+      setMembuka(null)
     }
   }
 
@@ -416,12 +432,18 @@ function Pengerjaan({
 
       <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
         <KartuSoal
+          key={kunci[no]}
           soal={s}
           nomor={no + 1}
           pilih={jawaban[kunci[no]] ?? null}
           onPilih={(p) => jawab(no, p)}
-          petunjukDibuka={petunjuk.includes(kunci[no])}
-          onPetunjuk={membuka ? undefined : () => bukaPetunjuk(no)}
+          dipakai={dipakai.includes(kunci[no])}
+          petunjuk={isiBaru[kunci[no]] ?? s.petunjuk}
+          minta={{
+            memuat: membuka === kunci[no],
+            galat: galatPetunjuk?.kunci === kunci[no] ? galatPetunjuk.pesan : null,
+            onMinta: membuka ? undefined : () => mintaPetunjuk(no),
+          }}
         />
         <Navigasi
           className="hidden lg:block"
@@ -553,7 +575,7 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
       )}
 
       <div ref={kartu} className="grid scroll-mt-24 gap-4 lg:grid-cols-[1fr_17rem]">
-        <KartuSoal soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} petunjukDibuka={petunjuk[no]} dinilai />
+        <KartuSoal key={no} soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} dipakai={petunjuk[no]} petunjuk={soal[no].petunjuk} dinilai />
         <Navigasi className="hidden lg:block" aktif={no} onPilih={setNo} soal={soal} kelas={kelasNilai} />
       </div>
       <PindahSoal
@@ -650,33 +672,46 @@ function PindahSoal({ no, onPilih, soal, kelas, ringkas }: Omit<PropsNavigasi, "
   )
 }
 
+const nilaiTerbaik = (s: Soal) => Math.max(...s.pilihan.map((p) => p.nilai))
+
 function KartuSoal({
   soal: s,
   nomor,
   pilih,
   onPilih,
   dinilai = false,
-  petunjukDibuka = false,
-  onPetunjuk,
+  dipakai = false,
+  petunjuk,
+  minta,
 }: {
   soal: Soal
   nomor: number
   pilih: number | null
   onPilih?: (p: number) => void
   dinilai?: boolean
-  petunjukDibuka?: boolean
-  /** Tanpa ini tombol petunjuk nonaktif (sedang membuka atau sudah dinilai). */
-  onPetunjuk?: () => void
+  /** Petunjuk dipakai untuk soal ini di percobaan ini, jadi nilainya separuh. */
+  dipakai?: boolean
+  /** Isi petunjuk soal ini, bila pernah disusun. Hanya tampil bila `dipakai`. */
+  petunjuk?: Petunjuk
+  /** Saat mengerjakan: tombol meminta petunjuk. */
+  minta?: { memuat: boolean; galat: string | null; onMinta?: () => void }
 }) {
-  const terbaik = Math.max(...s.pilihan.map((p) => p.nilai))
+  const terbaik = nilaiTerbaik(s)
+  const poin = rapiNilai(terbaik * FAKTOR_PETUNJUK)
   const bergambar = s.pilihan.some((p) => p.panel)
+  const tampil = dipakai ? petunjuk : undefined
+  // Petunjuk yang dibuka sebelum kartu ini tampil langsung terbuka semua; yang baru tiba dibuka satu per satu.
+  const [terlihat, setTerlihat] = useState(() => (dinilai ? Infinity : (tampil?.blok.length ?? 1)))
+  const kutipan = kutipanTerbuka(tampil, terlihat)
   return (
     <article className="rounded-2xl border bg-card p-4 shadow-xs sm:p-5" aria-label={`Soal ${nomor}`}>
       <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
         <span className="rounded-full bg-muted px-2 py-0.5 text-foreground">Soal {nomor}</span>
         {s.subtes} · {s.topik}
       </p>
-      <p className="mt-3 leading-relaxed whitespace-pre-line">{s.tanya}</p>
+      <p className="mt-3 leading-relaxed whitespace-pre-line">
+        <TeksSorot teks={s.tanya} kutipan={kutipan} />
+      </p>
       {s.gambar && (
         <pre className="mt-3 overflow-x-auto rounded-xl bg-muted p-3 font-mono text-lg leading-snug">{s.gambar}</pre>
       )}
@@ -686,24 +721,16 @@ function KartuSoal({
           deskripsi={`Gambar soal: ${s.figur.soal.length} kotak, kotak ke-${s.figur.soal.indexOf(null) + 1} yang dicari`}
         />
       )}
-      {s.petunjuk &&
-        (petunjukDibuka ? (
-          <div role="note" aria-label="Petunjuk" className="mt-3 flex gap-2 rounded-xl border border-fair/40 bg-fair-soft p-3 text-sm">
-            <LightbulbIcon weight="fill" className="mt-0.5 size-4 shrink-0 text-fair" />
-            <p>
-              <b>Petunjuk</b> <span className="text-xs text-muted-foreground">(nilai soal ini separuh)</span>
-              <br />
-              {s.petunjuk}
-            </p>
-          </div>
-        ) : (
-          !dinilai && (
-            <Button variant="outline" size="sm" className="mt-3" disabled={!onPetunjuk} onClick={onPetunjuk}>
-              <LightbulbIcon weight="duotone" /> Lihat petunjuk
-              <span className="text-xs font-normal text-muted-foreground">nilai jadi separuh</span>
-            </Button>
-          )
-        ))}
+      {tampil ? (
+        <PanelPetunjuk
+          petunjuk={tampil}
+          terlihat={terlihat}
+          poin={poin}
+          onLanjut={dinilai ? undefined : () => setTerlihat((n) => n + 1)}
+        />
+      ) : (
+        minta && <MintaPetunjuk {...minta} poin={poin} />
+      )}
       <fieldset className={cn("mt-4 gap-2", bergambar ? "grid grid-cols-3 sm:grid-cols-5" : "flex flex-col")} disabled={dinilai}>
         <legend className="sr-only">Pilihan jawaban soal {nomor}</legend>
         {s.pilihan.map((p, k) => {
@@ -751,7 +778,7 @@ function KartuSoal({
                 <WarningIcon weight="fill" /> Tidak dijawab
               </span>
             ) : (
-              `Nilaimu ${rapiNilai(nilaiSoal(s, pilih, petunjukDibuka))} dari ${terbaik}${petunjukDibuka ? " (separuh karena petunjuk)" : ""}`
+              `Nilaimu ${rapiNilai(nilaiSoal(s, pilih, dipakai))} dari ${terbaik}${dipakai ? " · dengan petunjuk" : ""}`
             )}
           </p>
           <p className="mt-1 leading-relaxed">{s.bahas}</p>

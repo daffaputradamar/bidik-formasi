@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { ARAHAN_TOPIK, INFO_SUBTES, SkemaKeluaran, rapikanSoal, type Soal, type Subtes } from "./latihan"
+import { SkemaPetunjuk, arahanPetunjuk, rapiPetunjuk, type Petunjuk } from "./petunjuk"
 
 const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5"
 
@@ -19,7 +20,6 @@ Aturan ketepatan:
 - Pola figural harus bisa ditemukan dari gambar saja, seperti CAT BKN: putaran, perpindahan posisi, pertambahan jumlah, pergantian isi, atau gabungan dua aturan. Pengecoh salah tepat satu aturan. Periksa setiap kotak soal mengikuti aturan yang sama sebelum menulis pilihan.
 - Tabel atau data untuk soal numerik ditaruh di kolom "gambar". Kosongkan "gambar" bila tidak perlu, dan isi "figur" dengan null untuk soal yang bukan figural.
 - Setiap soal dalam satu permintaan harus berbeda pola dan konteksnya.
-- Petunjuk mengarahkan cara berpikir (konsep, pasal, rumus, atau pola yang perlu dicek), tidak menyebut jawabannya dan tidak menyingkirkan pilihan tertentu.
 - Bahasa Indonesia baku.
 
 Gaya soal, seperti tryout bimbel CPNS yang paling mirip CAT BKN:
@@ -61,4 +61,51 @@ export async function susunSoal(rencana: { subtes: Subtes; topik: string; jumlah
   }
   if (cocok.length < rencana.jumlah) throw new Error(`AI hanya menghasilkan ${cocok.length} dari ${rencana.jumlah} soal yang layak.`)
   return cocok
+}
+
+const SYSTEM_PETUNJUK = `Kamu tutor SKD CPNS yang menyusun petunjuk untuk satu soal yang sedang dikerjakan peserta. Petunjuk tampil sebagai blok-blok yang dibuka satu per satu, dari bantuan paling ringan ke paling kuat:
+- fokus: menyorot potongan teks soal (disalin persis) yang paling menentukan, dengan alasan singkat.
+- langkah: satu langkah berpikir atau konsep yang perlu dipakai.
+- tabel: fakta, premis, aturan atau suku deret yang disusun ulang supaya polanya terlihat. Isi tabel hanya yang tertulis di soal.
+- cek: pertanyaan antara yang dijawab peserta di dalam petunjuk, dengan 2-4 pilihan pendek dan umpan balik. Pertanyaannya tentang cara berpikir, bukan pertanyaan soalnya, dan pilihannya bukan pilihan jawaban soal.
+
+Aturan:
+- Jangan pernah menyebut, mengutip, atau menyiratkan pilihan jawaban yang benar, dan jangan menyingkirkan pilihan tertentu. Jangan tulis hasil akhir hitungan. Blok terakhir boleh membawa peserta hampir sampai, tapi pilihan tetap harus ia tentukan sendiri.
+- 2-4 blok. Kalimat pendek, bahasa Indonesia baku yang ramah, sapa peserta dengan "kamu".`
+
+/** Menyusun petunjuk interaktif untuk satu soal. Melempar Error berpesan jelas bila gagal. */
+export async function susunPetunjuk(s: Soal): Promise<Petunjuk> {
+  const arahan = arahanPetunjuk(s.subtes, s.topik)
+  const urut = [...s.pilihan].sort((a, b) => b.nilai - a.nilai)
+  const kunci =
+    s.subtes === "TKP"
+      ? `Urutan sikap dari paling sesuai: ${urut.map((p) => `"${p.teks}"`).join(", ")}.`
+      : `Jawaban benar: "${urut[0].teks}".`
+  const client = new Anthropic()
+  const res = await client.messages.parse({
+    model: MODEL,
+    max_tokens: 4000,
+    system: SYSTEM_PETUNJUK,
+    output_config: { effort: "low", format: zodOutputFormat(SkemaPetunjuk) },
+    messages: [
+      {
+        role: "user",
+        content: [
+          `Soal ${s.subtes}, aspek "${s.topik}":`,
+          s.tanya,
+          s.gambar && `Tabel soal:\n${s.gambar}`,
+          s.figur && `Gambar soal (data kotak, null = kotak yang dicari): ${JSON.stringify(s.figur)}`,
+          `Pilihan: ${s.pilihan.map((p) => `"${p.teks}"`).join(", ")}`,
+          `Untuk kamu saja, jangan dibocorkan. ${kunci} Pembahasan: ${s.bahas}`,
+          arahan && `Arahan petunjuk untuk aspek ini: ${arahan}`,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      },
+    ],
+  })
+  if (res.stop_reason === "refusal") throw new Error("AI menolak menyusun petunjuk ini.")
+  const petunjuk = res.parsed_output && rapiPetunjuk(res.parsed_output, s.tanya)
+  if (!petunjuk) throw new Error("Petunjuk dari AI tidak bisa dibaca.")
+  return petunjuk
 }

@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { SkemaFigur, rapiFigur, type Figur, type Panel } from "./figur"
 import { PELAMAR, TOTAL_PELAMAR } from "./pelamar"
+import type { Petunjuk } from "./petunjuk"
 
 /**
  * Tryout SKD (Seleksi Kompetensi Dasar) CPNS 2026.
@@ -114,11 +115,11 @@ export interface Soal {
   /** Selalu lima, urutannya sudah diacak server. */
   pilihan: Pilihan[]
   bahas: string
-  /** Arah berpikir tanpa membocorkan jawaban. Soal lama yang disusun sebelum ada petunjuk tidak punya. */
-  petunjuk?: string
+  /** Petunjuk yang pernah diminta untuk soal ini, disusun saat pertama kali diminta. */
+  petunjuk?: Petunjuk
 }
 
-/** Soal yang dijawab setelah membuka petunjuk hanya mendapat separuh nilainya. */
+/** Soal yang dijawab dengan petunjuk mendapat separuh nilainya. */
 export const FAKTOR_PETUNJUK = 0.5
 
 /** Nilai satu soal: nilai pilihan yang dijawab (0 bila kosong), separuh bila memakai petunjuk. */
@@ -150,11 +151,6 @@ export const SkemaKeluaran = z.object({
       bahas: z
         .string()
         .describe("pembahasan 2-4 kalimat: cara menjawab dan kenapa pengecoh salah. Sebut isi pilihannya, jangan hurufnya"),
-      petunjuk: z
-        .string()
-        .describe(
-          "petunjuk 1-2 kalimat yang mengarahkan cara berpikir (konsep, pasal, atau langkah pertama) tanpa menyebut atau menyiratkan jawaban mana yang benar",
-        ),
     }),
   ),
 })
@@ -197,7 +193,6 @@ export function rapikanSoal(keluaran: Keluaran, acak: () => number = Math.random
         ...(figur && { figur: figur.figur }),
         pilihan,
         bahas: s.bahas.trim(),
-        ...(s.petunjuk.trim() && { petunjuk: s.petunjuk.trim() }),
       },
     ]
   })
