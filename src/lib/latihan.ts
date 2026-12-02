@@ -126,6 +126,28 @@ export const FAKTOR_PETUNJUK = 0.5
 export const nilaiSoal = (s: Soal, jawaban: number | null, pakaiPetunjuk = false) =>
   jawaban == null ? 0 : (s.pilihan[jawaban]?.nilai ?? 0) * (pakaiPetunjuk ? FAKTOR_PETUNJUK : 1)
 
+export interface Tabel {
+  kolom: string[]
+  baris: string[][]
+}
+
+/** Garis pemisah gaya Markdown, misalnya "|---|:---:|". */
+const PEMISAH = /^\|?(\s*:?-+:?\s*\|)*\s*:?-+:?\s*\|?$/
+
+/**
+ * Kolom `gambar` berisi tabel berkolom "|" (dengan atau tanpa gaya Markdown) dibaca sebagai tabel,
+ * baris pertama judul kolomnya. Null bila teksnya bukan tabel yang rata, supaya ditampilkan apa adanya.
+ */
+export function bacaTabel(gambar: string): Tabel | null {
+  const baris = gambar
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !PEMISAH.test(l))
+    .map((l) => l.replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim()))
+  if (baris.length < 2 || baris[0].length < 2 || baris.some((r) => r.length !== baris[0].length)) return null
+  return { kolom: baris[0], baris: baris.slice(1) }
+}
+
 /** "92,5": nilai bisa berpecahan setengah karena petunjuk. */
 export const rapiNilai = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 1 })
 
@@ -141,7 +163,9 @@ export const SkemaKeluaran = z.object({
       tanya: z.string().describe("teks soal lengkap"),
       gambar: z
         .string()
-        .describe("tabel teks untuk soal numerik; string kosong bila tidak perlu. Soal figural memakai kolom 'figur', bukan ini"),
+        .describe(
+          "tabel data soal: satu baris per baris, kolom dipisah '|', baris pertama judul kolom, tanpa garis pemisah. String kosong bila tidak perlu. Soal figural memakai kolom 'figur', bukan ini",
+        ),
       figur: SkemaFigur.nullable().describe("wajib untuk soal figural, null untuk soal lain"),
       pilihan: z
         .array(z.string())

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { rapiPanel, type Panel } from "./figur"
-import { CETAK_BIRU, FAKTOR_PETUNJUK, aspekTerlemah, butirPercobaan, rekapAspek, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
+import { CETAK_BIRU, FAKTOR_PETUNJUK, bacaTabel, aspekTerlemah, butirPercobaan, rekapAspek, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
 
 const soal = (s: Partial<Keluaran["soal"][number]>): Keluaran["soal"][number] => ({
   subtes: "TWK",
@@ -228,5 +228,21 @@ describe("figural bergambar", () => {
 
   test("rotations snap to 45 degrees and positions stay inside the 3x3 grid", () => {
     expect(rapiPanel([{ ...e("segitiga"), putar: -100, posisi: 12 }])).toEqual([{ ...e("segitiga"), putar: 270, posisi: 9 }])
+  })
+})
+
+describe("tabel data soal", () => {
+  test("a pipe table, plain or Markdown-style, reads as a header row and data rows", () => {
+    const polos = "Kecamatan | Layanan daring | Rata-rata antrean (menit)\nP | Ada | 15\nQ | Tidak ada | 45"
+    const md = "| Kecamatan | Layanan daring | Rata-rata antrean (menit) |\n|---|:---:|---:|\n| P | Ada | 15 |\n| Q | Tidak ada | 45 |"
+    const harap = { kolom: ["Kecamatan", "Layanan daring", "Rata-rata antrean (menit)"], baris: [["P", "Ada", "15"], ["Q", "Tidak ada", "45"]] }
+    expect(bacaTabel(polos)).toEqual(harap)
+    expect(bacaTabel(md)).toEqual(harap)
+  })
+
+  test("text that is not an even table stays as text", () => {
+    expect(bacaTabel("")).toBeNull()
+    expect(bacaTabel("2, 4, 8, 16, ?")).toBeNull()
+    expect(bacaTabel("A | B\n1 | 2 | 3")).toBeNull()
   })
 })

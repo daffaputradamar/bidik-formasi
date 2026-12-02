@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils"
 import {
   FAKTOR_PETUNJUK,
   INFO_SUBTES,
+  bacaTabel,
   nilaiSoal,
   rapiNilai,
   butirPercobaan,
@@ -37,7 +38,7 @@ import {
 } from "@/lib/latihan"
 import { DaftarAspek } from "./aspek"
 import { FigurSoal, KotakFigur } from "./figur"
-import { MintaPetunjuk, PanelPetunjuk, TeksSorot, kutipanTerbuka } from "./petunjuk"
+import { MintaPetunjuk, PanelPetunjuk, Tabel, TeksSorot, kutipanTerbuka } from "./petunjuk"
 import type { Petunjuk } from "@/lib/petunjuk"
 import { Lipat } from "./kolom"
 import { mintaJson } from "./latihan-skd"
@@ -699,6 +700,7 @@ function KartuSoal({
   const terbaik = nilaiTerbaik(s)
   const poin = rapiNilai(terbaik * FAKTOR_PETUNJUK)
   const bergambar = s.pilihan.some((p) => p.panel)
+  const tabel = bacaTabel(s.gambar)
   const tampil = dipakai ? petunjuk : undefined
   // Petunjuk yang dibuka sebelum kartu ini tampil langsung terbuka semua; yang baru tiba dibuka satu per satu.
   const [terlihat, setTerlihat] = useState(() => (dinilai ? Infinity : (tampil?.blok.length ?? 1)))
@@ -712,8 +714,10 @@ function KartuSoal({
       <p className="mt-3 leading-relaxed whitespace-pre-line">
         <TeksSorot teks={s.tanya} kutipan={kutipan} />
       </p>
-      {s.gambar && (
-        <pre className="mt-3 overflow-x-auto rounded-xl bg-muted p-3 font-mono text-lg leading-snug">{s.gambar}</pre>
+      {tabel ? (
+        <Tabel {...tabel} className="mt-3 rounded-xl border bg-card" />
+      ) : (
+        s.gambar && <pre className="mt-3 overflow-x-auto rounded-xl bg-muted p-3 font-mono text-lg leading-snug">{s.gambar}</pre>
       )}
       {s.figur && (
         <FigurSoal

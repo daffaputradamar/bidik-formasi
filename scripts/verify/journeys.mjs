@@ -697,7 +697,8 @@ export const JOURNEYS = {
       // Soal 1: penalaran induktif whose interactive hint was composed earlier, so asking for it
       // costs no AI call. Soal 2: figural drawn as pictures, with no hint. The first option is right.
       const induktif = {
-        subtes: "TIU", topik: "Verbal: penalaran induktif", gambar: "", bahas: "Data hanya menunjukkan kecenderungan.",
+        subtes: "TIU", topik: "Verbal: penalaran induktif", bahas: "Data hanya menunjukkan kecenderungan.",
+        gambar: "| Kelurahan | Bersepeda | Kasus flu |\n|---|---|---|\n| A | rutin | jarang |\n| B | rutin | jarang |\n| C | rutin | jarang |",
         tanya: "Survei di tiga kelurahan: di Kelurahan A, warga yang rutin bersepeda jarang sakit flu. Di Kelurahan B dan C hasilnya sama. Simpulan yang paling tepat adalah?",
         pilihan: [
           "Warga yang rutin bersepeda cenderung jarang sakit flu",
@@ -732,6 +733,9 @@ export const JOURNEYS = {
       await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Mulai" }).click()
       await page.getByRole("button", { name: "Mulai tryout" }).click()
       const soal1 = page.getByRole("article", { name: "Soal 1" })
+      await soal1.getByRole("columnheader", { name: "Kasus flu" }).waitFor({ timeout: TIMEOUT })
+      expect((await soal1.locator("pre").count()) === 0, "the question's pipe table renders as a table, not monospace text")
+      ev.step("the question's Markdown pipe table renders as a real table")
       await soal1.getByRole("button", { name: /Minta petunjuk\s*poin maks\. 2,5/ }).click()
       await page.getByRole("alertdialog", { name: "Pakai petunjuk untuk soal ini?" }).getByText(/dapat 2,5 poin, bukan 5/).waitFor({ timeout: TIMEOUT })
       await page.getByRole("button", { name: "Pakai petunjuk" }).click()
