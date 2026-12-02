@@ -31,6 +31,7 @@ Each feature file starts with an H1 title and one paragraph describing the behav
 
 ## Features
 
+- [Navigation and phone layout](./navigasi.md): sidebar, floating phone bar with the raised main action, tryout numbers in a bottom sheet; journey `seluler` (free, 390×844).
 - [Profile panel](./profil.md): first-visit panel, major, age, provinces, priority, detailed weights; journey `profil-first-visit`.
 - [Search and filters](./cari-formasi.md): search box, searchable Lokasi/Instansi/Jalur/Jenis selects, sort, more filters, empty state; journey `cari-formasi`.
 - [Formasi detail](./detail-formasi.md): card contents and the detail panel; journey `detail-formasi`.

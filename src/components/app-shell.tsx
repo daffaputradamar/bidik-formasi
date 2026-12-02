@@ -21,25 +21,29 @@ import { Merek } from "./merek"
 export const BAGIAN = {
   jelajah: {
     label: "Cari formasi",
+    pendek: "Cari",
     ikon: MagnifyingGlassIcon,
     deskripsi: "Saring formasi CASN 2026 dan lihat peluangmu di masing-masing.",
   },
   ai: {
     label: "Rekomendasi AI",
+    pendek: "Rekomendasi",
     ikon: SparkleIcon,
     deskripsi: "AI memilihkan formasi terbaik dari pencarianmu, lengkap dengan alasannya.",
   },
   latihan: {
     label: "Latihan SKD",
+    pendek: "Latihan",
     ikon: ExamIcon,
     deskripsi: "Kerjakan soal TWK, TIU, dan TKP, lalu lihat nilai dan pembahasannya.",
   },
   pilihanku: {
     label: "Pilihanku",
+    pendek: "Pilihanku",
     ikon: HeartIcon,
     deskripsi: "Formasi yang kamu simpan untuk dibandingkan, lengkap dengan catatanmu.",
   },
-} satisfies Record<string, { label: string; ikon: Icon; deskripsi: string }>
+} satisfies Record<string, { label: string; pendek: string; ikon: Icon; deskripsi: string }>
 
 export type Bagian = keyof typeof BAGIAN
 
@@ -60,6 +64,9 @@ export function useBagian(): [Bagian, (b: Bagian) => void] {
   return [aktif, pindah]
 }
 
+/** The app's main action: a button in the page header on desktop, the raised center button on phones. */
+export type AksiUtama = { label: string; onClick: () => void; disabled?: boolean }
+
 type Props = {
   bagian: Bagian
   onPindah: (b: Bagian) => void
@@ -69,11 +76,11 @@ type Props = {
   onUbahProfil: () => void
   /** Replaces the section's default one-line description. */
   deskripsi?: ReactNode
-  aksi?: ReactNode
+  aksiUtama?: AksiUtama
   children: ReactNode
 }
 
-export function AppShell({ bagian, onPindah, jumlahPilihanku, profil, onUbahProfil, deskripsi, aksi, children }: Props) {
+export function AppShell({ bagian, onPindah, jumlahPilihanku, profil, onUbahProfil, deskripsi, aksiUtama, children }: Props) {
   const navProps = { bagian, onPindah, jumlahPilihanku }
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
@@ -107,7 +114,7 @@ export function AppShell({ bagian, onPindah, jumlahPilihanku, profil, onUbahProf
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-5 pb-28 sm:px-8 sm:pt-8 lg:pb-8">
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 pt-5 pb-36 sm:px-8 sm:pt-8 lg:pb-8">
           <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-0 max-w-3xl">
               <h1 className="font-heading text-2xl leading-tight font-extrabold tracking-tight sm:text-3xl">
@@ -115,14 +122,20 @@ export function AppShell({ bagian, onPindah, jumlahPilihanku, profil, onUbahProf
               </h1>
               <div className="mt-1 text-muted-foreground">{deskripsi ?? <p>{BAGIAN[bagian].deskripsi}</p>}</div>
             </div>
-            {aksi && <div className="flex flex-wrap gap-2">{aksi}</div>}
+            {aksiUtama && (
+              <Button className="hidden lg:inline-flex" disabled={aksiUtama.disabled} onClick={aksiUtama.onClick}>
+                <SparkleIcon weight="fill" /> {aksiUtama.label}
+              </Button>
+            )}
           </header>
           {children}
         </main>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <Navigasi {...navProps} gaya="bawah" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="pointer-events-auto mx-auto max-w-md rounded-[1.75rem] border bg-card/90 shadow-lg shadow-black/10 backdrop-blur-md">
+          <Navigasi {...navProps} gaya="bawah" aksiUtama={aksiUtama} />
+        </div>
       </div>
     </div>
   )
@@ -133,11 +146,13 @@ function Navigasi({
   onPindah,
   jumlahPilihanku,
   gaya,
+  aksiUtama,
 }: {
   bagian: Bagian
   onPindah: (b: Bagian) => void
   jumlahPilihanku: number
   gaya: "samping" | "bawah"
+  aksiUtama?: AksiUtama
 }) {
   const ikut = (b: Bagian) => (e: MouseEvent<HTMLAnchorElement>) => {
     // Ctrl/cmd/shift atau klik tengah tetap membuka bagian ini di tab baru.
@@ -146,30 +161,33 @@ function Navigasi({
     onPindah(b)
   }
   const samping = gaya === "samping"
+  const semua = Object.keys(BAGIAN) as Bagian[]
+  const tengah = !samping && aksiUtama ? 2 : -1
   return (
     <nav aria-label="Navigasi utama">
-      <ul className={samping ? "flex flex-col gap-1" : "grid grid-cols-4"}>
-        {(Object.keys(BAGIAN) as Bagian[]).map((b) => {
-          const { label, ikon: Ikon } = BAGIAN[b]
+      <ul className={samping ? "flex flex-col gap-1" : cn("grid items-end", tengah < 0 ? "grid-cols-4" : "grid-cols-5")}>
+        {semua.flatMap((b, i) => {
+          const { label, pendek, ikon: Ikon } = BAGIAN[b]
           const aktif = b === bagian
           const jumlah = b === "pilihanku" && jumlahPilihanku > 0 ? jumlahPilihanku : null
-          return (
+          const tautan = (
             <li key={b}>
               <a
                 href={`?bagian=${b}`}
                 onClick={ikut(b)}
                 aria-current={aktif ? "page" : undefined}
+                aria-label={samping ? undefined : label}
                 className={cn(
                   "relative no-underline outline-ring/50 focus-visible:outline-2",
                   samping
                     ? "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
-                    : "flex flex-col items-center gap-0.5 px-1 pt-2 pb-1.5 text-[11px] leading-tight font-medium",
+                      : "flex flex-col items-center gap-0.5 px-1 pt-2.5 pb-2 text-[11px] leading-tight font-medium",
                   samping && (aktif ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"),
                   !samping && (aktif ? "text-primary" : "text-muted-foreground"),
                 )}
               >
                 <Ikon weight={aktif ? "fill" : "regular"} className={cn("size-5", aktif && "text-primary")} />
-                {label}
+                {samping ? label : pendek}
                 {jumlah != null && (
                   <>
                     {" "}
@@ -188,6 +206,21 @@ function Navigasi({
               </a>
             </li>
           )
+          if (i !== tengah || !aksiUtama) return [tautan]
+          return [
+            <li key="aksi-utama" className="flex justify-center">
+              <button
+                type="button"
+                onClick={aksiUtama.onClick}
+                disabled={aksiUtama.disabled}
+                aria-label={aksiUtama.label}
+                className="-mt-7 mb-2 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 ring-4 ring-background transition-transform outline-ring/50 focus-visible:outline-2 active:scale-95 disabled:opacity-60"
+              >
+                <SparkleIcon weight="fill" className="size-6" />
+              </button>
+            </li>,
+            tautan,
+          ]
         })}
       </ul>
     </nav>

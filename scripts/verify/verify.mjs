@@ -261,7 +261,7 @@ async function drive(names, flags) {
       const dir = path.join(runDir, name)
       fs.mkdirSync(dir, { recursive: true })
       log(`${name}: reset test user data ${JSON.stringify(await resetTestUserData(userId))}`)
-      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: "id-ID" })
+      const context = await browser.newContext({ viewport: j.viewport ?? { width: 1280, height: 900 }, locale: "id-ID", hasTouch: Boolean(j.viewport) })
       const page = await context.newPage()
       const steps = []
       const errors = []

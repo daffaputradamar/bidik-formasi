@@ -23,6 +23,26 @@ async function signInAndDismiss({ page, signIn, ev }) {
   await hasilCount(page)
 }
 
+// A tiny stored tryout (one question per subtest, option 1 scores 5) so tryout screens can be driven without Claude.
+async function simpanTryoutUji(ev, userId, dibuat) {
+  const soal = (subtes) =>
+    JSON.stringify([
+      {
+        subtes,
+        topik: "Uji",
+        tanya: `Soal uji ${subtes}?`,
+        gambar: null,
+        pilihan: [5, 0, 0, 0, 0].map((nilai, i) => ({ teks: `Pilihan ${i + 1}`, nilai })),
+        bahas: "Pembahasan uji.",
+      },
+    ])
+  const [{ id }] = await ev.db("insert into latihan (user_id, durasi_menit, dibuat) values ($1, 100, $2) returning id", [userId, dibuat])
+  for (const [urutan, subtes] of ["TWK", "TIU", "TKP"].entries()) {
+    await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, $2, $3, 'Uji', 1, $4)", [id, urutan, subtes, soal(subtes)])
+  }
+  return id
+}
+
 async function hasilCount(page) {
   const teks = page.getByText(/^Ada [\d.]+ formasi yang cocok/)
   await teks.waitFor({ timeout: 60_000 })
@@ -384,27 +404,66 @@ export const JOURNEYS = {
       await ev.shot("01-rekomendasi")
     },
   },
+  seluler: {
+    feature: "navigasi",
+    viewport: { width: 390, height: 844 },
+    async run({ page, signIn, userId, ev }) {
+      await simpanTryoutUji(ev, userId, "2026-12-01T03:00:00Z")
+      await signInAndDismiss({ page, signIn, ev })
+      const nav = page.getByRole("navigation", { name: "Navigasi utama" })
+      expect((await nav.getByRole("link").count()) === 4, "the phone bar should hold the four sections")
+      const tengah = nav.getByRole("button", { name: "Tanya AI" })
+      await tengah.waitFor({ timeout: TIMEOUT })
+      const kotak = await tengah.boundingBox()
+      const bar = await nav.boundingBox()
+      expect(kotak.y < bar.y, "the center action should rise above the floating bar")
+      const sisi = await nav.evaluate((el) => {
+        const r = el.parentElement.getBoundingClientRect()
+        return { kiri: r.left, kanan: innerWidth - r.right, bawah: innerHeight - r.bottom }
+      })
+      expect(sisi.kiri >= 8 && sisi.kanan >= 8 && sisi.bawah >= 8, `the bar should float off the edges: ${JSON.stringify(sisi)}`)
+      ev.step(`floating bar ${JSON.stringify(sisi)} from the edges, center "Tanya AI" raised above it`)
+      await ev.shot("01-cari")
+
+      await tengah.click()
+      const ai = page.getByRole("dialog", { name: /Tanya AI/ })
+      await ai.waitFor({ timeout: TIMEOUT })
+      await page.keyboard.press("Escape")
+      await ai.waitFor({ state: "hidden", timeout: TIMEOUT })
+      ev.step("the center button opens Tanya AI")
+
+      await buka(page, "Latihan SKD")
+      await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Mulai" }).click()
+      await page.getByRole("button", { name: "Mulai tryout" }).click()
+      await page.getByRole("timer", { name: "Sisa waktu" }).waitFor({ timeout: TIMEOUT })
+      expect(!(await page.getByRole("navigation", { name: "Nomor soal" }).isVisible()), "the number grid should not sit inline on a phone")
+      const pindah = await page.getByRole("button", { name: "Soal 1 / 3" }).boundingBox()
+      const atasBar = (await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("button", { name: "Tanya AI" }).boundingBox()).y
+      expect(pindah.y + pindah.height <= atasBar, `the question switcher (bottom ${pindah.y + pindah.height}) should sit above the floating bar (${atasBar})`)
+      await page.mouse.wheel(0, 400)
+      await page.waitForTimeout(300)
+      const waktu = await page.getByRole("timer", { name: "Sisa waktu" }).boundingBox()
+      const kepala = await page.locator("header").first().boundingBox()
+      expect(waktu.y >= kepala.y + kepala.height, "the timer should stay below the phone header when scrolled")
+      ev.step("the question switcher floats above the bar and the timer stays below the header while scrolling")
+      await ev.shot("02b-gulir")
+      await ev.shot("02-soal")
+      await page.getByRole("button", { name: "Soal 1 / 3" }).click()
+      const lembar = page.getByRole("dialog", { name: "Nomor soal" })
+      await lembar.waitFor({ timeout: TIMEOUT })
+      await page.waitForTimeout(400)
+      await ev.shot("03-lembar-nomor")
+      await lembar.getByRole("button", { name: "Soal 3" }).click()
+      await lembar.waitFor({ state: "hidden", timeout: TIMEOUT })
+      await page.getByRole("article", { name: "Soal 3" }).waitFor({ timeout: TIMEOUT })
+      ev.step("on a phone the numbers open in a bottom sheet; picking Soal 3 closes it and shows that question")
+    },
+  },
+
   "latihan-konfirmasi": {
     feature: "latihan-skd",
     async run({ page, signIn, userId, ev }) {
-      // A tiny stored tryout (one question per subtest) so the confirm dialogs can be driven without Claude.
-      const soal = (subtes) =>
-        JSON.stringify([
-          {
-            subtes,
-            topik: "Uji",
-            tanya: `Soal uji ${subtes}?`,
-            gambar: null,
-            pilihan: [5, 0, 0, 0, 0].map((nilai, i) => ({ teks: `Pilihan ${i + 1}`, nilai })),
-            bahas: "Pembahasan uji.",
-          },
-        ])
-      for (const dibuat of ["2026-12-01T03:00:00Z", "2026-12-01T04:00:00Z"]) {
-        const [{ id }] = await ev.db("insert into latihan (user_id, durasi_menit, dibuat) values ($1, 100, $2) returning id", [userId, dibuat])
-        for (const [urutan, subtes] of ["TWK", "TIU", "TKP"].entries()) {
-          await ev.db("insert into latihan_bagian (latihan_id, urutan, subtes, topik, jumlah, soal) values ($1, $2, $3, 'Uji', 1, $4)", [id, urutan, subtes, soal(subtes)])
-        }
-      }
+      for (const dibuat of ["2026-12-01T03:00:00Z", "2026-12-01T04:00:00Z"]) await simpanTryoutUji(ev, userId, dibuat)
       ev.step("stored two 3-question tryouts for the test user")
 
       await signInAndDismiss({ page, signIn, ev })

@@ -7,6 +7,7 @@ import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
   CaretLeftIcon,
+  GridFourIcon,
   CheckCircleIcon,
   PlayIcon,
   TimerIcon,
@@ -15,6 +16,7 @@ import {
 } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { useKonfirmasi } from "@/components/ui/konfirmasi"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 import {
@@ -348,7 +350,7 @@ function Pengerjaan({
 
   return (
     <>
-      <section className="sticky top-2 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border bg-card/95 p-3 shadow-sm backdrop-blur sm:p-4">
+      <section className="sticky top-[4.5rem] z-10 flex flex-wrap lg:top-2 items-center gap-x-4 gap-y-2 rounded-2xl border bg-card/95 p-3 shadow-sm backdrop-blur sm:p-4">
         <span
           role="timer"
           aria-label="Sisa waktu"
@@ -385,21 +387,20 @@ function Pengerjaan({
       <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
         <KartuSoal soal={s} nomor={no + 1} pilih={jawaban[kunci[no]] ?? null} onPilih={(p) => jawab(no, p)} />
         <Navigasi
-          jumlah={soal.length}
+          className="hidden lg:block"
           aktif={no}
           onPilih={setNo}
           kelas={(i) => (jawaban[kunci[i]] != null ? "bg-primary text-primary-foreground border-primary" : "")}
           soal={soal}
         />
       </div>
-      <div className="flex justify-between">
-        <Button variant="outline" disabled={no === 0} onClick={() => setNo(no - 1)}>
-          <ArrowLeftIcon weight="bold" /> Sebelumnya
-        </Button>
-        <Button variant="outline" disabled={no === soal.length - 1} onClick={() => setNo(no + 1)}>
-          Berikutnya <ArrowRightIcon weight="bold" />
-        </Button>
-      </div>
+      <PindahSoal
+        no={no}
+        onPilih={setNo}
+        soal={soal}
+        ringkas={`${dijawab} dari ${soal.length} soal dijawab. Nomor yang terisi sudah dijawab.`}
+        kelas={(i) => (jawaban[kunci[i]] != null ? "bg-primary text-primary-foreground border-primary" : "")}
+      />
     </>
   )
 }
@@ -409,6 +410,13 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
   const [ke, setKe] = useState(selesai.at(-1)!.ke)
   const dilihat = selesai.find((x) => x.ke === ke)!
   const { soal, jawaban } = useMemo(() => ratakan(tryout.bagian, dilihat.jawaban), [tryout.bagian, dilihat])
+  const kelasNilai = (i: number) => {
+    const j = jawaban[i]
+    if (j == null) return "border-dashed text-muted-foreground"
+    const n = soal[i].pilihan[j].nilai
+    if (n === 5) return "bg-good-soft text-good border-good"
+    return soal[i].subtes === "TKP" && n >= 3 ? "bg-fair-soft text-fair border-fair" : "bg-destructive/10 text-destructive border-destructive"
+  }
   const [no, setNo] = useState(0)
   const skor = dilihat.skor ?? []
   const lulus = skor.length > 0 && skor.every((h) => h.lulus)
@@ -492,53 +500,36 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
 
       <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
         <KartuSoal soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} dinilai />
-        <Navigasi
-          jumlah={soal.length}
-          aktif={no}
-          onPilih={setNo}
-          soal={soal}
-          kelas={(i) => {
-            const j = jawaban[i]
-            if (j == null) return "border-dashed text-muted-foreground"
-            const n = soal[i].pilihan[j].nilai
-            return n === 5 ? "bg-good-soft text-good border-good" : soal[i].subtes === "TKP" && n >= 3 ? "bg-fair-soft text-fair border-fair" : "bg-destructive/10 text-destructive border-destructive"
-          }}
-        />
+        <Navigasi className="hidden lg:block" aktif={no} onPilih={setNo} soal={soal} kelas={kelasNilai} />
       </div>
-      <div className="flex justify-between">
-        <Button variant="outline" disabled={no === 0} onClick={() => setNo(no - 1)}>
-          <ArrowLeftIcon weight="bold" /> Sebelumnya
-        </Button>
-        <Button variant="outline" disabled={no === soal.length - 1} onClick={() => setNo(no + 1)}>
-          Berikutnya <ArrowRightIcon weight="bold" />
-        </Button>
-      </div>
+      <PindahSoal
+        no={no}
+        onPilih={setNo}
+        soal={soal}
+        ringkas="Hijau benar, kuning sebagian (TKP), merah salah, garis putus kosong."
+        kelas={kelasNilai}
+      />
     </>
   )
 }
 
-function Navigasi({
-  jumlah,
-  aktif,
-  onPilih,
-  kelas,
-  soal,
-}: {
-  jumlah: number
+type PropsNavigasi = {
   aktif: number
   onPilih: (i: number) => void
   kelas: (i: number) => string
   soal: Soal[]
-}) {
+}
+
+function Navigasi({ aktif, onPilih, kelas, soal, className }: PropsNavigasi & { className?: string }) {
   return (
-    <nav aria-label="Nomor soal" className="h-fit rounded-2xl border bg-card p-3 lg:sticky lg:top-24">
+    <nav aria-label="Nomor soal" className={cn("h-fit rounded-2xl border bg-card p-3 lg:sticky lg:top-24", className)}>
       {(["TWK", "TIU", "TKP"] as const).map((sub) => {
-        const idx = Array.from({ length: jumlah }, (_, i) => i).filter((i) => soal[i].subtes === sub)
+        const idx = soal.flatMap((s, i) => (s.subtes === sub ? [i] : []))
         if (idx.length === 0) return null
         return (
           <div key={sub} className="mb-2 last:mb-0">
             <p className="mb-1 text-xs font-bold text-muted-foreground">{sub}</p>
-            <div className="grid grid-cols-8 gap-1 lg:grid-cols-6">
+            <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 lg:grid-cols-6 lg:gap-1">
               {idx.map((i) => (
                 <button
                   key={i}
@@ -547,7 +538,7 @@ function Navigasi({
                   aria-current={i === aktif ? "step" : undefined}
                   onClick={() => onPilih(i)}
                   className={cn(
-                    "flex h-8 items-center justify-center rounded-md border text-xs font-semibold tabular-nums transition-colors hover:bg-muted",
+                    "flex h-10 items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition-colors hover:bg-muted lg:h-8 lg:rounded-md lg:text-xs",
                     kelas(i),
                     i === aktif && "ring-2 ring-ring ring-offset-1 ring-offset-card",
                   )}
@@ -560,6 +551,48 @@ function Navigasi({
         )
       })}
     </nav>
+  )
+}
+
+/**
+ * Sebelumnya / Berikutnya. Di ponsel tombol tengah membuka nomor soal dalam lembar dari bawah,
+ * supaya 110 nomor tidak mendorong soal keluar layar; di layar lebar nomor soal ada di samping.
+ */
+function PindahSoal({ no, onPilih, soal, kelas, ringkas }: Omit<PropsNavigasi, "aktif"> & { no: number; ringkas: string }) {
+  const [buka, setBuka] = useState(false)
+  return (
+    <div className="sticky bottom-[6.75rem] z-10 flex items-center justify-between gap-2 rounded-2xl border bg-card/95 p-2 shadow-md backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
+      <Button variant="outline" disabled={no === 0} onClick={() => onPilih(no - 1)} aria-label="Soal sebelumnya">
+        <ArrowLeftIcon weight="bold" /> <span className="hidden sm:inline">Sebelumnya</span>
+      </Button>
+      <Button variant="outline" className="lg:hidden" onClick={() => setBuka(true)}>
+        <GridFourIcon weight="bold" /> Soal {no + 1} / {soal.length}
+      </Button>
+      <Button variant="outline" disabled={no === soal.length - 1} onClick={() => onPilih(no + 1)} aria-label="Soal berikutnya">
+        <span className="hidden sm:inline">Berikutnya</span> <ArrowRightIcon weight="bold" />
+      </Button>
+      <Sheet side="bottom" open={buka} onOpenChange={setBuka}>
+        <SheetContent className="h-auto max-h-[85dvh] rounded-t-3xl sm:max-w-none">
+          <div aria-hidden="true" className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30" />
+          <SheetHeader className="px-5 pt-2 pb-2">
+            <SheetTitle>Nomor soal</SheetTitle>
+            <SheetDescription>{ringkas}</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <Navigasi
+              className="border-0 p-0"
+              aktif={no}
+              soal={soal}
+              kelas={kelas}
+              onPilih={(i) => {
+                onPilih(i)
+                setBuka(false)
+              }}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+    </div>
   )
 }
 

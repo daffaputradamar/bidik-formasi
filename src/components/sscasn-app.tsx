@@ -1,7 +1,7 @@
 "use client"
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
-import { HeartIcon, MagnifyingGlassIcon, SparkleIcon, TrashIcon } from "@phosphor-icons/react"
+import { HeartIcon, MagnifyingGlassIcon, TrashIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -238,16 +238,10 @@ export function SscasnApp({ userId }: { userId: string }) {
           </p>
         )
       }
-      aksi={
-        !siap ? null : tab === "jelajah" ? (
-          <Button onClick={() => tanyaAi("Pencarianmu saat ini", [])}>
-            <SparkleIcon weight="fill" /> Tanya AI
-          </Button>
-        ) : tab === "pilihanku" && tersimpan.length > 0 ? (
-          <Button onClick={() => tanyaAi(`${tersimpan.length} formasi di Pilihanku`, tersimpan)}>
-            <SparkleIcon weight="fill" /> Minta AI bantu memilih
-          </Button>
-        ) : null
+      aksiUtama={
+        tab === "pilihanku" && tersimpan.length > 0
+          ? { label: "Minta AI bantu memilih", onClick: () => tanyaAi(`${tersimpan.length} formasi di Pilihanku`, tersimpan) }
+          : { label: "Tanya AI", disabled: !siap, onClick: () => tanyaAi("Pencarianmu saat ini", []) }
       }
     >
       {galatSimpan && (
