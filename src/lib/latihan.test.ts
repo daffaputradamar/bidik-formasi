@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { rapiPanel } from "./figur"
+import { rapiPanel, type Panel } from "./figur"
 import { CETAK_BIRU, FAKTOR_PETUNJUK, aspekTerlemah, butirPercobaan, rekapAspek, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
 
 const soal = (s: Partial<Keluaran["soal"][number]>): Keluaran["soal"][number] => ({
@@ -200,7 +200,7 @@ describe("petunjuk", () => {
 
 describe("figural bergambar", () => {
   const e = (bentuk: "segitiga" | "lingkaran", putar = 0, isi: "penuh" | "kosong" = "penuh") => ({ bentuk, isi, posisi: 5, putar, ukuran: "sedang" as const })
-  const figur = (pilihan = [0, 90, 180, 270, 45].map((p) => [e("segitiga", p)])) => ({
+  const figur = (pilihan: Panel[] = [0, 90, 180, 270, 45].map((p) => [e("segitiga", p)])) => ({
     soal: [[e("segitiga", 0)], [e("segitiga", 90)], [e("segitiga", 180)], null],
     kolom: 4,
     pilihan,
@@ -220,6 +220,12 @@ describe("figural bergambar", () => {
     const kembar = figur([[e("segitiga", 0)], [e("segitiga", 360)], [e("lingkaran")], [e("lingkaran", 0, "kosong")], [e("segitiga", 90)]])
     const tanpaTanya = { ...figur(), soal: [[e("segitiga", 0)]] }
     expect(rapikanSoal({ soal: [tiu(kembar), tiu(tanpaTanya), tiu(figur())] }).dibuang).toBe(2)
+  })
+
+  test("options that draw the same picture count as twins, even when only their unseen fill differs", () => {
+    const silang = (isi: "penuh" | "kosong" | "arsir") => [{ bentuk: "silang" as const, isi, posisi: 5, putar: 0, ukuran: "sedang" as const }]
+    const f = figur([silang("arsir"), silang("kosong"), [e("lingkaran")], [e("segitiga")], [e("segitiga", 90)]])
+    expect(rapikanSoal({ soal: [tiu(f)] }).dibuang).toBe(1)
   })
 
   test("rotations snap to 45 degrees and positions stay inside the 3x3 grid", () => {

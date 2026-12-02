@@ -24,7 +24,7 @@ export const UKURAN = ["kecil", "sedang", "besar"] as const
 
 export const SkemaElemen = z.object({
   bentuk: z.enum(BENTUK),
-  isi: z.enum(ISI).describe("penuh = hitam, kosong = garis tepi saja, arsir = bergaris miring"),
+  isi: z.enum(ISI).describe("penuh = hitam, kosong = garis tepi saja, arsir = bergaris miring. Silang dan garis tidak punya bagian dalam, jadi isinya selalu penuh"),
   posisi: z
     .number()
     .int()
@@ -59,10 +59,17 @@ export interface Figur {
 
 const batas = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)))
 
-/** Merapikan satu kotak: posisi 1-9, putaran kelipatan 45 dalam 0-315, paling banyak 9 bentuk. */
+/** Bentuk garis tanpa bagian dalam: isi apa pun tergambar sama. */
+const TANPA_ISI: readonly Elemen["bentuk"][] = ["silang", "garis"]
+
+/**
+ * Merapikan satu kotak: posisi 1-9, putaran kelipatan 45 dalam 0-315, paling banyak 9 bentuk, dan
+ * isi silang dan garis selalu penuh supaya dua kotak yang tergambar sama juga dianggap sama.
+ */
 export function rapiPanel(panel: Panel): Panel {
   return panel.slice(0, 9).map((e) => ({
     ...e,
+    isi: TANPA_ISI.includes(e.bentuk) ? "penuh" : e.isi,
     posisi: batas(e.posisi, 1, 9),
     putar: (((Math.round(e.putar / 45) * 45) % 360) + 360) % 360,
   }))

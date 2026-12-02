@@ -7,7 +7,7 @@ import type { Elemen, Figur, Panel } from "@/lib/figur"
 /** Satu kotak 90x90; kisi 3x3 dengan pusat sel di 15, 45, 75. */
 const SISI = 90
 const PUSAT = [15, 45, 75]
-const JARI: Record<Elemen["ukuran"], number> = { kecil: 8, sedang: 12, besar: 34 }
+const JARI: Record<Elemen["ukuran"], number> = { kecil: 10, sedang: 13, besar: 34 }
 
 const titik = (pts: [number, number][]) => pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ")
 
@@ -84,9 +84,10 @@ export function KotakFigur({ panel, ukuran = 72, className }: { panel: Panel | n
       className={cn("shrink-0 text-foreground", className)}
     >
       <defs>
-        <pattern id={id} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="5" height="5" fill="var(--card)" />
-          <line x1="0" y1="0" x2="0" y2="5" stroke="currentColor" strokeWidth="1.8" />
+        {/* Rapat supaya bentuk kecil pun memuat beberapa garis arsir dan tidak terlihat kosong. */}
+        <pattern id={id} width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="3.2" height="3.2" fill="var(--card)" />
+          <line x1="0" y1="0" x2="0" y2="3.2" stroke="currentColor" strokeWidth="1.4" />
         </pattern>
       </defs>
       <rect
