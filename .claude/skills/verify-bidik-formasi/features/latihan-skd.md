@@ -10,6 +10,7 @@
 - `latihan-ulang` retries a finished tryout from `Ulangi tryout` after an in-app confirm: a new attempt with the same questions, no answers and a fresh clock. Earlier attempts keep their answers and scores. Answers and `selesai` carry the attempt number, so a late save from an old attempt cannot touch a newer one.
 - `latihan-kerjakan` shows one question at a time with a numbered navigator per subtest. Answers save about 0.7 s after each pick, and the server rejects answers after time is up.
 - `latihan-nilai` scores on "Akhiri dan nilai" or when time runs out, stores the score on that attempt, and shows per-subtest results against the official passing grades with a pembahasan per question; the navigator colours right, wrong and blank. With more than one attempt, `region "Riwayat percobaan"` lists each attempt with its score, the change from the one before and a `Terbaik` badge; pressing one shows that attempt's answers.
+- `latihan-sebaran` folds open "Sebaran 110 soal per aspek": a bar split 30/35/45, then one card per subtest (`region "Tes Wawasan Kebangsaan"` and so on) with an icon per aspect and a bar sized by its question count. TIU aspects are grouped under Verbal, Numerik and Figural. Each subtest has its own color (`--twk`, `--tiu`, `--tkp`), used only as a category marker. Both free journeys open it and expect 5, 10 and 6 aspects.
 - `latihan-persaingan` shows the registration snapshot and BKN's applicant estimate with sources.
 
 ## How to get to it (user POV)

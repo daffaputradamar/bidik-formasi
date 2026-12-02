@@ -33,6 +33,10 @@
   --fair-soft: oklch(0.96 0.06 90);
   --hard: oklch(0.55 0.03 250);
   --hard-soft: oklch(0.95 0.006 250);
+  /* One hue per SKD subtest, for categories only (not good/bad). */
+  --twk: oklch(0.57 0.16 25);
+  --tiu: oklch(0.55 0.14 255);
+  --tkp: oklch(0.55 0.15 305);
   --radius: 0.9rem;
 }
 
@@ -62,6 +66,9 @@
   --fair-soft: oklch(0.34 0.05 85);
   --hard: oklch(0.75 0.02 250);
   --hard-soft: oklch(0.3 0.012 250);
+  --twk: oklch(0.74 0.14 25);
+  --tiu: oklch(0.74 0.12 255);
+  --tkp: oklch(0.75 0.13 305);
 }
 
 @theme inline {
@@ -91,6 +98,9 @@
   --color-fair-soft: var(--fair-soft);
   --color-hard: var(--hard);
   --color-hard-soft: var(--hard-soft);
+  --color-twk: var(--twk);
+  --color-tiu: var(--tiu);
+  --color-tkp: var(--tkp);
 
   --font-sans: var(--font-isi), system-ui, sans-serif;
   --font-heading: var(--font-judul), var(--font-isi), system-ui, sans-serif;

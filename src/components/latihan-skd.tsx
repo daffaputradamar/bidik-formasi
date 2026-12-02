@@ -1,7 +1,39 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { CheckCircleIcon, ExamIcon, PlusIcon, TrashIcon, XCircleIcon } from "@phosphor-icons/react"
+import {
+  ArrowsLeftRightIcon,
+  BankIcon,
+  BookOpenTextIcon,
+  BrainIcon,
+  BriefcaseIcon,
+  CalculatorIcon,
+  CheckCircleIcon,
+  DevicesIcon,
+  ExamIcon,
+  FlagBannerIcon,
+  FlagIcon,
+  GlobeHemisphereEastIcon,
+  GridNineIcon,
+  HandshakeIcon,
+  ListNumbersIcon,
+  MagnifyingGlassIcon,
+  PeaceIcon,
+  PlusIcon,
+  PuzzlePieceIcon,
+  ScalesIcon,
+  ShapesIcon,
+  ShieldCheckIcon,
+  ShieldStarIcon,
+  TextAaIcon,
+  TimerIcon,
+  TrashIcon,
+  TreeStructureIcon,
+  UserFocusIcon,
+  UsersThreeIcon,
+  XCircleIcon,
+  type Icon,
+} from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { useKonfirmasi } from "@/components/ui/konfirmasi"
 import { Spinner } from "@/components/ui/spinner"
@@ -17,6 +49,7 @@ import {
   nilaiTotal,
   percobaanTerakhir,
   type RingkasTryout,
+  type Subtes,
 } from "@/lib/latihan"
 import { Lipat } from "./kolom"
 import { TryoutView } from "./tryout-view"
@@ -200,25 +233,68 @@ function StatusTryout({ t }: { t: RingkasTryout }) {
   )
 }
 
+/** Warna dan ikon tiap subtes; warnanya hanya penanda kategori, bukan baik/buruk. */
+const GAYA_SUBTES: Record<Subtes, { ikon: Icon; teks: string; latar: string; isi: string }> = {
+  TWK: { ikon: FlagBannerIcon, teks: "text-twk", latar: "bg-twk/12", isi: "bg-twk" },
+  TIU: { ikon: BrainIcon, teks: "text-tiu", latar: "bg-tiu/12", isi: "bg-tiu" },
+  TKP: { ikon: UserFocusIcon, teks: "text-tkp", latar: "bg-tkp/12", isi: "bg-tkp" },
+}
+
+export const IKON_ASPEK: Record<string, Icon> = {
+  Nasionalisme: FlagIcon,
+  Integritas: ShieldCheckIcon,
+  "Bela negara": ShieldStarIcon,
+  "Empat konsensus kebangsaan": BankIcon,
+  "Bahasa Indonesia": TextAaIcon,
+  "Verbal: silogisme": TreeStructureIcon,
+  "Verbal: penalaran induktif": MagnifyingGlassIcon,
+  "Verbal: analitis": PuzzlePieceIcon,
+  "Numerik: berhitung": CalculatorIcon,
+  "Numerik: deret angka": ListNumbersIcon,
+  "Numerik: perbandingan kuantitatif": ScalesIcon,
+  "Numerik: soal cerita": BookOpenTextIcon,
+  "Figural: serial": ShapesIcon,
+  "Figural: analogi": ArrowsLeftRightIcon,
+  "Figural: penalaran matriks": GridNineIcon,
+  "Pelayanan publik": HandshakeIcon,
+  "Jejaring kerja": UsersThreeIcon,
+  "Sosial budaya": GlobeHemisphereEastIcon,
+  "Adaptasi terhadap perkembangan TIK": DevicesIcon,
+  Profesionalisme: BriefcaseIcon,
+  "Anti radikalisme": PeaceIcon,
+}
+
+const PALING_BANYAK = Math.max(...CETAK_BIRU.map((c) => c.jumlah))
+
 function Sebaran() {
   return (
-    <div className="mt-3 grid gap-3 sm:grid-cols-3">
-      {SUBTES.map((s) => (
-        <div key={s} className="rounded-xl bg-muted p-3">
-          <p className="font-semibold">
-            {s} · {INFO_SUBTES[s].soal} soal
-          </p>
-          <ul className="mt-1 text-muted-foreground">
-            {CETAK_BIRU.filter((c) => c.subtes === s).map((c) => (
-              <li key={c.topik} className="flex justify-between gap-2">
-                <span>{c.topik}</span>
-                <span className="tabular-nums">{c.jumlah}</span>
-              </li>
-            ))}
-          </ul>
+    <div className="mt-3 flex flex-col gap-4">
+      <div>
+        <div className="flex h-3 overflow-hidden rounded-full" aria-hidden="true">
+          {SUBTES.map((s) => (
+            <div key={s} className={cn(GAYA_SUBTES[s].isi, "border-r-2 border-card last:border-r-0")} style={{ flexGrow: INFO_SUBTES[s].soal }} />
+          ))}
         </div>
-      ))}
-      <p className="text-xs text-muted-foreground sm:col-span-3">
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {SUBTES.map((s) => (
+            <span key={s} className="flex items-center gap-1.5">
+              <span className={cn("size-2.5 rounded-full", GAYA_SUBTES[s].isi)} />
+              <b className="text-foreground">{s}</b> {INFO_SUBTES[s].soal} soal
+            </span>
+          ))}
+          <span className="flex items-center gap-1.5">
+            <TimerIcon className="size-3.5" /> {TOTAL_SOAL_SKD} soal dalam {DURASI_SKD_MENIT} menit
+          </span>
+        </p>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        {SUBTES.map((s) => (
+          <KartuSubtes key={s} subtes={s} />
+        ))}
+      </div>
+
+      <p className="text-xs text-muted-foreground">
         Jumlah per subtes dan daftar aspeknya resmi dari{" "}
         <a href={SUMBER_SKD.url} target="_blank" rel="noreferrer" className="underline">
           {SUMBER_SKD.nama}
@@ -227,6 +303,57 @@ function Sebaran() {
         ditampilkan sebagai pola simbol, bukan gambar.
       </p>
     </div>
+  )
+}
+
+function KartuSubtes({ subtes }: { subtes: Subtes }) {
+  const gaya = GAYA_SUBTES[subtes]
+  const info = INFO_SUBTES[subtes]
+  const Ikon = gaya.ikon
+  // "Verbal: silogisme" dikelompokkan di bawah judul "Verbal".
+  const kelompok = new Map<string, { nama: string; topik: string; jumlah: number }[]>()
+  for (const c of CETAK_BIRU.filter((c) => c.subtes === subtes)) {
+    const [grup, nama] = c.topik.includes(": ") ? c.topik.split(": ") : ["", c.topik]
+    kelompok.set(grup, [...(kelompok.get(grup) ?? []), { nama, topik: c.topik, jumlah: c.jumlah }])
+  }
+  return (
+    <section aria-label={info.nama} className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
+      <header className="flex items-center gap-3">
+        <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", gaya.latar, gaya.teks)}>
+          <Ikon weight="duotone" className="size-6" />
+        </span>
+        <div className="min-w-0">
+          <p className="font-heading leading-tight font-bold">{info.nama}</p>
+          <p className="text-xs text-muted-foreground">
+            <b className={gaya.teks}>{info.soal} soal</b> · ambang batas {info.ambang}
+          </p>
+        </div>
+      </header>
+      {[...kelompok].map(([grup, aspek]) => (
+        <div key={grup} className="flex flex-col gap-2">
+          {grup && <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">{grup}</p>}
+          <ul className="flex flex-col gap-2.5">
+            {aspek.map((a) => {
+              const IkonAspek = IKON_ASPEK[a.topik] ?? Ikon
+              return (
+                <li key={a.topik} className="flex items-center gap-2.5">
+                  <IkonAspek weight="duotone" aria-hidden="true" className={cn("size-[18px] shrink-0", gaya.teks)} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="leading-snug first-letter:uppercase">{a.nama}</span>
+                      <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">{a.jumlah} soal</span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                      <div className={cn("h-full rounded-full", gaya.isi)} style={{ width: `${(a.jumlah / PALING_BANYAK) * 100}%` }} />
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </section>
   )
 }
 

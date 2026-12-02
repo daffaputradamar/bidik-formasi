@@ -43,6 +43,21 @@ async function simpanTryoutUji(ev, userId, dibuat) {
   return id
 }
 
+// Opens "Sebaran 110 soal per aspek" in Latihan SKD and checks one card per subtest with every aspect.
+async function bukaSebaran(page, ev, shot) {
+  await page.getByRole("button", { name: "Sebaran 110 soal per aspek" }).click()
+  for (const [nama, aspek] of [["Tes Wawasan Kebangsaan", 5], ["Tes Intelegensia Umum", 10], ["Tes Karakteristik Pribadi", 6]]) {
+    const kartu = page.getByRole("region", { name: nama })
+    await kartu.waitFor({ timeout: TIMEOUT })
+    const n = await kartu.getByRole("listitem").count()
+    expect(n === aspek, `${nama} lists ${n} aspects`)
+  }
+  await page.getByRole("region", { name: "Tes Intelegensia Umum" }).scrollIntoViewIfNeeded()
+  ev.step("Sebaran shows a card per subtest with every aspect (5 / 10 / 6)")
+  await ev.shot(shot)
+  await page.getByRole("button", { name: "Sebaran 110 soal per aspek" }).click()
+}
+
 async function hasilCount(page) {
   const teks = page.getByText(/^Ada [\d.]+ formasi yang cocok/)
   await teks.waitFor({ timeout: 60_000 })
@@ -433,6 +448,7 @@ export const JOURNEYS = {
       ev.step("the center button opens Tanya AI")
 
       await buka(page, "Latihan SKD")
+      await bukaSebaran(page, ev, "01b-sebaran")
       await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Mulai" }).click()
       await page.getByRole("button", { name: "Mulai tryout" }).click()
       await page.getByRole("timer", { name: "Sisa waktu" }).waitFor({ timeout: TIMEOUT })
@@ -468,6 +484,7 @@ export const JOURNEYS = {
 
       await signInAndDismiss({ page, signIn, ev })
       await buka(page, /Latihan SKD/)
+      await bukaSebaran(page, ev, "00-sebaran")
       const riwayat = page.getByRole("region", { name: "Riwayat tryout" })
       const hapus = riwayat.getByRole("button", { name: /^Hapus tryout/ })
       await hapus.first().waitFor({ timeout: TIMEOUT })
