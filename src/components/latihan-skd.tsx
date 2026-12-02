@@ -45,6 +45,7 @@ import {
   TOTAL_SOAL_SKD,
   namaCakupan,
   nilaiTotal,
+  kelompokRiwayat,
   percobaanTerakhir,
   progresHarian,
   type Cakupan,
@@ -54,6 +55,8 @@ import {
 import { Lipat } from "./kolom"
 import { GAYA_SUBTES, ProgresHarian } from "./progres-harian"
 import { TryoutView } from "./tryout-view"
+
+const GAYA_SKD = { ikon: ExamIcon, teks: "text-primary", latar: "bg-primary/10" }
 
 const angka = (n: number) => n.toLocaleString("id-ID")
 const tanggal = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
@@ -103,9 +106,9 @@ export function LatihanSkd() {
     }
   }
 
-  async function hapus(t: RingkasTryout) {
+  async function hapus(t: RingkasTryout, nama: string) {
     const yakin = await tanya({
-      judul: `Hapus ${namaCakupan(t.cakupan, true)} ${tanggal(t.dibuat)}?`,
+      judul: `Hapus ${nama}?`,
       keterangan: "Soal, jawaban dan nilainya ikut terhapus dan tidak bisa dikembalikan.",
       setuju: "Hapus",
       bahaya: true,
@@ -174,24 +177,44 @@ export function LatihanSkd() {
             Belum ada tryout. Tekan “Buat tryout baru” untuk mulai.
           </div>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {daftar.map((t) => (
-              <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">
-                    {namaCakupan(t.cakupan)} · {tanggal(t.dibuat)}
-                  </p>
-                  <StatusTryout t={t} />
-                </div>
-                <Button variant="outline" onClick={() => setDibuka(t.id)}>
-                  {labelBuka(t)}
-                </Button>
-                <Button variant="ghost" size="icon" aria-label={`Hapus ${namaCakupan(t.cakupan, true)} ${tanggal(t.dibuat)}`} onClick={() => hapus(t)}>
-                  <TrashIcon />
-                </Button>
-              </li>
-            ))}
-          </ul>
+          kelompokRiwayat(daftar).map(({ cakupan, isi }) => {
+            const gaya = cakupan === "SKD" ? GAYA_SKD : GAYA_SUBTES[cakupan]
+            const Ikon = gaya.ikon
+            const judul = cakupan === "SKD" ? "Tryout SKD lengkap" : `Latihan ${cakupan}`
+            return (
+              <section key={cakupan} aria-label={judul} className="flex flex-col gap-2">
+                <h4 className="flex items-center gap-2 font-heading font-bold">
+                  <span className={cn("flex size-7 items-center justify-center rounded-lg", gaya.latar, gaya.teks)}>
+                    <Ikon weight="duotone" className="size-[18px]" />
+                  </span>
+                  {judul}
+                  <span className="text-sm font-semibold text-muted-foreground tabular-nums">{isi.length}</span>
+                </h4>
+                <ul className="flex flex-col gap-2">
+                  {isi.map(({ t, nomor }) => {
+                    const nama = `${namaCakupan(cakupan, true)} ke-${nomor}`
+                    return (
+                      <li key={t.id} className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
+                        <div className="min-w-0 flex-1">
+                          <p className="flex flex-wrap items-baseline gap-x-2">
+                            <span className="font-semibold">{`${namaCakupan(cakupan)} ke-${nomor}`}</span>
+                            <span className="text-xs text-muted-foreground">{tanggal(t.dibuat)}</span>
+                          </p>
+                          <StatusTryout t={t} />
+                        </div>
+                        <Button variant="outline" onClick={() => setDibuka(t.id)}>
+                          {labelBuka(t)}
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label={`Hapus ${nama}`} onClick={() => hapus(t, nama)}>
+                          <TrashIcon />
+                        </Button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            )
+          })
         )}
         {dialogKonfirmasi}
       </section>

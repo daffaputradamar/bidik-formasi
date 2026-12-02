@@ -250,6 +250,21 @@ export interface RingkasTryout {
   percobaan: RingkasPercobaan[]
 }
 
+/**
+ * Riwayat per cakupan, urut SKD, TWK, TIU, TKP, terbaru dulu. Nomornya urutan dibuat di dalam
+ * kelompoknya, jadi "Latihan TWK ke-3" adalah latihan TWK ketiga.
+ */
+export function kelompokRiwayat<T extends Pick<RingkasTryout, "cakupan" | "dibuat">>(daftar: T[]) {
+  return CAKUPAN.map((cakupan) => ({
+    cakupan,
+    isi: daftar
+      .filter((t) => t.cakupan === cakupan)
+      .sort((a, b) => a.dibuat.localeCompare(b.dibuat))
+      .map((t, i) => ({ t, nomor: i + 1 }))
+      .reverse(),
+  })).filter((k) => k.isi.length > 0)
+}
+
 export const percobaanTerakhir = <P>(t: { percobaan: P[] }): P | undefined => t.percobaan.at(-1)
 
 /** Tahap tryout, diturunkan dari soal dan percobaan terakhirnya, bukan disimpan terpisah. */

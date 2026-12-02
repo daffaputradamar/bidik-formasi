@@ -605,7 +605,14 @@ export const JOURNEYS = {
       await page.mouse.move(0, 0)
 
       const riwayat = page.getByRole("region", { name: "Riwayat tryout" })
-      expect((await riwayat.getByText(/^Latihan TWK · /).count()) === 3, "history names the one-subtes tryouts Latihan TWK")
+      const grupTwk = riwayat.getByRole("region", { name: "Latihan TWK" })
+      const namaTwk = await grupTwk.getByText(/^Latihan TWK ke-\d$/).allInnerTexts()
+      expect(namaTwk.join() === "Latihan TWK ke-3,Latihan TWK ke-2,Latihan TWK ke-1", `TWK group lists ${namaTwk.join()}`)
+      expect((await riwayat.getByRole("region", { name: "Latihan TIU" }).getByText(/^Latihan TIU ke-1$/).count()) === 1, "TIU group has its own ke-1")
+      expect((await riwayat.getByRole("region", { name: "Tryout SKD lengkap" }).count()) === 0, "no empty SKD group")
+      ev.step("history groups tryouts by type: Latihan TWK ke-3, ke-2, ke-1 newest first, and a separate Latihan TIU ke-1")
+      await riwayat.scrollIntoViewIfNeeded()
+      await ev.shot("03-riwayat")
 
       let kiriman = null
       await page.route("**/api/latihan", (route) => {

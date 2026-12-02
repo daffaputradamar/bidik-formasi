@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { CETAK_BIRU, INFO_SUBTES, SUBTES, durasiCakupan, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
+import { CETAK_BIRU, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
 
 const soal = (s: Partial<Keluaran["soal"][number]>): Keluaran["soal"][number] => ({
   subtes: "TWK",
@@ -138,4 +138,14 @@ describe("latihan harian", () => {
       ).saran,
     ).toBe("TIU")
   })
+})
+
+test("history groups by type in SKD, TWK, TIU, TKP order, newest first, numbered by creation within the group", () => {
+  const t = (id: string, cakupan: "SKD" | "TWK" | "TIU", dibuat: string) => ({ id, cakupan, dibuat })
+  const grup = kelompokRiwayat([t("a", "TWK", "2026-12-01"), t("b", "SKD", "2026-11-30"), t("c", "TWK", "2026-12-02"), t("d", "TIU", "2026-11-29")])
+  expect(grup.map((g) => [g.cakupan, g.isi.map((x) => `${x.t.id}${x.nomor}`)])).toEqual([
+    ["SKD", ["b1"]],
+    ["TWK", ["c2", "a1"]],
+    ["TIU", ["d1"]],
+  ])
 })
