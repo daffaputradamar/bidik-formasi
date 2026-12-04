@@ -7,7 +7,7 @@ const BOBOT = { kebutuhan: 35, saingan: 35, penempatan: 30 }
 
 describe("pendaftar per instansi", () => {
   it("menjumlah ke angka nasional BKN", () => {
-    expect(TOTAL_PELAMAR).toEqual({ pelamar: 297_061, submit: 65_389 })
+    expect(TOTAL_PELAMAR).toEqual({ pelamar: 570_546, submit: 191_426 })
   })
 
   it("membagi pendaftar dengan seluruh kursi instansi di seleksi nasional saja", () => {
@@ -20,8 +20,8 @@ describe("pendaftar per instansi", () => {
     ])
     const bssn = peta.untuk({ event: NAS, instansi: "Badan Siber dan Sandi Negara" })!
     expect(bssn.kursi).toBe(200)
-    expect(bssn.perKursi).toBeCloseTo(14_923 / 200)
-    expect(peta.rataRata).toBeCloseTo((14_923 + 54_657) / 70_200)
+    expect(bssn.perKursi).toBeCloseTo(16_337 / 200)
+    expect(peta.rataRata).toBeCloseTo((16_337 + 97_788) / 70_200)
     expect(bssn.relatif).toBeGreaterThan(30)
     expect(peta.untuk({ event: NAS, instansi: "Kementerian Kehutanan" })!.relatif).toBeLessThan(1)
     expect(peta.untuk({ event: NAS, instansi: "Instansi Tanpa Data" })).toBeNull()

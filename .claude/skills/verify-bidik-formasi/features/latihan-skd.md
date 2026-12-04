@@ -52,6 +52,6 @@ Preconditions:
 
 - Every journey fails if the page opens a native `alert`, `confirm` or `prompt`; confirmations use `useKonfirmasi()` (`src/components/ui/konfirmasi.tsx`), which renders `role="alertdialog"`.
 
-- The applicant numbers come from `PELAMAR` in `src/lib/pelamar.ts`, a snapshot from 1 Dec 2026. Registration runs until 21 Dec 2026, so update them from BKN's posts.
+- The applicant numbers come from `PELAMAR` in `src/lib/pelamar.ts`, a snapshot from 4 Dec 2026, 11.00 WIB. Registration runs until 21 Dec 2026, so update them from BKN's posts.
 - In dev, React's double effect run makes the first section requests answer 202 once; they retry after 10 s.
 - Never run this journey in a loop: there is no mock, and each run costs 21 Claude requests.

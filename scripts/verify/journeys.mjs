@@ -208,7 +208,7 @@ export const JOURNEYS = {
       const catatan = panel.getByText(/Saingan (menggabungkan|diperkirakan)/)
       await catatan.waitFor({ timeout: TIMEOUT })
       ev.step(`competition note: "${(await catatan.innerText()).trim()}"`)
-      const fakta = panel.getByText("Pelamar di instansi ini")
+      const fakta = panel.getByText("Pelamar di instansi ini", { exact: true })
       await fakta.waitFor({ timeout: TIMEOUT })
       ev.step(`panel fact: "${(await fakta.locator("..").innerText()).replace(/\s+/g, " ").trim()}"`)
       await ev.shot("01-detail")
