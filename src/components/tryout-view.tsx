@@ -49,6 +49,7 @@ import { mintaJson } from "./latihan-skd"
 import { JendelaPapan, MemuatPapan, PapanCoret, useCoretan, usePapanTerbuka } from "./papan-coret"
 import { RingkasanPercobaan } from "./ringkasan-percobaan"
 import { ModeFokus } from "./mode-fokus"
+import { useLaporSoalDibahas } from "./soal-dibahas"
 
 const HURUF = "ABCDE"
 const tanggal = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
@@ -540,6 +541,7 @@ function Pembahasan({
     setNo(i)
   }
   const adaCoretan = (i: number) => (coretan.peta?.[kunci[i]]?.length ?? 0) > 0
+  useLaporSoalDibahas({ tryoutId: tryout.id, ke, kunci: kunci[no], nomor: no + 1, topik: soal[no].topik })
   const skor = dilihat.skor ?? []
   const lulus = skor.length > 0 && skor.every((h) => h.lulus)
   const [tanya, dialogKonfirmasi] = useKonfirmasi()

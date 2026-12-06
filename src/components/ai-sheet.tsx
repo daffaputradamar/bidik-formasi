@@ -26,6 +26,11 @@ const SARAN_AWAL = {
     "Adakah formasi serupa dengan peluang lebih baik?",
     "Dokumen apa yang perlu disiapkan dan mana yang paling merepotkan?",
   ],
+  soal: [
+    "Kenapa jawabanku salah, dan bagaimana cara berpikir yang benar?",
+    "Jelaskan konsep di soal ini dengan contoh lain.",
+    "Beri aku satu soal latihan serupa, jawabannya di akhir.",
+  ],
   banyak: [
     "Bandingkan formasi-formasi ini dan rekomendasikan 3 teratas.",
     "Mana yang persyaratannya paling berat atau bisa menggugurkan?",
@@ -108,10 +113,11 @@ export function AiSheet({
   const abort = useRef<AbortController | null>(null)
   const ujung = useRef<HTMLDivElement>(null)
 
+  const layar = useLayarTerlihat(open)
   useEffect(() => () => abort.current?.abort(), [])
   useEffect(() => {
     ujung.current?.scrollIntoView({ block: "end" })
-  }, [pesan])
+  }, [pesan, layar?.tinggi])
 
   async function kirim(teks: string) {
     const pertanyaan = teks.trim()
@@ -167,12 +173,12 @@ export function AiSheet({
     setSaran([])
   }
 
-  const awal = konteks.fokus.length === 0 ? SARAN_AWAL.umum : konteks.fokus.length === 1 ? SARAN_AWAL.satu : SARAN_AWAL.banyak
+  const awal = konteks.soal ? SARAN_AWAL.soal : konteks.fokus.length === 0 ? SARAN_AWAL.umum : konteks.fokus.length === 1 ? SARAN_AWAL.satu : SARAN_AWAL.banyak
   const tombolSaran = pesan.length === 0 ? awal : sibuk ? [] : saran
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="sm:max-w-2xl">
+      <SheetContent className="sm:max-w-2xl" style={layar ? { top: layar.atas, height: layar.tinggi } : undefined}>
         <SheetHeader className="flex-row items-start justify-between gap-3 pr-12">
           <div>
             <SheetTitle className="text-xl">Tanya AI</SheetTitle>
@@ -186,7 +192,13 @@ export function AiSheet({
         </SheetHeader>
 
         <div role="log" aria-label="Percakapan dengan AI" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-2">
-          {pesan.length === 0 && (
+          {pesan.length === 0 && konteks.soal && (
+            <p className="text-muted-foreground">
+              AI sudah membaca soal ini: pertanyaan, pilihan, kunci, jawabanmu, dan pembahasannya. Tanyakan bagian yang
+              belum jelas, atau pilih pertanyaan di bawah.
+            </p>
+          )}
+          {pesan.length === 0 && !konteks.soal && (
             <p className="text-muted-foreground">
               AI bisa mencari di semua {perId.size.toLocaleString("id-ID")} formasi, membaca rincian dan pengumuman
               instansinya, lalu menimbang dengan data dirimu. Pilih pertanyaan di bawah atau tulis sendiri.
@@ -288,7 +300,7 @@ export function AiSheet({
                 kirim(input)
               }
             }}
-            placeholder="Tanyakan apa saja, mis. 'carikan yang di Surabaya dengan kursi terbanyak'"
+            placeholder={konteks.soal ? "Tanyakan tentang soal ini…" : "Tanyakan apa saja, mis. 'carikan yang di Surabaya dengan kursi terbanyak'"}
             className="max-h-40 min-h-9"
           />
           {sibuk ? (
@@ -304,4 +316,27 @@ export function AiSheet({
       </SheetContent>
     </Sheet>
   )
+}
+
+/**
+ * Bagian layar yang benar-benar terlihat. Di iPad dan iPhone, papan ketik menutupi bagian bawah halaman
+ * tanpa memperkecil tingginya, jadi panel dipasang ke visualViewport supaya kotak tanya tetap di atas
+ * papan ketik (dan bisa ditekan lama untuk menempel teks).
+ */
+function useLayarTerlihat(aktif: boolean) {
+  const [layar, setLayar] = useState<{ atas: number; tinggi: number } | null>(null)
+  useEffect(() => {
+    const v = window.visualViewport
+    if (!aktif || !v) return
+    const ubah = () => setLayar({ atas: v.offsetTop, tinggi: v.height })
+    ubah()
+    v.addEventListener("resize", ubah)
+    v.addEventListener("scroll", ubah)
+    return () => {
+      v.removeEventListener("resize", ubah)
+      v.removeEventListener("scroll", ubah)
+      setLayar(null)
+    }
+  }, [aktif])
+  return layar
 }

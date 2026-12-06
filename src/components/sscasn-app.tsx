@@ -21,6 +21,7 @@ import { AiSheet } from "./ai-sheet"
 import type { KonteksAi } from "@/lib/ai/peristiwa"
 import { RekomendasiAi } from "./rekomendasi-ai"
 import { LatihanSkd } from "./latihan-skd"
+import { PenyediaSoalDibahas, type SoalDibahas } from "./soal-dibahas"
 import { AppShell, useBagian } from "./app-shell"
 import { Field, FieldLabel } from "@ui-sdk/react/field"
 import { Cek, Lipat, Pilih, PilihChip } from "./kolom"
@@ -80,6 +81,7 @@ export function SscasnApp({ userId }: { userId: string }) {
   const [dibuka, setDibuka] = useState<string | null>(null)
   const [bukaAi, setBukaAi] = useState(false)
   const [konteksAi, setKonteksAi] = useState<KonteksAi>({ judul: "Semua formasi", fokus: [], saringan: "" })
+  const [soalDibahas, setSoalDibahas] = useState<SoalDibahas | null>(null)
 
   useEffect(() => {
     fetch("/api/formasi")
@@ -167,6 +169,12 @@ export function SscasnApp({ userId }: { userId: string }) {
     setBukaAi(true)
   }
 
+  const tanyaSoal = ({ nomor, topik, ...soal }: SoalDibahas) => {
+    setDibuka(null)
+    setKonteksAi({ judul: `Soal ${nomor} · ${topik}`, fokus: [], saringan: "", soal })
+    setBukaAi(true)
+  }
+
   if (galat) {
     return (
       <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-3 p-8 text-center">
@@ -240,9 +248,11 @@ export function SscasnApp({ userId }: { userId: string }) {
         )
       }
       aksiUtama={
-        tab === "pilihanku" && tersimpan.length > 0
-          ? { label: "Minta AI bantu memilih", onClick: () => tanyaAi(`${tersimpan.length} formasi di Pilihanku`, tersimpan) }
-          : { label: "Tanya AI", disabled: !siap, onClick: () => tanyaAi("Pencarianmu saat ini", []) }
+        tab === "latihan" && soalDibahas
+          ? { label: "Tanya AI soal ini", onClick: () => tanyaSoal(soalDibahas) }
+          : tab === "pilihanku" && tersimpan.length > 0
+            ? { label: "Minta AI bantu memilih", onClick: () => tanyaAi(`${tersimpan.length} formasi di Pilihanku`, tersimpan) }
+            : { label: "Tanya AI", disabled: !siap, onClick: () => tanyaAi("Pencarianmu saat ini", []) }
       }
     >
       {galatSimpan && (
@@ -252,7 +262,9 @@ export function SscasnApp({ userId }: { userId: string }) {
       )}
 
       {tab === "latihan" ? (
-        <LatihanSkd />
+        <PenyediaSoalDibahas value={setSoalDibahas}>
+          <LatihanSkd />
+        </PenyediaSoalDibahas>
       ) : !siap ? (
         <p className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
           <Spinner /> Sedang menyiapkan daftar formasi…
@@ -534,6 +546,7 @@ export function SscasnApp({ userId }: { userId: string }) {
         onTanyaAi={() => barisDibuka && tanyaAi(`${rapi(barisDibuka.jabatan)} — ${barisDibuka.instansi}`, [barisDibuka])}
       />
       <AiSheet
+        key={konteksAi.soal ? `${konteksAi.soal.tryoutId}:${konteksAi.soal.ke}:${konteksAi.soal.kunci}` : "formasi"}
         open={bukaAi}
         konteks={konteksAi}
         profil={profil}

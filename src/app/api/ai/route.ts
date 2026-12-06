@@ -7,6 +7,8 @@ import { sumberDikutip } from "@/lib/ai/sumber"
 import { ringkasAkreditasi } from "@/lib/akreditasi"
 import { jatahHabis, pakaiJatahAi, penggunaSekarang } from "@/lib/auth"
 import { dataFormasi } from "@/lib/data"
+import { teksSoalDibahas } from "@/lib/ai/soal"
+import { soalUntukAi } from "@/lib/latihan-db"
 import { nilaiSemua } from "@/lib/nilai"
 import { PELAMAR } from "@/lib/pelamar"
 import { SkemaProfil } from "@/lib/profil"
@@ -50,11 +52,31 @@ Aturan menjawab:
 - Jangan menyebut jumlah pelamar atau passing grade kecuali ada di hasil alat.
 - Penjelasan istilah atau aturan seleksi juga harus bersumber dari web_search, bukan dari ingatanmu.`
 
+const SYSTEM_SOAL = `Kamu adalah tutor SKD CPNS yang sabar. Peserta sedang membaca pembahasan satu soal tryout yang baru dikerjakannya; isi soal, kunci, jawabannya, alasan tiap pilihan dan pembahasan aplikasi ada di <soal_dibahas>.
+
+Cara membantu:
+- Jawab tentang soal itu. Sebut pilihan dengan huruf yang sama seperti di <soal_dibahas>, karena itu yang dilihat peserta.
+- Bila jawabannya salah, jelaskan dulu jebakan yang membuat pilihannya menarik, lalu cara berpikir yang menuju kunci. Untuk soal hitung, tulis langkahnya sampai hasil dan sebut trik yang mempercepat.
+- Penalaran, hitungan, logika dan kaidah bahasa boleh kamu jelaskan sendiri. Untuk fakta yang bisa salah ingat (bunyi pasal UUD 1945, tanggal dan tokoh sejarah, isi undang-undang), pakai pembahasan aplikasi atau cari di web_search, utamakan situs resmi (*.go.id), dan kutip sumbernya.
+- Bila kamu menilai kunci atau pembahasan aplikasi keliru, katakan terus terang beserta alasannya.
+- Bila diminta soal latihan serupa, buat soal orisinal dengan jawaban dan pembahasan di bagian akhir.
+- Bahasa Indonesia yang hangat dan ringkas, sapa peserta dengan "kamu". Rumus dan langkah boleh memakai daftar bernomor.
+- Akhiri setiap jawaban dengan 2-3 pertanyaan lanjutan dari sudut pandang peserta, dalam blok persis seperti ini:
+<saran>
+- pertanyaan pertama
+- pertanyaan kedua
+</saran>`
+
 const Body = z.object({
   pertanyaan: z.string().trim().min(1).max(2000),
   profil: SkemaProfil,
   riwayat: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(20000) })).max(MAKS_RIWAYAT),
-  konteks: z.object({ judul: z.string().max(300), fokus: z.array(z.string()).max(20), saringan: z.string().max(1000) }),
+  konteks: z.object({
+    judul: z.string().max(300),
+    fokus: z.array(z.string()).max(20),
+    saringan: z.string().max(1000),
+    soal: z.object({ tryoutId: z.uuid(), ke: z.number().int().min(1), kunci: z.string().regex(/^\d+:\d+$/) }).optional(),
+  }),
 })
 
 export async function POST(req: Request) {
@@ -64,9 +86,11 @@ export async function POST(req: Request) {
   if (!body.success) return teks("Permintaan tidak valid.", 400)
   const { pertanyaan, profil, riwayat, konteks } = body.data
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) return teks(PESAN_KUNCI, 503)
+  const dibahas = konteks.soal && (await soalUntukAi(userId, konteks.soal.tryoutId, konteks.soal.ke, konteks.soal.kunci))
+  if (konteks.soal && !dibahas) return teks("Soal ini tidak ditemukan atau tryout-nya belum selesai.", 404)
   if (!(await pakaiJatahAi(userId))) return teks(jatahHabis(), 429)
 
-  const semua = nilaiSemua(await dataFormasi(), profil)
+  const semua = dibahas ? [] : nilaiSemua(await dataFormasi(), profil)
   const fokus = semua.filter((b) => konteks.fokus.includes(b.id))
   const ringkasProfil = {
     jurusan: profil.jurusan || "tidak diisi",
@@ -76,20 +100,22 @@ export async function POST(req: Request) {
     penempatanDiinginkan: [...profil.provinsi, profil.kataKunciLokasi].filter(Boolean),
     mengutamakan: prioritasAktif(profil.bobot)?.judul ?? profil.bobot,
   }
-  const pembuka = [
-    `<profil_pelamar>\n${JSON.stringify(ringkasProfil)}\n</profil_pelamar>`,
-    `<data>${semua.length.toLocaleString("id-ID")} formasi dari ${new Set(semua.map((b) => b.instansi)).size} instansi.</data>`,
-    `<halaman_pengguna>Membuka obrolan dari: ${konteks.judul}. Saringan yang sedang dipakai di halaman: ${konteks.saringan || "tidak ada"}.</halaman_pengguna>`,
-    fokus.length
-      ? `<formasi_yang_dilihat>\n${fokus.map((b) => `- ${b.id}: ${rapi(b.jabatan)}, ${b.instansi}, ${rapi(b.unit || b.lokasi)}`).join("\n")}\n</formasi_yang_dilihat>`
-      : "",
-  ]
-    .filter(Boolean)
-    .join("\n\n")
+  const pembuka = dibahas
+    ? `<soal_dibahas>\n${teksSoalDibahas(dibahas)}\n</soal_dibahas>`
+    : [
+        `<profil_pelamar>\n${JSON.stringify(ringkasProfil)}\n</profil_pelamar>`,
+        `<data>${semua.length.toLocaleString("id-ID")} formasi dari ${new Set(semua.map((b) => b.instansi)).size} instansi.</data>`,
+        `<halaman_pengguna>Membuka obrolan dari: ${konteks.judul}. Saringan yang sedang dipakai di halaman: ${konteks.saringan || "tidak ada"}.</halaman_pengguna>`,
+        fokus.length
+          ? `<formasi_yang_dilihat>\n${fokus.map((b) => `- ${b.id}: ${rapi(b.jabatan)}, ${b.instansi}, ${rapi(b.unit || b.lokasi)}`).join("\n")}\n</formasi_yang_dilihat>`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n")
 
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     { role: "user", content: pembuka },
-    { role: "assistant", content: "Data profil sudah saya terima. Apa yang ingin ditanyakan?" },
+    { role: "assistant", content: dibahas ? "Soalnya sudah saya baca. Apa yang ingin kamu tanyakan?" : "Data profil sudah saya terima. Apa yang ingin ditanyakan?" },
     ...riwayat.map((m) => ({ role: m.role, content: m.content })),
     { role: "user", content: pertanyaan },
   ]
@@ -108,8 +134,8 @@ export async function POST(req: Request) {
             {
               model: MODEL,
               max_tokens: 32000,
-              system: SYSTEM,
-              tools: [...DEFINISI_ALAT, { type: "web_search_20250305", name: "web_search", max_uses: 5 }],
+              system: dibahas ? SYSTEM_SOAL : SYSTEM,
+              tools: [...(dibahas ? [] : DEFINISI_ALAT), { type: "web_search_20250305", name: "web_search", max_uses: 5 }],
               output_config: { effort: "medium" },
               betas: ["server-side-fallback-2026-07-01"],
               fallbacks: "default",

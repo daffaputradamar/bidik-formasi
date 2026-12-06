@@ -29,6 +29,15 @@ export interface KonteksAi {
   judul: string
   fokus: string[]
   saringan: string
+  /** Soal yang sedang dibuka di pembahasan; server memuat isinya sendiri dari tryout milik pengguna. */
+  soal?: RujukanSoal
+}
+
+/** Satu soal dari percobaan yang sudah selesai: kunci "<urutan bagian>:<indeks soal>". */
+export interface RujukanSoal {
+  tryoutId: string
+  ke: number
+  kunci: string
 }
 
 /** 50 tanya-jawab: satu pesan pengguna dan satu balasan AI masing-masing. */

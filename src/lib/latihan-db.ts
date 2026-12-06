@@ -3,6 +3,7 @@ import { z } from "zod"
 import { db, schema } from "@/db"
 import type { Coretan, Papan } from "./coretan"
 import { bacaPetunjuk, type Petunjuk } from "./petunjuk"
+import type { SoalUntukAi } from "./ai/soal"
 import type { Ringkasan } from "./ringkasan"
 import {
   batasWaktu,
@@ -314,6 +315,17 @@ async function tutup(tryout: Tryout, percobaan: Percobaan) {
     .update(p)
     .set({ selesai: sql`now()`, skor: nilaiLatihan(soal, jawaban, petunjuk) })
     .where(and(eq(p.latihanId, tryout.id), eq(p.ke, percobaan.ke), isNull(p.selesai)))
+}
+
+/** Satu soal dari percobaan milik pengguna yang sudah selesai, untuk dibahas AI. Null bila tidak ada atau belum selesai. */
+export async function soalUntukAi(userId: string, id: string, ke: number, kunci: string): Promise<SoalUntukAi | null> {
+  const tryout = await ambilTryout(userId, id)
+  const percobaan = tryout?.percobaan.find((x) => x.ke === ke)
+  if (!tryout || !percobaan?.selesai) return null
+  const [urutan, idx] = kunci.split(":").map(Number)
+  const soal = tryout.bagian.find((x) => x.urutan === urutan)?.soal?.[idx]
+  if (!soal) return null
+  return { soal, jawaban: percobaan.jawaban[kunci] ?? null, pakaiPetunjuk: percobaan.petunjuk.includes(kunci) }
 }
 
 export async function hapusTryout(userId: string, id: string) {

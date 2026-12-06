@@ -1330,6 +1330,85 @@ export const JOURNEYS = {
     },
   },
 
+  "latihan-tanya-soal": {
+    feature: "latihan-skd",
+    async run({ page, signIn, userId, ev }) {
+      const id = await simpanTryoutUji(ev, userId, "2026-12-01T03:00:00Z")
+      const skor = JSON.stringify(["TWK", "TIU", "TKP"].map((subtes) => ({ subtes, soal: 1, dijawab: 1, nilai: 0, maks: 5, ambang: 3, lulus: false })))
+      await ev.db(
+        `insert into latihan_percobaan (latihan_id, ke, mulai, selesai, jawaban, skor, ringkasan) values ($1, 1, now(), now(), '{"0:0":1,"1:0":2,"2:0":4}', $2, $3)`,
+        [id, skor, JSON.stringify({ kuat: [], perbaiki: [], langkah: [] })],
+      )
+      const belum = await simpanTryoutUji(ev, userId, "2026-12-02T03:00:00Z")
+      await ev.db("insert into latihan_percobaan (latihan_id, ke, mulai) values ($1, 1, now())", [belum])
+      ev.step("stored one finished tryout (wrong answers on every question) and one tryout still in progress")
+
+      const kiriman = []
+      await page.route("**/api/ai", async (route) => {
+        kiriman.push(route.request().postDataJSON())
+        const baris = [{ t: "teks", d: `Jawaban uji untuk ${kiriman.at(-1).konteks.soal?.kunci ?? "formasi"}.` }, { t: "saran", d: ["Lanjut uji?"] }]
+        await route.fulfill({ status: 200, contentType: "application/x-ndjson", body: baris.map((x) => JSON.stringify(x)).join("\n") + "\n" })
+      })
+
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Lihat pembahasan" }).first().click()
+      await page.getByRole("group", { name: "Pilihan jawaban soal 1" }).waitFor({ timeout: TIMEOUT })
+      const tombol = page.getByRole("button", { name: "Tanya AI soal ini" }).first()
+      await tombol.waitFor({ timeout: TIMEOUT })
+      ev.step("in the review, the shell's AI button reads Tanya AI soal ini")
+
+      await tombol.click()
+      const lembar = page.getByRole("dialog", { name: "Tanya AI" })
+      await lembar.getByText("Soal 1 · Uji").waitFor({ timeout: TIMEOUT })
+      await lembar.getByText("AI sudah membaca soal ini").waitFor({ timeout: TIMEOUT })
+      await lembar.getByRole("button", { name: "Kenapa jawabanku salah, dan bagaimana cara berpikir yang benar?" }).click()
+      await lembar.getByText("Jawaban uji untuk 0:0.").waitFor({ timeout: TIMEOUT })
+      const pertama = kiriman.at(-1).konteks.soal
+      expect(pertama?.tryoutId === id && pertama.ke === 1 && pertama.kunci === "0:0", `the request should point at soal 1 of attempt 1: ${JSON.stringify(pertama)}`)
+      ev.step("the sheet says the AI has read Soal 1, offers question suggestions, and the request carries {tryoutId, ke: 1, kunci: 0:0}, not the question text")
+      await ev.shot("01-tanya-soal-1")
+      await page.keyboard.press("Escape")
+      await lembar.waitFor({ state: "hidden", timeout: TIMEOUT })
+
+      await page.getByRole("button", { name: "Berikutnya" }).first().click()
+      await page.getByRole("group", { name: "Pilihan jawaban soal 2" }).waitFor({ timeout: TIMEOUT })
+      await tombol.click()
+      await lembar.getByText("Soal 2 · Uji").waitFor({ timeout: TIMEOUT })
+      expect(!(await lembar.getByText("Jawaban uji untuk 0:0.").isVisible()), "a new question should start a new conversation")
+      await lembar.getByRole("textbox", { name: "Pertanyaan untuk AI" }).fill("Kenapa B salah?")
+      await lembar.getByRole("button", { name: "Kirim" }).click()
+      await lembar.getByText("Jawaban uji untuk 1:0.").waitFor({ timeout: TIMEOUT })
+      expect(kiriman.at(-1).konteks.soal?.kunci === "1:0", `soal 2 should send kunci 1:0: ${JSON.stringify(kiriman.at(-1).konteks.soal)}`)
+      ev.step("moving to Soal 2 starts a fresh conversation about Soal 2 (kunci 1:0)")
+
+      const profil = kiriman.at(-1).profil
+      const tanyaLangsung = (soal) =>
+        page.request.post(new URL("/api/ai", page.url()).href, { data: { pertanyaan: "Apa kuncinya?", profil, riwayat: [], konteks: { judul: "x", fokus: [], saringan: "", soal } } })
+      const res = await tanyaLangsung({ tryoutId: belum, ke: 1, kunci: "0:0" })
+      expect(res.status() === 404, `asking about a question in an unfinished attempt should be refused, got ${res.status()}`)
+      const asing = await tanyaLangsung({ tryoutId: "00000000-0000-4000-8000-000000000000", ke: 1, kunci: "0:0" })
+      expect(asing.status() === 404, `asking about a tryout that is not hers should be refused, got ${asing.status()}`)
+      const [{ n }] = await ev.db("select count(*)::int as n from ai_pemakaian where user_id = $1", [userId])
+      expect(n === 0, `refused requests must not use AI quota, saw ${n}`)
+      ev.step("the server refuses a question from an unfinished attempt or someone else's tryout (404) before using any AI quota")
+
+      await page.setViewportSize({ width: 768, height: 1024 })
+      await page.waitForTimeout(300)
+      await page.evaluate(() => {
+        const v = window.visualViewport
+        Object.defineProperty(v, "height", { configurable: true, get: () => 620 })
+        Object.defineProperty(v, "offsetTop", { configurable: true, get: () => 0 })
+        v.dispatchEvent(new Event("resize"))
+      })
+      await page.waitForTimeout(200)
+      const kotakLembar = await lembar.boundingBox()
+      const kotakInput = await lembar.getByRole("textbox", { name: "Pertanyaan untuk AI" }).boundingBox()
+      expect(Math.abs(kotakLembar.height - 620) < 2 && kotakInput.y + kotakInput.height <= 620, `with a 404 px keyboard the input should sit above it: sheet ${JSON.stringify(kotakLembar)}, input ${JSON.stringify(kotakInput)}`)
+      ev.step(`with the on-screen keyboard simulated (visible height 620 of 1024), the sheet shrinks to 620 px and the input ends at ${Math.round(kotakInput.y + kotakInput.height)} px, above the keyboard`)
+      await ev.shot("02-di-atas-papan-ketik")
+    },
+  },
   "latihan-ringkasan": {
     feature: "latihan-skd",
     async run({ page, signIn, userId, ev }) {
