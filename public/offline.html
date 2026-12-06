@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Offline · Bidik Formasi</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+        box-sizing: border-box;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #fbfaf6;
+        color: #1f2731;
+        text-align: center;
+      }
+      @media (prefers-color-scheme: dark) {
+        body { background: #0f141a; color: #eeede9; }
+      }
+      img { width: 64px; height: 64px; }
+      h1 { font-size: 1.4rem; margin: 1rem 0 0.5rem; }
+      p { margin: 0 0 1.5rem; opacity: 0.75; max-width: 22rem; line-height: 1.5; }
+      button {
+        font: inherit;
+        font-weight: 600;
+        border: 0;
+        border-radius: 999px;
+        padding: 0.7rem 1.4rem;
+        background: #0b7a70;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/icon-192.png" alt="" />
+      <h1>Kamu sedang offline</h1>
+      <p>Bidik Formasi butuh internet untuk memuat data formasi. Sambungkan lagi, lalu coba muat ulang.</p>
+      <button type="button" onclick="location.reload()">Coba lagi</button>
+    </main>
+  </body>
+</html>
