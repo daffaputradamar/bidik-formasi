@@ -1236,6 +1236,26 @@ export const JOURNEYS = {
         const mendatar = lebar > tinggi
         expect(mendatar ? ks.x + ks.w <= kp.x + 1 : ks.y + ks.h <= kp.y + 1, `maximized at ${lebar}x${tinggi}: the question should sit ${mendatar ? "left of" : "above"} the board, got ${JSON.stringify({ ks, kp })}`)
         await ev.shot(label.replace(/^\d+/, (n) => String(Number(n) + 1).padStart(2, "0")) + "-penuh")
+        const garis = ulang1.getByRole("separator", { name: "Geser pembatas soal dan papan" })
+        const kg = await kotak(garis)
+        const [gx, gy] = [kg.x + kg.w / 2, kg.y + kg.h / 2]
+        await page.mouse.move(gx, gy)
+        await page.mouse.down()
+        await page.mouse.move(mendatar ? gx + 150 : gx, mendatar ? gy : gy + 120, { steps: 6 })
+        await page.mouse.up()
+        await page.waitForTimeout(250)
+        const ks2 = await kotak(sisi)
+        const kp2 = await kotak(ulang1.getByRole("img", { name: /^Coretan soal 1/ }))
+        const tumbuh = mendatar ? ks2.w - ks.w : ks2.h - ks.h
+        const susut = mendatar ? kp.w - kp2.w : kp.h - kp2.h
+        expect(tumbuh > 100 && susut > 100, `dragging the divider should grow the question and shrink the board: +${tumbuh} / -${susut}`)
+        await ulang1.getByRole("button", { name: "Kecilkan" }).click()
+        await ulang1.getByRole("button", { name: "Perbesar" }).click()
+        await page.waitForTimeout(200)
+        const ks3 = await kotak(sisi)
+        expect(Math.abs((mendatar ? ks3.w - ks2.w : ks3.h - ks2.h)) <= 2, `the divider position should be remembered: ${JSON.stringify({ ks2, ks3 })}`)
+        ev.step(`at ${lebar}x${tinggi} the divider drags the question ${mendatar ? "wider" : "taller"} by ${Math.round(tumbuh)} px, the board shrinks to match, and the split is remembered`)
+        await ev.shot(label.replace(/^\d+/, (n) => String(Number(n) + 1).padStart(2, "0")) + "-penuh-digeser")
         if (mendatar) {
           await sisi.getByText("Pilihan 2").click()
           expect(await sisi.getByRole("radio").nth(1).isChecked(), "answering from the maximized board should select that option")

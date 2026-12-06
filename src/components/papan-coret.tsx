@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type PointerEvent as PointerEventReact } from "react"
 import {
   ArrowUUpLeftIcon,
   CaretLeftIcon,
@@ -708,17 +708,13 @@ export function JendelaPapan({
               <XIcon weight="bold" className="size-5" />
             </Button>
           </header>
-          <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
-            {besar && soal && soalTampil && (
-              <aside
-                aria-label={`Soal ${nomor}`}
-                className="max-h-[45%] shrink-0 overflow-y-auto overscroll-contain border-b bg-background/60 p-2 landscape:max-h-none landscape:w-[min(28rem,42%)] landscape:border-r landscape:border-b-0"
-              >
-                {soal}
-              </aside>
-            )}
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col p-2">{children}</div>
-          </div>
+          {besar && soal && soalTampil ? (
+            <BagiSoal nomor={nomor} soal={soal}>
+              {children}
+            </BagiSoal>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col p-2">{children}</div>
+          )}
           {!besar && (
             <>
               {pegangan("kanan", "top-0 right-0 bottom-4 w-2 cursor-ew-resize")}
@@ -834,6 +830,102 @@ export function MemuatPapan({ galat, onUlang }: { galat: string | null; onUlang:
           <Spinner /> Memuat coretan…
         </p>
       )}
+    </div>
+  )
+}
+
+const KUNCI_BAGI = "bidik:papan-bagi"
+const BAGI_AWAL = { mendatar: 0.4, tegak: 0.42 }
+const BAGI_MIN = 0.15
+const BAGI_MAKS = 0.8
+const jepitBagi = (n: number) => Math.min(BAGI_MAKS, Math.max(BAGI_MIN, n))
+
+const MEDIA_MENDATAR = "(orientation: landscape)"
+const ikutiOrientasi = (ubah: () => void) => {
+  const m = matchMedia(MEDIA_MENDATAR)
+  m.addEventListener("change", ubah)
+  return () => m.removeEventListener("change", ubah)
+}
+
+function bacaBagi(): typeof BAGI_AWAL {
+  try {
+    const x = JSON.parse(localStorage.getItem(KUNCI_BAGI) ?? "null")
+    if (typeof x?.mendatar === "number" && typeof x?.tegak === "number") return { mendatar: jepitBagi(x.mendatar), tegak: jepitBagi(x.tegak) }
+  } catch {}
+  return BAGI_AWAL
+}
+
+/**
+ * Papan yang diperbesar dibagi dua: soal di kiri (mendatar) atau di atas (tegak), papan di sisanya.
+ * Garis pembaginya bisa digeser; bagian soal disimpan per orientasi di perangkat ini.
+ */
+function BagiSoal({ nomor, soal, children }: { nomor: number; soal: ReactNode; children: ReactNode }) {
+  const mendatar = useSyncExternalStore(ikutiOrientasi, () => matchMedia(MEDIA_MENDATAR).matches, () => true)
+  const [bagi, setBagi] = useState(bacaBagi)
+  const wadah = useRef<HTMLDivElement>(null)
+  const sisi = mendatar ? "mendatar" : "tegak"
+  const nilai = bagi[sisi]
+
+  const atur = (n: number, simpan: boolean) =>
+    setBagi((b) => {
+      const baru = { ...b, [sisi]: jepitBagi(n) }
+      if (simpan) localStorage.setItem(KUNCI_BAGI, JSON.stringify(baru))
+      return baru
+    })
+
+  const ukur = (e: PointerEventReact) => {
+    const r = wadah.current!.getBoundingClientRect()
+    return mendatar ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height
+  }
+
+  return (
+    <div ref={wadah} className={cn("flex min-h-0 flex-1", mendatar ? "flex-row" : "flex-col")}>
+      <aside
+        aria-label={`Soal ${nomor}`}
+        className="shrink-0 overflow-y-auto overscroll-contain bg-background/60 p-2"
+        style={mendatar ? { width: `${nilai * 100}%` } : { height: `${nilai * 100}%` }}
+      >
+        {soal}
+      </aside>
+      <div
+        role="separator"
+        aria-label="Geser pembatas soal dan papan"
+        aria-orientation={mendatar ? "vertical" : "horizontal"}
+        aria-valuemin={BAGI_MIN * 100}
+        aria-valuemax={BAGI_MAKS * 100}
+        aria-valuenow={Math.round(nilai * 100)}
+        tabIndex={0}
+        className={cn(
+          "group relative z-10 flex shrink-0 touch-none items-center justify-center bg-border outline-ring/50 select-none focus-visible:outline-2",
+          mendatar ? "w-px cursor-col-resize" : "h-px cursor-row-resize",
+        )}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          e.preventDefault()
+        }}
+        onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && atur(ukur(e), false)}
+        onPointerUp={(e) => {
+          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+          e.currentTarget.releasePointerCapture(e.pointerId)
+          atur(ukur(e), true)
+        }}
+        onKeyDown={(e) => {
+          const langkah = { ArrowLeft: -0.05, ArrowUp: -0.05, ArrowRight: 0.05, ArrowDown: 0.05 }[e.key]
+          if (langkah == null) return
+          e.preventDefault()
+          atur(nilai + langkah, true)
+        }}
+      >
+        <span aria-hidden="true" className={cn("absolute", mendatar ? "inset-y-0 -inset-x-3" : "inset-x-0 -inset-y-3")} />
+        <span
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none rounded-full bg-muted-foreground/45 group-hover:bg-muted-foreground/70 group-active:bg-primary",
+            mendatar ? "h-12 w-1.5" : "h-1.5 w-12",
+          )}
+        />
+      </div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col p-2">{children}</div>
     </div>
   )
 }
