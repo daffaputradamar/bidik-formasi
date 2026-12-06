@@ -144,6 +144,38 @@ const bawahPanel = (panel) =>
     return n
   })
 
+/** Bounding box of the inked pixels on a board panel's drawing canvas, in CSS px from the canvas's top-left. */
+const kotakTinta = (panel) =>
+  panel.locator("canvas").first().evaluate((c) => {
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data
+    const s = c.width / c.clientWidth
+    let x0 = Infinity
+    let y0 = Infinity
+    let x1 = -Infinity
+    let y1 = -Infinity
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        if (d[(y * c.width + x) * 4 + 3] === 0) continue
+        x0 = Math.min(x0, x)
+        x1 = Math.max(x1, x)
+        y0 = Math.min(y0, y)
+        y1 = Math.max(y1, y)
+      }
+    }
+    return { x0: x0 / s, y0: y0 / s, x1: x1 / s, y1: y1 / s, w: c.clientWidth, h: c.clientHeight }
+  })
+
+/** Two fingers on either side of the board's centre, spreading from `dari` to `ke` px apart. */
+async function cubitCdp(cdp, papan, dari, ke) {
+  const b = await papan.boundingBox()
+  const cx = b.x + b.width / 2
+  const cy = b.y + b.height / 2
+  const jari = (r) => [{ x: cx - r / 2, y: cy, id: 1 }, { x: cx + r / 2, y: cy, id: 2 }]
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: jari(dari) })
+  for (let i = 1; i <= 10; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: jari(dari + ((ke - dari) * i) / 10) })
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+}
+
 export const JOURNEYS = {
   "profil-first-visit": {
     feature: "profil",
@@ -1003,16 +1035,61 @@ export const JOURNEYS = {
       ev.step("stored a 3-question tryout for the test user")
       const coretanDb = async () => (await ev.db("select coretan from latihan_percobaan where latihan_id = $1", [id]))[0].coretan
       const tersimpan = (panel) => panel.getByRole("status").filter({ hasText: /^Tersimpan$/ }).waitFor({ timeout: TIMEOUT })
+      const kiriman = []
+      page.on("request", (r) => r.method() === "PUT" && r.url().includes("/coretan") && kiriman.push(r.url()))
+      const nav = page.getByRole("navigation", { name: "Nomor soal" })
+      const kePapan = async (n) => {
+        await nav.getByRole("button", { name: new RegExp(`^Soal ${n}(,|$)`) }).click()
+        const panel = page.getByRole("region", { name: `Papan coret soal ${n}` })
+        await panel.getByRole("img", { name: new RegExp(`^Coretan soal ${n}:`) }).waitFor({ timeout: TIMEOUT })
+        return panel
+      }
+      const kotak = async (loc) => {
+        const b = await loc.boundingBox()
+        return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) }
+      }
+      const perbesaran = async (panel) => Number.parseInt(await panel.getByLabel("Perbesaran").textContent(), 10)
 
       await signInAndDismiss({ page, signIn, ev })
       await buka(page, /Latihan SKD/)
       await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Mulai" }).click()
       await page.getByRole("button", { name: "Mulai tryout" }).click()
+      await page.getByRole("button", { name: "Papan coret", pressed: false }).waitFor({ timeout: TIMEOUT })
+      expect(!(await page.getByRole("region", { name: /^Papan coret soal/ }).isVisible()), "the board should be closed on a fresh device")
+      expect(await nav.isVisible(), "the number grid should sit beside the question")
+      ev.step("on a fresh device the board is closed; the question and the number grid have their full width")
+      await ev.shot("00-tertutup")
+
+      // Open it: a floating window. Drag it by its title bar to the top-left, then shrink it from the corner.
+      await page.getByRole("button", { name: "Papan coret" }).click()
       const panel1 = page.getByRole("region", { name: "Papan coret soal 1" })
       const papan1 = panel1.getByRole("img", { name: /^Coretan soal 1:/ })
       await papan1.waitFor({ timeout: TIMEOUT })
-      expect(await page.getByRole("button", { name: "Papan coret", pressed: true }).isVisible(), "the board should be open by default")
-      ev.step("the board opens beside Soal 1 by default")
+      const semula = await kotak(panel1)
+      const judul = await panel1.locator("header").boundingBox()
+      await page.mouse.move(judul.x + 60, judul.y + judul.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(judul.x + 60 - 2000, judul.y + judul.height / 2 - 2000, { steps: 10 })
+      await page.mouse.up()
+      const digeser = await kotak(panel1)
+      expect(digeser.x === 8 && digeser.y === 8 && digeser.w === semula.w, `the window should stop at the top-left inset, got ${JSON.stringify(digeser)} from ${JSON.stringify(semula)}`)
+      const sudut = await panel1.getByRole("separator", { name: "Ubah ukuran papan" }).boundingBox()
+      await page.mouse.move(sudut.x + sudut.width / 2, sudut.y + sudut.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(sudut.x + sudut.width / 2 - 100, sudut.y + sudut.height / 2 - 140, { steps: 8 })
+      await page.mouse.up()
+      const jendela = await kotak(panel1)
+      expect(jendela.x === 8 && jendela.y === 8 && jendela.w === digeser.w - 100 && jendela.h === digeser.h - 140, `resize gave ${JSON.stringify(jendela)}`)
+      ev.save("01-jendela", { semula, digeser, jendela, disimpan: await page.evaluate(() => localStorage.getItem("bidik:papan-jendela")) })
+      ev.step(`the board opens as a floating window at ${JSON.stringify(semula)}; dragging the title bar moves it to the top-left (clamped at the 8 px inset), the corner handle resizes it to ${jendela.w}x${jendela.h}`)
+      await ev.shot("01-jendela-mengambang")
+
+      for (const n of [2, 3, 1]) await kePapan(n)
+      await page.waitForTimeout(1500)
+      let disimpan = await coretanDb()
+      expect(Object.keys(disimpan).length === 0 && kiriman.length === 0, `opening, moving and visiting must store nothing: ${JSON.stringify(disimpan)}, ${kiriman.length} PUTs`)
+      ev.save("02-tanpa-coretan", disimpan)
+      ev.step("visiting Soal 2, 3 and back to 1 with the window open, after moving and resizing it, sends no request; coretan is {}")
 
       // "12" in ink, then a red underline.
       await coret(page, papan1, [[0.12, 0.15], [0.12, 0.45]])
@@ -1021,11 +1098,11 @@ export const JOURNEYS = {
       await coret(page, papan1, [[0.06, 0.55], [0.45, 0.55]])
       await page.getByRole("img", { name: "Coretan soal 1: 3 goresan" }).waitFor({ timeout: TIMEOUT })
       await tersimpan(panel1)
-      let disimpan = await coretanDb()
+      disimpan = await coretanDb()
       expect(disimpan["0:0"]?.map((g) => g.warna).join() === "tinta,tinta,merah", `stored ${JSON.stringify(disimpan["0:0"]?.map((g) => g.warna))}`)
-      ev.save("01-coretan-soal-1", disimpan)
+      ev.save("03-coretan-soal-1", disimpan)
       ev.step("drew 3 strokes (2 ink, 1 red); the toolbar says Tersimpan and latihan_percobaan.coretan holds them under 0:0")
-      await ev.shot("01-coret")
+      await ev.shot("02-coret")
 
       await panel1.getByRole("button", { name: "Penghapus" }).click()
       await coret(page, papan1, [[0.25, 0.5], [0.25, 0.6]])
@@ -1043,62 +1120,145 @@ export const JOURNEYS = {
       expect(disimpan["0:0"]?.length === 2, `stored ${disimpan["0:0"]?.length} strokes after erasing`)
       ev.step("the eraser removes the red stroke, Urungkan brings it back, erasing again sticks; Bersihkan asks in-app and Batal keeps the board")
 
-      // Soal 3: a finger draws until a pen has been used; then fingers are ignored (palm rejection).
-      await page.getByRole("button", { name: "Soal berikutnya" }).first().click()
-      await page.getByRole("button", { name: "Soal berikutnya" }).first().click()
-      const panel3 = page.getByRole("region", { name: "Papan coret soal 3" })
+      // Soal 3: a finger draws until a pen has been used; after that one finger pans the board.
+      const panel3 = await kePapan(3)
       const papan3 = panel3.getByRole("img", { name: /^Coretan soal 3:/ })
-      await papan3.waitFor({ timeout: TIMEOUT })
       const cdp = await page.context().newCDPSession(page)
       await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 })
       await sentuh(cdp, papan3, [[0.1, 0.1], [0.4, 0.1]])
       await page.getByRole("img", { name: "Coretan soal 3: 1 goresan" }).waitFor({ timeout: TIMEOUT })
       await pena(cdp, papan3, [[0.1, 0.3, 0.2], [0.25, 0.35, 0.6], [0.4, 0.3, 1]])
       await page.getByRole("img", { name: "Coretan soal 3: 2 goresan" }).waitFor({ timeout: TIMEOUT })
-      await sentuh(cdp, papan3, [[0.1, 0.6], [0.4, 0.6]])
-      await page.waitForTimeout(300)
-      expect(await page.getByRole("img", { name: "Coretan soal 3: 2 goresan" }).isVisible(), "a finger drew after the pen was used")
       await tersimpan(panel3)
       disimpan = await coretanDb()
       const tekanan = disimpan["2:0"][1].titik.filter((_, i) => i % 3 === 2)
       expect(new Set(tekanan).size > 1 && tekanan.some((t) => t !== 50), `pen pressure not stored: ${tekanan}`)
-      ev.step(`a finger stroke draws, a pen stroke stores its pressure (${[...new Set(tekanan)].join(", ")}), and a finger after the pen draws nothing`)
-      await ev.shot("02-pena-dan-jari")
+      ev.step(`a finger stroke draws before any pen; a pen stroke stores its pressure (${[...new Set(tekanan)].join(", ")})`)
+
+      const putAwal = kiriman.length
+      const tersimpanAwal = JSON.stringify(disimpan["2:0"])
+      const tintaAwal = await kotakTinta(panel3)
+      await sentuh(cdp, papan3, [[0.3, 0.3], [0.5, 0.45]])
+      await page.waitForTimeout(300)
+      expect(await page.getByRole("img", { name: "Coretan soal 3: 2 goresan" }).isVisible(), "a finger drew after the pen was used")
+      const tintaGeser = await kotakTinta(panel3)
+      const dx = tintaGeser.x0 - tintaAwal.x0
+      const dy = tintaGeser.y0 - tintaAwal.y0
+      expect(Math.abs(dx - 0.2 * tintaAwal.w) < 3 && Math.abs(dy - 0.15 * tintaAwal.h) < 3, `the ink should follow the finger by (${0.2 * tintaAwal.w}, ${0.15 * tintaAwal.h}), moved (${dx}, ${dy})`)
+      ev.step(`after the pen, a one-finger drag pans: the ink moved (${dx.toFixed(1)}, ${dy.toFixed(1)}) px on screen, the stroke count stays 2`)
+      await ev.shot("03-geser-jari")
+
+      await cubitCdp(cdp, papan3, 100, 200)
+      const zoomCubit = await perbesaran(panel3)
+      const tintaCubit = await kotakTinta(panel3)
+      const rasio = (tintaCubit.x1 - tintaCubit.x0) / (tintaAwal.x1 - tintaAwal.x0)
+      expect(zoomCubit >= 180 && zoomCubit <= 220 && rasio > 1.7 && rasio < 2.3, `pinching to twice the spread should zoom to ~200%, got ${zoomCubit}% and ink ${rasio.toFixed(2)}x wider`)
+      const tengah = await papan3.boundingBox()
+      await page.mouse.move(tengah.x + tengah.width / 2, tengah.y + tengah.height / 2)
+      await page.keyboard.down("Control")
+      for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 100)
+      await page.keyboard.up("Control")
+      await page.waitForTimeout(100)
+      const zoomRoda = await perbesaran(panel3)
+      expect(zoomRoda === 25, `ctrl+wheel should zoom out to the 25% floor, got ${zoomRoda}%`)
+      await page.waitForTimeout(1200)
+      expect(kiriman.length === putAwal && JSON.stringify((await coretanDb())["2:0"]) === tersimpanAwal, `panning and zooming must not save: ${kiriman.length - putAwal} PUTs`)
+      ev.step(`a two-finger pinch zooms to ${zoomCubit}% (ink ${rasio.toFixed(2)}x wider), ctrl+wheel zooms out to ${zoomRoda}%; no request was sent and the stored strokes are unchanged`)
+      await ev.shot("04-diperkecil")
+
+      // At 25% the corners of the board are far outside the old 0..1000 square.
+      await pena(cdp, papan3, [[0.03, 0.03, 0.5], [0.1, 0.08, 0.5]])
+      await pena(cdp, papan3, [[0.9, 0.9, 0.5], [0.97, 0.95, 0.5]])
+      await page.getByRole("img", { name: "Coretan soal 3: 4 goresan" }).waitFor({ timeout: TIMEOUT })
+      await tersimpan(panel3)
+      disimpan = await coretanDb()
+      const xy = disimpan["2:0"].slice(2).flatMap((g) => g.titik.filter((_, i) => i % 3 !== 2))
+      expect(Math.min(...xy) < 0 && Math.max(...xy) > 1000, `strokes outside the old board should store negative and large coordinates, got ${Math.min(...xy)}..${Math.max(...xy)}`)
+      ev.save("04-di-luar-papan-lama", disimpan["2:0"].slice(2))
+      ev.step(`two pen strokes in the far corners store world coordinates from ${Math.min(...xy)} to ${Math.max(...xy)}`)
+
+      const putSebelumPusat = kiriman.length
+      await panel3.getByRole("button", { name: "Pusatkan" }).click()
+      await page.waitForTimeout(200)
+      const tintaPusat = await kotakTinta(panel3)
+      const zoomPusat = await perbesaran(panel3)
+      const pusatX = (tintaPusat.x0 + tintaPusat.x1) / 2 - tintaPusat.w / 2
+      const pusatY = (tintaPusat.y0 + tintaPusat.y1) / 2 - tintaPusat.h / 2
+      expect(
+        tintaPusat.x0 >= 0 && tintaPusat.y0 >= 0 && tintaPusat.x1 <= tintaPusat.w && tintaPusat.y1 <= tintaPusat.h && Math.abs(pusatX) < 8 && Math.abs(pusatY) < 8,
+        `Pusatkan should fit and centre all ink: ${JSON.stringify(tintaPusat)}`,
+      )
+      ev.step(`Pusatkan fits all 4 strokes in view at ${zoomPusat}%, centred within (${pusatX.toFixed(1)}, ${pusatY.toFixed(1)}) px`)
+      await ev.shot("05-pusatkan")
+
+      await panel3.getByRole("button", { name: "Perbesar" }).click()
+      const layar = page.viewportSize()
+      const penuh = await kotak(panel3)
+      expect(penuh.x === 8 && penuh.y === 8 && penuh.w === layar.width - 16 && penuh.h === layar.height - 16, `full screen gave ${JSON.stringify(penuh)}`)
+      await page.waitForTimeout(200)
+      expect((await kotakTinta(panel3)).w > tintaPusat.w, "the canvas should grow with the window")
+      await ev.shot("06-layar-penuh")
+      await panel3.getByRole("button", { name: "Kecilkan" }).click()
+      const kembali = await kotak(panel3)
+      expect(JSON.stringify(kembali) === JSON.stringify(jendela), `Kecilkan should restore ${JSON.stringify(jendela)}, got ${JSON.stringify(kembali)}`)
+      await page.waitForTimeout(1200)
+      expect(kiriman.length === putSebelumPusat, `Pusatkan, Perbesar and Kecilkan must not save: ${kiriman.length - putSebelumPusat} PUTs`)
+      ev.step(`Perbesar fills the screen inside the inset (${penuh.w}x${penuh.h}), Kecilkan restores the floating window; neither sends a request`)
 
       // A stroke drawn right before a reload is still saved (pagehide sends it with keepalive).
-      await pena(cdp, papan3, [[0.6, 0.6, 0.5], [0.8, 0.8, 0.5]])
-      await page.getByRole("img", { name: "Coretan soal 3: 3 goresan" }).waitFor({ timeout: TIMEOUT })
+      await pena(cdp, papan3, [[0.4, 0.6, 0.5], [0.6, 0.7, 0.5]])
+      await page.getByRole("img", { name: "Coretan soal 3: 5 goresan" }).waitFor({ timeout: TIMEOUT })
       await page.reload()
       await page.getByRole("button", { name: "Lanjutkan" }).click()
-      await page.getByRole("img", { name: "Coretan soal 1: 2 goresan" }).waitFor({ timeout: 60_000 })
-      const tinta = await bawahPanel(page.getByRole("region", { name: "Papan coret soal 1" }))
+      const ulang1 = page.getByRole("region", { name: "Papan coret soal 1" })
+      await ulang1.getByRole("img", { name: "Coretan soal 1: 2 goresan" }).waitFor({ timeout: 60_000 })
+      const tinta = await bawahPanel(ulang1)
       expect(tinta > 200, `the reloaded board has only ${tinta} inked pixels`)
+      const setelahMuat = await kotak(ulang1)
+      expect(JSON.stringify(setelahMuat) === JSON.stringify(jendela), `the window layout should persist: ${JSON.stringify(setelahMuat)} vs ${JSON.stringify(jendela)}`)
       disimpan = await coretanDb()
-      expect(disimpan["2:0"]?.length === 3, `the stroke before the reload was lost: ${disimpan["2:0"]?.length}`)
-      ev.step(`after a reload Soal 1 redraws its 2 strokes (${tinta} inked pixels), and Soal 3 kept the stroke drawn just before the reload`)
-      await ev.shot("03-setelah-muat-ulang")
+      expect(disimpan["2:0"]?.length === 5, `the stroke before the reload was lost: ${disimpan["2:0"]?.length}`)
+      ev.step(`after a reload the board is still open at the same place and size (${JSON.stringify(setelahMuat)}), Soal 1 redraws its 2 strokes (${tinta} inked pixels), and Soal 3 kept the stroke drawn just before the reload`)
+      await ev.shot("07-setelah-muat-ulang")
 
-      for (const [lebar, tinggi, label] of [[1024, 768, "04-tablet-mendatar"], [768, 1024, "05-tablet-tegak"]]) {
+      for (const [lebar, tinggi, label] of [[1024, 768, "08-tablet-mendatar"], [768, 1024, "10-tablet-tegak"]]) {
         await page.setViewportSize({ width: lebar, height: tinggi })
-        await page.getByRole("region", { name: "Papan coret soal 1" }).scrollIntoViewIfNeeded()
+        await page.waitForTimeout(300)
+        const k = await kotak(ulang1)
+        expect(k.x >= 8 && k.y >= 8 && k.x + k.w <= lebar - 8 && k.y + k.h <= tinggi - 8, `the window left the screen at ${lebar}x${tinggi}: ${JSON.stringify(k)}`)
         await ev.shot(label)
+        await ulang1.getByRole("button", { name: "Perbesar" }).click()
+        await page.waitForTimeout(200)
+        await ev.shot(label.replace(/^\d+/, (n) => String(Number(n) + 1).padStart(2, "0")) + "-penuh")
+        await ulang1.getByRole("button", { name: "Kecilkan" }).click()
       }
-      ev.step("screenshots at 1024x768 (question and board side by side) and 768x1024 (board below the options)")
+      ev.step("screenshots at 1024x768 and 768x1024 with the window floating over the question, and full screen at both")
       await page.setViewportSize({ width: 1280, height: 900 })
 
-      await page.getByRole("button", { name: "Papan coret" }).click()
-      const nav = page.getByRole("navigation", { name: "Nomor soal" })
+      await ulang1.getByRole("button", { name: "Tutup" }).click()
       await nav.getByRole("button", { name: "Soal 3, ada coretan" }).waitFor({ timeout: TIMEOUT })
       expect(await nav.getByRole("button", { name: "Soal 1, ada coretan" }).isVisible(), "Soal 1 should be marked")
       expect(await nav.getByRole("button", { name: "Soal 2", exact: true }).isVisible(), "Soal 2 has no notes")
-      ev.step("closing the board brings back the number grid, with a dot on Soal 1 and 3")
-      await ev.shot("06-penanda")
+      expect(await page.getByRole("button", { name: "Papan coret", pressed: false }).isVisible(), "Tutup should switch the toggle off")
+      ev.step("Tutup closes the window; the number grid marks Soal 1 and 3")
+      await ev.shot("12-penanda")
       await page.reload()
       await page.getByRole("button", { name: "Lanjutkan" }).click()
       await page.getByRole("button", { name: "Papan coret", pressed: false }).waitFor({ timeout: 60_000 })
       expect(!(await page.getByRole("region", { name: "Papan coret soal 1" }).isVisible()), "the closed board reopened after a reload")
       await page.getByRole("button", { name: "Papan coret" }).click()
       ev.step("the closed preference survives a reload; opening it again shows the board")
+
+      // Clearing a drawn board removes its key: an empty board stores nothing.
+      const bersih3 = await kePapan(3)
+      await bersih3.getByRole("button", { name: "Bersihkan papan" }).click()
+      await tanyaBersih.getByRole("button", { name: "Bersihkan" }).click()
+      await page.getByRole("img", { name: "Coretan soal 3: 0 goresan" }).waitFor({ timeout: TIMEOUT })
+      await tersimpan(bersih3)
+      disimpan = await coretanDb()
+      expect(Object.keys(disimpan).join() === "0:0", `clearing Soal 3 should remove its key, keys are ${Object.keys(disimpan)}`)
+      ev.step("Bersihkan on Soal 3 removes its key: coretan only holds 0:0")
+      await kePapan(1)
 
       await page.getByRole("button", { name: "Akhiri dan nilai" }).click()
       await page.getByRole("alertdialog", { name: "Akhiri tryout sekarang?" }).getByRole("button", { name: "Akhiri dan nilai" }).click()
@@ -1108,18 +1268,25 @@ export const JOURNEYS = {
       expect((await bawahPanel(ulas)) > 200, "the review board is blank")
       const ringkasan = page.getByRole("region", { name: "Ringkasan AI" })
       await ringkasan.getByRole("button", { name: "Coba lagi" }).waitFor({ timeout: TIMEOUT })
-      ev.step("after scoring, the review shows Soal 1's board with its 2 strokes; the automatic summary request is answered by the harness and shows its error with Coba lagi")
-      await ulas.scrollIntoViewIfNeeded()
-      await ev.shot("07-pembahasan")
+      ev.step("after scoring, the review shows Soal 1's board in the same floating window with its 2 strokes; the automatic summary request is answered by the harness and shows its error with Coba lagi")
+      await ev.shot("13-pembahasan")
       await page.setViewportSize({ width: 1024, height: 768 })
-      await ulas.scrollIntoViewIfNeeded()
-      await ev.shot("08-pembahasan-tablet-mendatar")
+      await page.waitForTimeout(300)
+      await ev.shot("14-pembahasan-tablet-mendatar")
       await page.setViewportSize({ width: 1280, height: 900 })
       await page.evaluate(() => document.documentElement.classList.add("dark"))
-      await ulas.scrollIntoViewIfNeeded()
       await page.waitForTimeout(500) // let colour transitions settle
-      await ev.shot("09-pembahasan-gelap")
+      await ev.shot("15-pembahasan-gelap")
       await page.evaluate(() => document.documentElement.classList.remove("dark"))
+
+      await ulas.getByRole("button", { name: "Bersihkan papan" }).click()
+      await tanyaBersih.getByRole("button", { name: "Bersihkan" }).click()
+      await page.getByRole("img", { name: "Coretan soal 1: 0 goresan" }).waitFor({ timeout: TIMEOUT })
+      await tersimpan(ulas)
+      disimpan = await coretanDb()
+      expect(JSON.stringify(disimpan) === "{}", `with nothing drawn coretan should be {}, got ${JSON.stringify(disimpan)}`)
+      ev.save("05-kosong", disimpan)
+      ev.step("clearing Soal 1 in the review leaves coretan as {}")
 
       const [{ n }] = await ev.db("select count(*)::int as n from ai_pemakaian where user_id = $1", [userId])
       expect(n === 0, `the board must not use the AI quota, found ${n} rows`)
@@ -1231,8 +1398,6 @@ export const JOURNEYS = {
       ev.step("all 21 sections stored, 110 questions")
 
       await page.getByRole("button", { name: "Mulai tryout" }).click()
-      // The board opens beside the question by default and takes the number grid's place; close it.
-      await page.getByRole("button", { name: "Papan coret", pressed: true }).click()
       const nomor = page.getByRole("navigation", { name: "Nomor soal" }).getByRole("button")
       await page.getByRole("timer", { name: "Sisa waktu" }).waitFor({ timeout: TIMEOUT })
       expect((await nomor.count()) === 110, `navigator has ${await nomor.count()} numbers`)

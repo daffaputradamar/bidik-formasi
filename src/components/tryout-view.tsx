@@ -46,7 +46,7 @@ import type { Ringkasan } from "@/lib/ringkasan"
 import type { Visual } from "@/lib/visual"
 import { Lipat } from "./kolom"
 import { mintaJson } from "./latihan-skd"
-import { MemuatPapan, PapanCoret, useCoretan, usePapanTerbuka } from "./papan-coret"
+import { JendelaPapan, MemuatPapan, PapanCoret, useCoretan, usePapanTerbuka } from "./papan-coret"
 import { RingkasanPercobaan } from "./ringkasan-percobaan"
 import { ModeFokus } from "./mode-fokus"
 
@@ -458,7 +458,7 @@ function Pengerjaan({
         {dialogKonfirmasi}
       </section>
 
-      <div className={cn("grid gap-4", papanTerbuka ? "lg:grid-cols-2" : "lg:grid-cols-[1fr_17rem]")}>
+      <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
         <KartuSoal
           key={kunci[no]}
           soal={s}
@@ -473,24 +473,20 @@ function Pengerjaan({
             onMinta: membuka ? undefined : () => mintaPetunjuk(no),
           }}
         />
-        {papanTerbuka ? (
-          <PanelPapan nomor={no + 1} kunci={kunci[no]} coretan={coretan} />
-        ) : (
-          <Navigasi
-            className="hidden lg:block"
-            aktif={no}
-            onPilih={pindah}
-            kelas={(i) => (jawaban[kunci[i]] != null ? "bg-primary text-primary-foreground border-primary" : "")}
-            tanda={adaCoretan}
-            soal={soal}
-          />
-        )}
+        <Navigasi
+          className="hidden lg:block"
+          aktif={no}
+          onPilih={pindah}
+          kelas={(i) => (jawaban[kunci[i]] != null ? "bg-primary text-primary-foreground border-primary" : "")}
+          tanda={adaCoretan}
+          soal={soal}
+        />
       </div>
+      {papanTerbuka && <PanelPapan nomor={no + 1} kunci={kunci[no]} coretan={coretan} onTutup={() => setPapanTerbuka(false)} />}
       <PindahSoal
         no={no}
         onPilih={pindah}
         soal={soal}
-        lembarSelalu={papanTerbuka}
         ringkas={`${dijawab} dari ${soal.length} soal dijawab. Nomor yang terisi sudah dijawab; titik menandai soal yang ada coretannya.`}
         kelas={(i) => (jawaban[kunci[i]] != null ? "bg-primary text-primary-foreground border-primary" : "")}
         tanda={adaCoretan}
@@ -638,19 +634,15 @@ function Pembahasan({
       <div className="flex justify-end">
         <TombolPapan terbuka={papanTerbuka} onUbah={setPapanTerbuka} ada={adaCoretan(no)} />
       </div>
-      <div ref={kartu} className={cn("grid scroll-mt-24 gap-4", papanTerbuka ? "lg:grid-cols-2" : "lg:grid-cols-[1fr_17rem]")}>
+      <div ref={kartu} className="grid scroll-mt-24 gap-4 lg:grid-cols-[1fr_17rem]">
         <KartuSoal key={no} soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} dipakai={petunjuk[no]} petunjuk={soal[no].petunjuk} dinilai />
-        {papanTerbuka ? (
-          <PanelPapan nomor={no + 1} kunci={kunci[no]} coretan={coretan} />
-        ) : (
-          <Navigasi className="hidden lg:block" aktif={no} onPilih={pindah} soal={soal} kelas={kelasNilai} tanda={adaCoretan} />
-        )}
+        <Navigasi className="hidden lg:block" aktif={no} onPilih={pindah} soal={soal} kelas={kelasNilai} tanda={adaCoretan} />
       </div>
+      {papanTerbuka && <PanelPapan nomor={no + 1} kunci={kunci[no]} coretan={coretan} onTutup={() => setPapanTerbuka(false)} />}
       <PindahSoal
         no={no}
         onPilih={pindah}
         soal={soal}
-        lembarSelalu={papanTerbuka}
         ringkas="Hijau benar, kuning sebagian (TKP atau benar dengan petunjuk), merah salah, garis putus kosong. Titik menandai soal yang ada coretannya."
         kelas={kelasNilai}
         tanda={adaCoretan}
@@ -707,23 +699,14 @@ function Navigasi({ aktif, onPilih, kelas, tanda, soal, className }: PropsNaviga
  * Sebelumnya / Berikutnya. Di ponsel tombol tengah membuka nomor soal dalam lembar dari bawah,
  * supaya 110 nomor tidak mendorong soal keluar layar; di layar lebar nomor soal ada di samping.
  */
-/** `lembarSelalu`: papan coret menempati tempat nomor soal di layar lebar, jadi nomor soal dibuka dari lembar. */
-function PindahSoal({
-  no,
-  onPilih,
-  soal,
-  kelas,
-  tanda,
-  ringkas,
-  lembarSelalu = false,
-}: Omit<PropsNavigasi, "aktif"> & { no: number; ringkas: string; lembarSelalu?: boolean }) {
+function PindahSoal({ no, onPilih, soal, kelas, tanda, ringkas }: Omit<PropsNavigasi, "aktif"> & { no: number; ringkas: string }) {
   const [buka, setBuka] = useState(false)
   return (
     <div className="sticky bottom-[6.75rem] z-10 group-data-[fokus]/fokus:bottom-3 flex items-center justify-between gap-2 rounded-2xl border bg-card/95 p-2 shadow-md backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
       <Button variant="outline" disabled={no === 0} onClick={() => onPilih(no - 1)} aria-label="Soal sebelumnya">
         <ArrowLeftIcon weight="bold" /> <span className="hidden sm:inline">Sebelumnya</span>
       </Button>
-      <Button variant="outline" className={cn(!lembarSelalu && "lg:hidden")} onClick={() => setBuka(true)}>
+      <Button variant="outline" className="lg:hidden" onClick={() => setBuka(true)}>
         <GridFourIcon weight="bold" /> Soal {no + 1} / {soal.length}
       </Button>
       <Button variant="outline" disabled={no === soal.length - 1} onClick={() => onPilih(no + 1)} aria-label="Soal berikutnya">
@@ -774,13 +757,24 @@ function TombolPapan({
   )
 }
 
-/** Papan coret soal yang sedang dibuka; di layar lebar menempel di samping soal saat digulir. */
-function PanelPapan({ nomor, kunci, coretan }: { nomor: number; kunci: string; coretan: ReturnType<typeof useCoretan> }) {
+/** Papan coret soal yang sedang dibuka, dalam jendela yang mengambang di atas soal dan mengikuti soal aktif. */
+function PanelPapan({
+  nomor,
+  kunci,
+  coretan,
+  onTutup,
+}: {
+  nomor: number
+  kunci: string
+  coretan: ReturnType<typeof useCoretan>
+  onTutup: () => void
+}) {
   return (
-    <section aria-label={`Papan coret soal ${nomor}`} className="h-fit self-start rounded-2xl border bg-card p-3 shadow-xs lg:sticky lg:top-24">
+    <JendelaPapan nomor={nomor} onTutup={onTutup}>
       {coretan.peta ? (
         <PapanCoret
           key={kunci}
+          className="flex-1"
           label={`Coretan soal ${nomor}`}
           goresan={coretan.peta[kunci] ?? []}
           onUbah={(p) => coretan.ubah(kunci, p)}
@@ -789,7 +783,7 @@ function PanelPapan({ nomor, kunci, coretan }: { nomor: number; kunci: string; c
       ) : (
         <MemuatPapan galat={coretan.galat} onUlang={coretan.muatUlang} />
       )}
-    </section>
+    </JendelaPapan>
   )
 }
 
