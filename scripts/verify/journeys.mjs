@@ -1229,7 +1229,23 @@ export const JOURNEYS = {
         await ev.shot(label)
         await ulang1.getByRole("button", { name: "Perbesar" }).click()
         await page.waitForTimeout(200)
+        const sisi = ulang1.getByRole("complementary", { name: "Soal 1" })
+        await sisi.getByText("Soal uji TWK?").waitFor({ timeout: TIMEOUT })
+        const ks = await kotak(sisi)
+        const kp = await kotak(ulang1.getByRole("img", { name: /^Coretan soal 1/ }))
+        const mendatar = lebar > tinggi
+        expect(mendatar ? ks.x + ks.w <= kp.x + 1 : ks.y + ks.h <= kp.y + 1, `maximized at ${lebar}x${tinggi}: the question should sit ${mendatar ? "left of" : "above"} the board, got ${JSON.stringify({ ks, kp })}`)
         await ev.shot(label.replace(/^\d+/, (n) => String(Number(n) + 1).padStart(2, "0")) + "-penuh")
+        if (mendatar) {
+          await sisi.getByText("Pilihan 2").click()
+          expect(await sisi.getByRole("radio").nth(1).isChecked(), "answering from the maximized board should select that option")
+          await ulang1.getByRole("button", { name: "Sembunyikan soal" }).click()
+          expect(!(await sisi.isVisible()), "Sembunyikan soal should give the whole window to the board")
+          await ulang1.getByRole("button", { name: "Tampilkan soal" }).click()
+          ev.step("maximized in landscape, the question and its options sit left of the board, an option can be answered there, and Sembunyikan soal gives the board the whole window")
+        } else {
+          ev.step("maximized in portrait, the question and its options sit above the board")
+        }
         await ulang1.getByRole("button", { name: "Kecilkan" }).click()
       }
       ev.step("screenshots at 1024x768 and 768x1024 with the window floating over the question, and full screen at both")

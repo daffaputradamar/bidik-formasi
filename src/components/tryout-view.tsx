@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
   ArrowCounterClockwiseIcon,
   ArrowLeftIcon,
@@ -422,6 +422,20 @@ function Pengerjaan({
   const dijawab = kunci.filter((k) => jawaban[k] != null).length
   const s = soal[no]
 
+  const propsKartu = {
+    soal: s,
+    nomor: no + 1,
+    pilih: jawaban[kunci[no]] ?? null,
+    onPilih: (p: number) => jawab(no, p),
+    dipakai: dipakai.includes(kunci[no]),
+    petunjuk: isiBaru[kunci[no]] ?? s.petunjuk,
+    minta: {
+      memuat: membuka === kunci[no],
+      galat: galatPetunjuk?.kunci === kunci[no] ? galatPetunjuk.pesan : null,
+      onMinta: membuka ? undefined : () => mintaPetunjuk(no),
+    },
+  }
+
   return (
     <>
       <section className="sticky top-[4.5rem] z-10 flex flex-wrap lg:top-2 group-data-[fokus]/fokus:top-2 items-center gap-x-4 gap-y-2 rounded-2xl border bg-card/95 p-3 shadow-sm backdrop-blur sm:p-4">
@@ -459,20 +473,7 @@ function Pengerjaan({
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
-        <KartuSoal
-          key={kunci[no]}
-          soal={s}
-          nomor={no + 1}
-          pilih={jawaban[kunci[no]] ?? null}
-          onPilih={(p) => jawab(no, p)}
-          dipakai={dipakai.includes(kunci[no])}
-          petunjuk={isiBaru[kunci[no]] ?? s.petunjuk}
-          minta={{
-            memuat: membuka === kunci[no],
-            galat: galatPetunjuk?.kunci === kunci[no] ? galatPetunjuk.pesan : null,
-            onMinta: membuka ? undefined : () => mintaPetunjuk(no),
-          }}
-        />
+        <KartuSoal key={kunci[no]} {...propsKartu} />
         <Navigasi
           className="hidden lg:block"
           aktif={no}
@@ -482,7 +483,16 @@ function Pengerjaan({
           soal={soal}
         />
       </div>
-      {papanTerbuka && <PanelPapan nomor={no + 1} kunci={kunci[no]} coretan={coretan} onTutup={() => setPapanTerbuka(false)} />}
+      {papanTerbuka && (
+        <PanelPapan
+          nomor={no + 1}
+          kunci={kunci[no]}
+          coretan={coretan}
+          onTutup={() => setPapanTerbuka(false)}
+          soal={<KartuSoal key={kunci[no]} {...propsKartu} salinan />}
+          pindah={geserSoal(no, soal.length, pindah)}
+        />
+      )}
       <PindahSoal
         no={no}
         onPilih={pindah}
@@ -553,6 +563,8 @@ function Pembahasan({
       setMengulang(false)
     }
   }
+
+  const propsKartu = { soal: soal[no], nomor: no + 1, pilih: jawaban[no], dipakai: petunjuk[no], petunjuk: soal[no].petunjuk, dinilai: true }
 
   return (
     <>
@@ -635,10 +647,19 @@ function Pembahasan({
         <TombolPapan terbuka={papanTerbuka} onUbah={setPapanTerbuka} ada={adaCoretan(no)} />
       </div>
       <div ref={kartu} className="grid scroll-mt-24 gap-4 lg:grid-cols-[1fr_17rem]">
-        <KartuSoal key={no} soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} dipakai={petunjuk[no]} petunjuk={soal[no].petunjuk} dinilai />
+        <KartuSoal key={no} {...propsKartu} />
         <Navigasi className="hidden lg:block" aktif={no} onPilih={pindah} soal={soal} kelas={kelasNilai} tanda={adaCoretan} />
       </div>
-      {papanTerbuka && <PanelPapan nomor={no + 1} kunci={kunci[no]} coretan={coretan} onTutup={() => setPapanTerbuka(false)} />}
+      {papanTerbuka && (
+        <PanelPapan
+          nomor={no + 1}
+          kunci={kunci[no]}
+          coretan={coretan}
+          onTutup={() => setPapanTerbuka(false)}
+          soal={<KartuSoal key={no} {...propsKartu} salinan />}
+          pindah={geserSoal(no, soal.length, pindah)}
+        />
+      )}
       <PindahSoal
         no={no}
         onPilih={pindah}
@@ -758,19 +779,28 @@ function TombolPapan({
 }
 
 /** Papan coret soal yang sedang dibuka, dalam jendela yang mengambang di atas soal dan mengikuti soal aktif. */
+const geserSoal = (no: number, jumlah: number, pindah: (i: number) => void) => ({
+  sebelumnya: no > 0 ? () => pindah(no - 1) : undefined,
+  berikutnya: no < jumlah - 1 ? () => pindah(no + 1) : undefined,
+})
+
 function PanelPapan({
   nomor,
   kunci,
   coretan,
   onTutup,
+  soal,
+  pindah,
 }: {
   nomor: number
   kunci: string
   coretan: ReturnType<typeof useCoretan>
   onTutup: () => void
+  soal: ReactNode
+  pindah: { sebelumnya?: () => void; berikutnya?: () => void }
 }) {
   return (
-    <JendelaPapan nomor={nomor} onTutup={onTutup}>
+    <JendelaPapan nomor={nomor} onTutup={onTutup} soal={soal} pindah={pindah}>
       {coretan.peta ? (
         <PapanCoret
           key={kunci}
@@ -804,9 +834,12 @@ function KartuSoal({
   dipakai = false,
   petunjuk,
   minta,
+  salinan = false,
 }: {
   soal: Soal
   nomor: number
+  /** Salinan di papan yang diperbesar: grup radionya diberi nama lain supaya tidak bercampur dengan kartu di halaman. */
+  salinan?: boolean
   pilih: number | null
   onPilih?: (p: number) => void
   dinilai?: boolean
@@ -875,7 +908,7 @@ function KartuSoal({
                 dinilai && dipilih && !kunci && "border-destructive bg-destructive/10",
               )}
             >
-              <input type="radio" name={`soal-${nomor}`} className="sr-only" checked={dipilih} onChange={() => onPilih?.(k)} />
+              <input type="radio" name={`soal-${nomor}${salinan ? "-papan" : ""}`} className="sr-only" checked={dipilih} onChange={() => onPilih?.(k)} />
               <span
                 className={cn(
                   "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold",

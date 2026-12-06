@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
   ArrowUUpLeftIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
   CornersInIcon,
   CornersOutIcon,
   DotsSixIcon,
@@ -575,7 +577,24 @@ const KUNCI_TATA = "bidik:papan-jendela"
  * Diseret dari judulnya, diubah ukurannya dari sisi kanan, bawah, atau sudut, tetap di dalam layar dan
  * safe area. Letak dan ukurannya satu untuk semua soal, diingat di perangkat ini; tidak pernah dikirim.
  */
-export function JendelaPapan({ nomor, onTutup, children }: { nomor: number; onTutup: () => void; children: ReactNode }) {
+/**
+ * Saat diperbesar, `soal` (kartu soal yang sama, pilihannya tetap bisa dijawab) tampil di samping papan
+ * pada layar mendatar dan di atasnya pada layar tegak; `pindah` menambah tombol soal sebelumnya/berikutnya.
+ */
+export function JendelaPapan({
+  nomor,
+  onTutup,
+  children,
+  soal,
+  pindah,
+}: {
+  nomor: number
+  onTutup: () => void
+  children: ReactNode
+  soal?: ReactNode
+  pindah?: { sebelumnya?: () => void; berikutnya?: () => void }
+}) {
+  const [soalTampil, setSoalTampil] = useState(true)
   const area = useRef<HTMLDivElement>(null)
   const [layar, setLayar] = useState<{ w: number; h: number } | null>(null)
   const [simpanan, setSimpanan] = useState<Tata | null>(() =>
@@ -667,6 +686,21 @@ export function JendelaPapan({ nomor, onTutup, children }: { nomor: number; onTu
           >
             {!besar && <DotsSixIcon weight="bold" className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
             <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">Coretan · Soal {nomor}</h2>
+            {besar && pindah && (
+              <>
+                <Button variant="ghost" size="icon-sm" aria-label="Soal sebelumnya" disabled={!pindah.sebelumnya} onClick={pindah.sebelumnya}>
+                  <CaretLeftIcon weight="bold" className="size-5" />
+                </Button>
+                <Button variant="ghost" size="icon-sm" aria-label="Soal berikutnya" disabled={!pindah.berikutnya} onClick={pindah.berikutnya}>
+                  <CaretRightIcon weight="bold" className="size-5" />
+                </Button>
+              </>
+            )}
+            {besar && soal && (
+              <Button variant="ghost" size="sm" aria-pressed={soalTampil} onClick={() => setSoalTampil((b) => !b)}>
+                {soalTampil ? "Sembunyikan soal" : "Tampilkan soal"}
+              </Button>
+            )}
             <Button variant="ghost" size="icon-sm" aria-label={besar ? "Kecilkan" : "Perbesar"} onClick={() => setBesar((b) => !b)}>
               {besar ? <CornersInIcon weight="bold" className="size-5" /> : <CornersOutIcon weight="bold" className="size-5" />}
             </Button>
@@ -674,7 +708,17 @@ export function JendelaPapan({ nomor, onTutup, children }: { nomor: number; onTu
               <XIcon weight="bold" className="size-5" />
             </Button>
           </header>
-          <div className="flex min-h-0 flex-1 flex-col p-2">{children}</div>
+          <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
+            {besar && soal && soalTampil && (
+              <aside
+                aria-label={`Soal ${nomor}`}
+                className="max-h-[45%] shrink-0 overflow-y-auto overscroll-contain border-b bg-background/60 p-2 landscape:max-h-none landscape:w-[min(28rem,42%)] landscape:border-r landscape:border-b-0"
+              >
+                {soal}
+              </aside>
+            )}
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col p-2">{children}</div>
+          </div>
           {!besar && (
             <>
               {pegangan("kanan", "top-0 right-0 bottom-4 w-2 cursor-ew-resize")}
