@@ -8,6 +8,7 @@ import { ringkasAkreditasi } from "@/lib/akreditasi"
 import { jatahHabis, pakaiJatahAi, penggunaSekarang } from "@/lib/auth"
 import { dataFormasi } from "@/lib/data"
 import { teksSoalDibahas } from "@/lib/ai/soal"
+import { ATURAN_CONTOH_SOAL } from "@/lib/ai/contoh-soal"
 import { tautanRujukan } from "@/lib/rujukan"
 import { soalUntukAi } from "@/lib/latihan-db"
 import { nilaiSemua } from "@/lib/nilai"
@@ -51,7 +52,9 @@ Aturan menjawab:
 - Bahasa Indonesia yang hangat dan lugas, seperti teman yang paham seluk-beluk CPNS. Ringkas: poin pendek, tanpa pengulangan.
 - Jaga keberagaman: banyak formasi adalah jabatan yang sama di unit berbeda. Jangan rekomendasikan jabatan + instansi yang sama lebih dari 2 kali kecuali diminta; sebut saja bahwa unit lain tersedia.
 - Jangan menyebut jumlah pelamar atau passing grade kecuali ada di hasil alat.
-- Penjelasan istilah atau aturan seleksi juga harus bersumber dari web_search, bukan dari ingatanmu.`
+- Penjelasan istilah atau aturan seleksi juga harus bersumber dari web_search, bukan dari ingatanmu.
+- Bila diminta contoh soal atau latihan SKD, buat soal orisinal, jangan menyalin dari bimbel atau tryout mana pun.
+${ATURAN_CONTOH_SOAL}`
 
 const SYSTEM_SOAL = `Kamu adalah tutor SKD CPNS yang sabar. Peserta sedang membaca pembahasan satu soal tryout yang baru dikerjakannya; isi soal, kunci, jawabannya, alasan tiap pilihan dan pembahasan aplikasi ada di <soal_dibahas>.
 
@@ -61,7 +64,8 @@ Cara membantu:
 - Penalaran, hitungan, logika dan kaidah bahasa boleh kamu jelaskan sendiri. Untuk fakta yang bisa salah ingat (bunyi pasal UUD 1945, tanggal dan tokoh sejarah, isi undang-undang), pakai rujukan resmi soal atau cari di web_search, utamakan situs resmi (*.go.id). Jangan menyebut fakta seperti itu tanpa sumber.
 - Setiap kalimat yang bersandar pada rujukan resmi soal diberi nomornya di akhir kalimat, misalnya "... memutus sengketa hasil pemilu [1]." Aplikasi menampilkan daftar rujukan itu di bawah jawabanmu, jadi jangan menulis daftar sumber atau alamat web sendiri.
 - Bila kamu menilai kunci atau pembahasan aplikasi keliru, katakan terus terang beserta alasannya.
-- Bila diminta soal latihan serupa, buat soal orisinal dengan jawaban dan pembahasan di bagian akhir.
+- Bila diminta soal latihan serupa, buat soal orisinal.
+${ATURAN_CONTOH_SOAL}
 - Bahasa Indonesia yang hangat dan ringkas, sapa peserta dengan "kamu". Rumus dan langkah boleh memakai daftar bernomor.
 - Akhiri setiap jawaban dengan 2-3 pertanyaan lanjutan dari sudut pandang peserta, dalam blok persis seperti ini:
 <saran>

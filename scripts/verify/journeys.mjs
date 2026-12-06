@@ -1347,6 +1347,12 @@ export const JOURNEYS = {
       const kiriman = []
       await page.route("**/api/ai", async (route) => {
         kiriman.push(route.request().postDataJSON())
+        if (kiriman.at(-1).pertanyaan === "Beri aku 3 soal latihan serupa.") {
+          const blok = (n, kunci) => ["```soal", `**${n}.** Penulisan jam yang benar menurut EYD V adalah ....`, "A. pukul 09,30", "B. pukul 09.30", "C. pukul 09-30", "D. pukul 09;30", "E. pukul 09 30", `Kunci: ${kunci}`, "Pembahasan: Jam dan menit dipisah **titik**.", "```"].join("\n")
+          const teks = `Ini latihannya.\n\n${blok(1, "B")}\n\n${blok(2, "B")}\n`
+          await route.fulfill({ status: 200, contentType: "application/x-ndjson", body: JSON.stringify({ t: "teks", d: teks }) + "\n" })
+          return
+        }
         const baris = [{ t: "teks", d: `Jawaban uji untuk ${kiriman.at(-1).konteks.soal?.kunci ?? "formasi"} [1].` }, { t: "saran", d: ["Lanjut uji?"] }, { t: "sumber", d: [{ url: "https://jdih.bkn.go.id/common/dokumen/UUD%20NEGARA%20RI%201945.pdf", judul: "UUD NRI Tahun 1945 (satu naskah, Setjen MPR), Pasal 24C ayat (1)" }] }]
         await route.fulfill({ status: 200, contentType: "application/x-ndjson", body: baris.map((x) => JSON.stringify(x)).join("\n") + "\n" })
       })
@@ -1397,6 +1403,29 @@ export const JOURNEYS = {
       await lembar.getByText("Jawaban uji untuk 1:0 [1].").waitFor({ timeout: TIMEOUT })
       expect(kiriman.at(-1).konteks.soal?.kunci === "1:0", `soal 2 should send kunci 1:0: ${JSON.stringify(kiriman.at(-1).konteks.soal)}`)
       ev.step("moving to Soal 2 starts a fresh conversation about Soal 2 (kunci 1:0)")
+
+      await lembar.getByRole("textbox", { name: "Pertanyaan untuk AI" }).fill("Beri aku 3 soal latihan serupa.")
+      await lembar.getByRole("button", { name: "Kirim" }).click()
+      const kartu = lembar.getByRole("region", { name: "Contoh soal" })
+      await kartu.first().waitFor({ timeout: TIMEOUT })
+      expect((await kartu.count()) === 2, `two practice blocks should draw two cards, saw ${await kartu.count()}`)
+      const pertamaKartu = kartu.first()
+      expect(!(await pertamaKartu.getByText("Jam dan menit dipisah").isVisible()), "the explanation must stay hidden before she answers")
+      expect((await pertamaKartu.getByRole("radio").count()) === 5, "the card should offer five options")
+      await pertamaKartu.getByText("pukul 09,30").click()
+      await pertamaKartu.getByText("Belum tepat. Jawabannya B.").waitFor({ timeout: TIMEOUT })
+      await pertamaKartu.getByText("Jam dan menit dipisah").waitFor({ timeout: TIMEOUT })
+      await lembar.getByRole("textbox", { name: "Pertanyaan untuk AI" }).fill("mengetik untuk memicu render ulang")
+      expect(await pertamaKartu.getByText("Belum tepat. Jawabannya B.").isVisible(), "typing in the input must not reset her answer")
+      await kartu.nth(1).getByText("pukul 09.30").click()
+      await kartu.nth(1).getByText("Benar.").waitFor({ timeout: TIMEOUT })
+      ev.step("asking for practice questions draws each one as a card: the explanation stays hidden until she taps; a wrong tap says 'Belum tepat. Jawabannya B.', a right tap says 'Benar.', and typing elsewhere keeps her answers")
+      await pertamaKartu.scrollIntoViewIfNeeded()
+      await ev.shot("01b-contoh-soal")
+      await pertamaKartu.getByRole("button", { name: "Coba lagi" }).click()
+      expect(!(await pertamaKartu.getByText("Jam dan menit dipisah").isVisible()), "Coba lagi should hide the explanation again")
+      ev.step("Coba lagi clears the answer and hides the explanation again")
+      await lembar.getByRole("textbox", { name: "Pertanyaan untuk AI" }).fill("")
 
       const profil = kiriman.at(-1).profil
       const tanyaLangsung = (soal) =>

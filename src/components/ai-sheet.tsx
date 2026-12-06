@@ -1,10 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
 import { ArrowClockwiseIcon, CaretRightIcon, CheckCircleIcon, MagnifyingGlassIcon, PaperPlaneRightIcon, StopIcon } from "@phosphor-icons/react"
 import { DaftarSumber } from "./daftar-sumber"
+import { MarkdownAi } from "./markdown-ai"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -30,7 +29,7 @@ const SARAN_AWAL = {
   soal: [
     "Kenapa jawabanku salah, dan bagaimana cara berpikir yang benar?",
     "Jelaskan konsep di soal ini dengan contoh lain.",
-    "Beri aku satu soal latihan serupa, jawabannya di akhir.",
+    "Beri aku 3 soal latihan serupa.",
   ],
   banyak: [
     "Bandingkan formasi-formasi ini dan rekomendasikan 3 teratas.",
@@ -237,11 +236,7 @@ export function AiSheet({
                       </section>
                     )
                   }
-                  return (
-                    <div key={j} className="md text-sm">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{b.teks}</ReactMarkdown>
-                    </div>
-                  )
+                  return <MarkdownAi key={j} teks={b.teks} mengalir={sibuk && i === pesan.length - 1} />
                 })}
                 {sibuk && i === pesan.length - 1 && m.bagian.length === 0 && (
                   <p className="flex items-center gap-2 text-sm text-muted-foreground">
