@@ -73,7 +73,7 @@ Proof standards:
 - Drive the user's path. Journeys type, click and press keys through the UI; they never call the app's API or write to the database to cause a change.
 - Show the action and the result: a screenshot before and after, not only the final screen.
 - For anything saved, also read the stored row (`ev.db`) and reload the page to show it persists.
-- Claude is the only external system a journey calls, and only with `--allow-ai`. There are no mocks.
+- Claude is the only external system a journey calls, and only with `--allow-ai`. There are no mocks, with one exception: free journeys answer the automatic attempt-summary request (`/api/latihan/*/ringkasan`) in the browser, because finishing any attempt asks for one.
 - A journey that cannot run reports `skipped` with the reason. Never report a skipped journey as verified.
 
 ## Cleanup

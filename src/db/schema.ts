@@ -130,6 +130,10 @@ export const latihanPercobaan = pgTable(
     petunjuk: jsonb("petunjuk").notNull().default([]),
     /** HasilSubtes[] yang dihitung saat selesai, supaya riwayat tidak perlu memuat semua soal. */
     skor: jsonb("skor"),
+    /** Coretan per soal: { "<urutan bagian>:<indeks soal>": Goresan[] } (lihat lib/coretan). Tidak dinilai. */
+    coretan: jsonb("coretan").notNull().default({}),
+    /** Ringkasan AI setelah percobaan selesai (lihat lib/ringkasan), disusun sekali lalu disimpan. */
+    ringkasan: jsonb("ringkasan"),
   },
   (t) => [primaryKey({ columns: [t.latihanId, t.ke] })],
 )

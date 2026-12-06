@@ -1,7 +1,9 @@
-import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm"
 import { z } from "zod"
 import { db, schema } from "@/db"
+import type { Coretan, Papan } from "./coretan"
 import { bacaPetunjuk, type Petunjuk } from "./petunjuk"
+import type { Ringkasan } from "./ringkasan"
 import {
   batasWaktu,
   cakupanDari,
@@ -32,7 +34,19 @@ const Jawaban = z.record(z.string().regex(/^\d+:\d+$/), z.number().int().min(0).
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null)
 
-type BarisPercobaan = typeof p.$inferSelect
+/** Semua kolom percobaan kecuali coretan, yang besar dan dimuat sendiri lewat ambilCoretan. */
+const kolomPercobaan = {
+  latihanId: p.latihanId,
+  ke: p.ke,
+  mulai: p.mulai,
+  selesai: p.selesai,
+  jawaban: p.jawaban,
+  petunjuk: p.petunjuk,
+  skor: p.skor,
+  ringkasan: p.ringkasan,
+}
+
+type BarisPercobaan = Omit<typeof p.$inferSelect, "coretan">
 const kePercobaan = (r: BarisPercobaan): Percobaan => ({
   ke: r.ke,
   mulai: r.mulai.toISOString(),
@@ -40,6 +54,7 @@ const kePercobaan = (r: BarisPercobaan): Percobaan => ({
   jawaban: r.jawaban as Record<string, number>,
   petunjuk: r.petunjuk as string[],
   skor: r.skor as HasilSubtes[] | null,
+  ringkasan: r.ringkasan as Ringkasan | null,
 })
 
 /** Membuat tryout baru beserta rencana bagiannya; soalnya disusun kemudian, per bagian. */
@@ -84,7 +99,7 @@ export async function ambilTryout(userId: string, id: string): Promise<Tryout | 
   if (!row) return null
   const [bagian, percobaan] = await Promise.all([
     db.select().from(b).where(eq(b.latihanId, id)).orderBy(asc(b.urutan)),
-    db.select().from(p).where(eq(p.latihanId, id)).orderBy(asc(p.ke)),
+    db.select(kolomPercobaan).from(p).where(eq(p.latihanId, id)).orderBy(asc(p.ke)),
   ])
   return {
     id: row.id,
@@ -221,6 +236,75 @@ export async function mintaPetunjuk(
     .returning({ petunjuk: p.petunjuk })
   if (!baris) return "ditolak"
   return { petunjuk, dipakai: baris.petunjuk as string[] }
+}
+
+const milikPengguna = (userId: string, id: string) =>
+  sql`exists (select 1 from ${t} where ${t.id} = ${id} and ${t.userId} = ${userId})`
+
+/** Coretan semua soal satu percobaan, atau null bila percobaan itu bukan milik pengguna. */
+export async function ambilCoretan(userId: string, id: string, ke: number): Promise<Coretan | null> {
+  const [baris] = await db
+    .select({ coretan: p.coretan })
+    .from(p)
+    .where(and(eq(p.latihanId, id), eq(p.ke, ke), milikPengguna(userId, id)))
+  return baris ? (baris.coretan as Coretan) : null
+}
+
+/**
+ * Mengganti coretan satu soal; papan kosong menghapus kuncinya. Boleh saat percobaan berjalan
+ * maupun sesudahnya, karena coretan tidak dinilai. Satu pernyataan memeriksa pemilik dan bahwa
+ * soalnya ada, jadi hasilnya sama berapa kali pun dikirim. False bila percobaan atau soal tidak ada.
+ */
+export async function simpanCoretan(userId: string, id: string, ke: number, kunci: string, papan: Papan): Promise<boolean> {
+  const [urutan, idx] = kunci.split(":").map(Number)
+  const baru =
+    papan.length === 0
+      ? sql`${p.coretan} - ${kunci}::text`
+      : sql`jsonb_set(${p.coretan}, array[${kunci}::text], ${JSON.stringify(papan)}::jsonb)`
+  const diubah = await db
+    .update(p)
+    .set({ coretan: baru })
+    .where(
+      and(
+        eq(p.latihanId, id),
+        eq(p.ke, ke),
+        milikPengguna(userId, id),
+        sql`exists (select 1 from ${b} where ${b.latihanId} = ${id} and ${b.urutan} = ${urutan} and jsonb_array_length(${b.soal}) > ${idx})`,
+      ),
+    )
+    .returning({ ke: p.ke })
+  return diubah.length > 0
+}
+
+/**
+ * Ringkasan AI satu percobaan yang sudah selesai. Yang sudah tersimpan dipakai lagi; bila belum,
+ * `susun` dipanggil (di sana jatah AI dipakai) dan hasilnya hanya ditulis bila kolomnya masih
+ * kosong. Bila dua permintaan berlomba, keduanya mengembalikan ringkasan yang tersimpan.
+ */
+export async function mintaRingkasan(
+  userId: string,
+  id: string,
+  ke: number,
+  susun: (tryout: Tryout, percobaan: Percobaan) => Promise<Ringkasan>,
+): Promise<Ringkasan | "tidak-ada" | "ditolak"> {
+  const tryout = await ambilTryout(userId, id)
+  if (!tryout) return "tidak-ada"
+  const percobaan = tryout.percobaan.find((x) => x.ke === ke)
+  if (!percobaan?.selesai || !percobaan.skor) return "ditolak"
+  if (percobaan.ringkasan) return percobaan.ringkasan
+
+  const ringkasan = await susun(tryout, percobaan)
+  const [ditulis] = await db
+    .update(p)
+    .set({ ringkasan })
+    .where(and(eq(p.latihanId, id), eq(p.ke, ke), isNull(p.ringkasan)))
+    .returning({ ringkasan: p.ringkasan })
+  if (ditulis) return ditulis.ringkasan as Ringkasan
+  const [ada] = await db
+    .select({ ringkasan: p.ringkasan })
+    .from(p)
+    .where(and(eq(p.latihanId, id), eq(p.ke, ke), isNotNull(p.ringkasan)))
+  return (ada?.ringkasan as Ringkasan | undefined) ?? ringkasan
 }
 
 /** Menilai percobaan dari jawaban yang tersimpan dan menutupnya. */

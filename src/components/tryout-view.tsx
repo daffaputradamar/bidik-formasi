@@ -9,6 +9,7 @@ import {
   CaretLeftIcon,
   GridFourIcon,
   CheckCircleIcon,
+  NotePencilIcon,
   PlayIcon,
   TimerIcon,
   WarningIcon,
@@ -41,14 +42,20 @@ import { FigurSoal, KotakFigur } from "./figur"
 import { MintaPetunjuk, PanelPetunjuk, TeksSorot, kutipanTerbuka } from "./petunjuk"
 import { GambarVisual } from "./visual"
 import type { Petunjuk } from "@/lib/petunjuk"
+import type { Ringkasan } from "@/lib/ringkasan"
 import type { Visual } from "@/lib/visual"
 import { Lipat } from "./kolom"
 import { mintaJson } from "./latihan-skd"
+import { MemuatPapan, PapanCoret, useCoretan, usePapanTerbuka } from "./papan-coret"
+import { RingkasanPercobaan } from "./ringkasan-percobaan"
 
 const HURUF = "ABCDE"
 const tanggal = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
 const PARALEL = 5
 const TUNGGU_SEDANG_MS = 10_000
+/** Ringkasan disusun sendiri hanya untuk percobaan yang baru selesai; percobaan lama lewat tombol, supaya membuka riwayat tidak memakai jatah AI. */
+const RINGKASAN_OTOMATIS_MS = 6 * 60 * 60 * 1000
+const baruSelesai = (x: Percobaan) => x.selesai != null && Date.now() - new Date(x.selesai).getTime() < RINGKASAN_OTOMATIS_MS
 
 type StatusBagian = "antre" | "menyusun" | "tersusun" | "gagal"
 
@@ -105,7 +112,14 @@ export function TryoutView({ id, onKembali }: { id: string; onKembali: () => voi
       ) : tahap === "siap" ? (
         <Siap tryout={tryout} onMulai={setTryout} />
       ) : tahap === "selesai" ? (
-        <Pembahasan key={tryout.percobaan.length} tryout={tryout} onUlang={setTryout} />
+        <Pembahasan
+          key={tryout.percobaan.length}
+          tryout={tryout}
+          onUlang={setTryout}
+          onRingkasan={(ke, ringkasan) =>
+            setTryout((t) => t && { ...t, percobaan: t.percobaan.map((x) => (x.ke === ke ? { ...x, ringkasan } : x)) })
+          }
+        />
       ) : (
         <Pengerjaan
           key={tryout.percobaan.length}
@@ -307,6 +321,13 @@ function Pengerjaan({
   const [tanya, dialogKonfirmasi] = useKonfirmasi()
   const tunda = useRef<ReturnType<typeof setTimeout>>(undefined)
   const terbaru = useRef(jawaban)
+  const coretan = useCoretan(tryout.id, ke)
+  const [papanTerbuka, setPapanTerbuka] = usePapanTerbuka()
+  const pindah = (i: number) => {
+    coretan.segera()
+    setNo(i)
+  }
+  const adaCoretan = (i: number) => (coretan.peta?.[kunci[i]]?.length ?? 0) > 0
 
   const kirim = (j: Record<string, number>) => {
     setSimpan("menyimpan")
@@ -358,6 +379,7 @@ function Pengerjaan({
 
   async function akhiri(karenaWaktu = false) {
     setMengakhiri(true)
+    coretan.segera()
     clearTimeout(tunda.current)
     tunda.current = undefined
     try {
@@ -412,8 +434,8 @@ function Pengerjaan({
           {dijawab} dari {soal.length} dijawab ·{" "}
           {simpan === "menyimpan" ? "menyimpan…" : simpan === "gagal" ? <span className="text-destructive">gagal menyimpan</span> : "tersimpan"}
         </span>
+        <TombolPapan className="ml-auto" terbuka={papanTerbuka} onUbah={setPapanTerbuka} />
         <Button
-          className="ml-auto"
           disabled={mengakhiri}
           onClick={async () => {
             const kosong = soal.length - dijawab
@@ -433,7 +455,7 @@ function Pengerjaan({
         {dialogKonfirmasi}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
+      <div className={cn("grid gap-4", papanTerbuka ? "lg:grid-cols-2" : "lg:grid-cols-[1fr_17rem]")}>
         <KartuSoal
           key={kunci[no]}
           soal={s}
@@ -448,30 +470,48 @@ function Pengerjaan({
             onMinta: membuka ? undefined : () => mintaPetunjuk(no),
           }}
         />
-        <Navigasi
-          className="hidden lg:block"
-          aktif={no}
-          onPilih={setNo}
-          kelas={(i) => (jawaban[kunci[i]] != null ? "bg-primary text-primary-foreground border-primary" : "")}
-          soal={soal}
-        />
+        {papanTerbuka ? (
+          <PanelPapan nomor={no + 1} kunci={kunci[no]} coretan={coretan} />
+        ) : (
+          <Navigasi
+            className="hidden lg:block"
+            aktif={no}
+            onPilih={pindah}
+            kelas={(i) => (jawaban[kunci[i]] != null ? "bg-primary text-primary-foreground border-primary" : "")}
+            tanda={adaCoretan}
+            soal={soal}
+          />
+        )}
       </div>
       <PindahSoal
         no={no}
-        onPilih={setNo}
+        onPilih={pindah}
         soal={soal}
-        ringkas={`${dijawab} dari ${soal.length} soal dijawab. Nomor yang terisi sudah dijawab.`}
+        lembarSelalu={papanTerbuka}
+        ringkas={`${dijawab} dari ${soal.length} soal dijawab. Nomor yang terisi sudah dijawab; titik menandai soal yang ada coretannya.`}
         kelas={(i) => (jawaban[kunci[i]] != null ? "bg-primary text-primary-foreground border-primary" : "")}
+        tanda={adaCoretan}
       />
     </>
   )
 }
 
-function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) => void }) {
+function Pembahasan({
+  tryout,
+  onUlang,
+  onRingkasan,
+}: {
+  tryout: Tryout
+  onUlang: (t: Tryout) => void
+  onRingkasan: (ke: number, r: Ringkasan) => void
+}) {
   const selesai = tryout.percobaan.filter((x) => x.skor)
-  const [ke, setKe] = useState(selesai.at(-1)!.ke)
+  const keTerakhir = selesai.at(-1)!.ke
+  const [ke, setKe] = useState(keTerakhir)
   const dilihat = selesai.find((x) => x.ke === ke)!
-  const { soal, jawaban, petunjuk } = useMemo(
+  const coretan = useCoretan(tryout.id, ke)
+  const [papanTerbuka, setPapanTerbuka] = usePapanTerbuka()
+  const { soal, kunci, jawaban, petunjuk } = useMemo(
     () => ratakan(tryout.bagian, dilihat.jawaban, dilihat.petunjuk),
     [tryout.bagian, dilihat],
   )
@@ -486,6 +526,11 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
     return (soal[i].subtes === "TKP" && n >= 3) || n === 5 ? "bg-fair-soft text-fair border-fair" : "bg-destructive/10 text-destructive border-destructive"
   }
   const [no, setNo] = useState(0)
+  const pindah = (i: number) => {
+    coretan.segera()
+    setNo(i)
+  }
+  const adaCoretan = (i: number) => (coretan.peta?.[kunci[i]]?.length ?? 0) > 0
   const skor = dilihat.skor ?? []
   const lulus = skor.length > 0 && skor.every((h) => h.lulus)
   const [tanya, dialogKonfirmasi] = useKonfirmasi()
@@ -553,7 +598,7 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
             hasil={aspek}
             onPilih={(h) => {
               const idx = soal.flatMap((s, i) => (s.topik === h.topik ? [i] : []))
-              setNo(idx.find((i) => butir[i].nilai < 5) ?? idx[0])
+              pindah(idx.find((i) => butir[i].nilai < 5) ?? idx[0])
               kartu.current?.scrollIntoView({ behavior: "smooth", block: "start" })
             }}
           />
@@ -566,27 +611,46 @@ function Pembahasan({ tryout, onUlang }: { tryout: Tryout; onUlang: (t: Tryout) 
         {dialogKonfirmasi}
       </section>
 
+      <RingkasanPercobaan
+        key={dilihat.ke}
+        tryoutId={tryout.id}
+        ke={dilihat.ke}
+        ringkasan={dilihat.ringkasan}
+        otomatis={dilihat.ke === keTerakhir && baruSelesai(dilihat)}
+        onTersimpan={(r) => onRingkasan(dilihat.ke, r)}
+      />
+
       {selesai.length > 1 && (
         <RiwayatPercobaan
           percobaan={selesai}
           dilihat={ke}
           onPilih={(k) => {
+            coretan.segera()
             setKe(k)
             setNo(0)
           }}
         />
       )}
 
-      <div ref={kartu} className="grid scroll-mt-24 gap-4 lg:grid-cols-[1fr_17rem]">
+      <div className="flex justify-end">
+        <TombolPapan terbuka={papanTerbuka} onUbah={setPapanTerbuka} ada={adaCoretan(no)} />
+      </div>
+      <div ref={kartu} className={cn("grid scroll-mt-24 gap-4", papanTerbuka ? "lg:grid-cols-2" : "lg:grid-cols-[1fr_17rem]")}>
         <KartuSoal key={no} soal={soal[no]} nomor={no + 1} pilih={jawaban[no]} dipakai={petunjuk[no]} petunjuk={soal[no].petunjuk} dinilai />
-        <Navigasi className="hidden lg:block" aktif={no} onPilih={setNo} soal={soal} kelas={kelasNilai} />
+        {papanTerbuka ? (
+          <PanelPapan nomor={no + 1} kunci={kunci[no]} coretan={coretan} />
+        ) : (
+          <Navigasi className="hidden lg:block" aktif={no} onPilih={pindah} soal={soal} kelas={kelasNilai} tanda={adaCoretan} />
+        )}
       </div>
       <PindahSoal
         no={no}
-        onPilih={setNo}
+        onPilih={pindah}
         soal={soal}
-        ringkas="Hijau benar, kuning sebagian (TKP atau benar dengan petunjuk), merah salah, garis putus kosong."
+        lembarSelalu={papanTerbuka}
+        ringkas="Hijau benar, kuning sebagian (TKP atau benar dengan petunjuk), merah salah, garis putus kosong. Titik menandai soal yang ada coretannya."
         kelas={kelasNilai}
+        tanda={adaCoretan}
       />
     </>
   )
@@ -596,10 +660,12 @@ type PropsNavigasi = {
   aktif: number
   onPilih: (i: number) => void
   kelas: (i: number) => string
+  /** Soal yang ada coretannya, ditandai titik. */
+  tanda?: (i: number) => boolean
   soal: Soal[]
 }
 
-function Navigasi({ aktif, onPilih, kelas, soal, className }: PropsNavigasi & { className?: string }) {
+function Navigasi({ aktif, onPilih, kelas, tanda, soal, className }: PropsNavigasi & { className?: string }) {
   return (
     <nav aria-label="Nomor soal" className={cn("h-fit rounded-2xl border bg-card p-3 lg:sticky lg:top-24", className)}>
       {(["TWK", "TIU", "TKP"] as const).map((sub) => {
@@ -613,16 +679,17 @@ function Navigasi({ aktif, onPilih, kelas, soal, className }: PropsNavigasi & { 
                 <button
                   key={i}
                   type="button"
-                  aria-label={`Soal ${i + 1}`}
+                  aria-label={`Soal ${i + 1}${tanda?.(i) ? ", ada coretan" : ""}`}
                   aria-current={i === aktif ? "step" : undefined}
                   onClick={() => onPilih(i)}
                   className={cn(
-                    "flex h-10 items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition-colors hover:bg-muted lg:h-8 lg:rounded-md lg:text-xs",
+                    "relative flex h-10 items-center justify-center rounded-lg border text-sm font-semibold tabular-nums transition-colors hover:bg-muted lg:h-8 lg:rounded-md lg:text-xs",
                     kelas(i),
                     i === aktif && "ring-2 ring-ring ring-offset-1 ring-offset-card",
                   )}
                 >
                   {i + 1}
+                  {tanda?.(i) && <span aria-hidden="true" className="absolute top-1 right-1 size-1.5 rounded-full bg-current" />}
                 </button>
               ))}
             </div>
@@ -637,14 +704,23 @@ function Navigasi({ aktif, onPilih, kelas, soal, className }: PropsNavigasi & { 
  * Sebelumnya / Berikutnya. Di ponsel tombol tengah membuka nomor soal dalam lembar dari bawah,
  * supaya 110 nomor tidak mendorong soal keluar layar; di layar lebar nomor soal ada di samping.
  */
-function PindahSoal({ no, onPilih, soal, kelas, ringkas }: Omit<PropsNavigasi, "aktif"> & { no: number; ringkas: string }) {
+/** `lembarSelalu`: papan coret menempati tempat nomor soal di layar lebar, jadi nomor soal dibuka dari lembar. */
+function PindahSoal({
+  no,
+  onPilih,
+  soal,
+  kelas,
+  tanda,
+  ringkas,
+  lembarSelalu = false,
+}: Omit<PropsNavigasi, "aktif"> & { no: number; ringkas: string; lembarSelalu?: boolean }) {
   const [buka, setBuka] = useState(false)
   return (
     <div className="sticky bottom-[6.75rem] z-10 flex items-center justify-between gap-2 rounded-2xl border bg-card/95 p-2 shadow-md backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
       <Button variant="outline" disabled={no === 0} onClick={() => onPilih(no - 1)} aria-label="Soal sebelumnya">
         <ArrowLeftIcon weight="bold" /> <span className="hidden sm:inline">Sebelumnya</span>
       </Button>
-      <Button variant="outline" className="lg:hidden" onClick={() => setBuka(true)}>
+      <Button variant="outline" className={cn(!lembarSelalu && "lg:hidden")} onClick={() => setBuka(true)}>
         <GridFourIcon weight="bold" /> Soal {no + 1} / {soal.length}
       </Button>
       <Button variant="outline" disabled={no === soal.length - 1} onClick={() => onPilih(no + 1)} aria-label="Soal berikutnya">
@@ -663,6 +739,7 @@ function PindahSoal({ no, onPilih, soal, kelas, ringkas }: Omit<PropsNavigasi, "
               aktif={no}
               soal={soal}
               kelas={kelas}
+              tanda={tanda}
               onPilih={(i) => {
                 onPilih(i)
                 setBuka(false)
@@ -672,6 +749,44 @@ function PindahSoal({ no, onPilih, soal, kelas, ringkas }: Omit<PropsNavigasi, "
         </SheetContent>
       </Sheet>
     </div>
+  )
+}
+
+function TombolPapan({
+  terbuka,
+  onUbah,
+  ada = false,
+  className,
+}: {
+  terbuka: boolean
+  onUbah: (b: boolean) => void
+  ada?: boolean
+  className?: string
+}) {
+  return (
+    <Button variant="outline" aria-pressed={terbuka} className={cn(terbuka && "border-primary bg-primary/10 text-primary hover:bg-primary/15", className)} onClick={() => onUbah(!terbuka)}>
+      <NotePencilIcon weight={terbuka ? "fill" : "bold"} /> Papan coret
+      {ada && !terbuka && <span className="size-1.5 rounded-full bg-primary" aria-label="ada coretan" />}
+    </Button>
+  )
+}
+
+/** Papan coret soal yang sedang dibuka; di layar lebar menempel di samping soal saat digulir. */
+function PanelPapan({ nomor, kunci, coretan }: { nomor: number; kunci: string; coretan: ReturnType<typeof useCoretan> }) {
+  return (
+    <section aria-label={`Papan coret soal ${nomor}`} className="h-fit self-start rounded-2xl border bg-card p-3 shadow-xs lg:sticky lg:top-24">
+      {coretan.peta ? (
+        <PapanCoret
+          key={kunci}
+          label={`Coretan soal ${nomor}`}
+          goresan={coretan.peta[kunci] ?? []}
+          onUbah={(p) => coretan.ubah(kunci, p)}
+          status={coretan.status[kunci]}
+        />
+      ) : (
+        <MemuatPapan galat={coretan.galat} onUlang={coretan.muatUlang} />
+      )}
+    </section>
   )
 }
 

@@ -31,7 +31,7 @@ async function simpanTryoutUji(ev, userId, dibuat) {
         subtes,
         topik: "Uji",
         tanya: `Soal uji ${subtes}?`,
-        gambar: null,
+        gambar: "",
         pilihan: [5, 0, 0, 0, 0].map((nilai, i) => ({ teks: `Pilihan ${i + 1}`, nilai })),
         bahas: "Pembahasan uji.",
       },
@@ -93,6 +93,56 @@ async function pick(page, label, option) {
   await cari.fill(option.toLowerCase())
   await page.getByRole("option", { name: option, exact: true }).click()
 }
+
+// Board strokes, as fractions of the board's box. `coret` drags the mouse; `pena` and `sentuh`
+// send a pen with pressure and a finger through the DevTools protocol, which Playwright's mouse cannot.
+async function coret(page, papan, titik) {
+  const b = await papan.boundingBox()
+  const xy = ([fx, fy]) => [b.x + fx * b.width, b.y + fy * b.height]
+  await page.mouse.move(...xy(titik[0]))
+  await page.mouse.down()
+  for (const t of titik.slice(1)) await page.mouse.move(...xy(t), { steps: 8 })
+  await page.mouse.up()
+}
+
+function langkah(titik, n = 8) {
+  const out = [titik[0]]
+  for (let i = 1; i < titik.length; i++) {
+    for (let k = 1; k <= n; k++) out.push(titik[i - 1].map((v, j) => v + ((titik[i][j] - v) * k) / n))
+  }
+  return out
+}
+
+async function pena(cdp, papan, titik) {
+  const b = await papan.boundingBox()
+  const kirim = (type, [fx, fy, force]) =>
+    cdp.send("Input.dispatchMouseEvent", {
+      type, x: b.x + fx * b.width, y: b.y + fy * b.height, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1, pointerType: "pen", force,
+    })
+  const jalur = langkah(titik)
+  await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: b.x + jalur[0][0] * b.width, y: b.y + jalur[0][1] * b.height, pointerType: "pen" })
+  await kirim("mousePressed", jalur[0])
+  for (const t of jalur.slice(1)) await kirim("mouseMoved", t)
+  await kirim("mouseReleased", jalur.at(-1))
+}
+
+async function sentuh(cdp, papan, titik) {
+  const b = await papan.boundingBox()
+  const p = ([fx, fy]) => ({ x: b.x + fx * b.width, y: b.y + fy * b.height })
+  const jalur = langkah(titik)
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [p(jalur[0])] })
+  for (const t of jalur.slice(1)) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [p(t)] })
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+}
+
+/** Inked pixels on a board panel's drawing canvas, to prove strokes render and not only count. */
+const bawahPanel = (panel) =>
+  panel.locator("canvas").first().evaluate((c) => {
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data
+    let n = 0
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++
+    return n
+  })
 
 export const JOURNEYS = {
   "profil-first-visit": {
@@ -946,6 +996,210 @@ export const JOURNEYS = {
     },
   },
 
+  "latihan-coretan": {
+    feature: "latihan-skd",
+    async run({ page, signIn, userId, ev }) {
+      const id = await simpanTryoutUji(ev, userId, "2026-12-01T03:00:00Z")
+      ev.step("stored a 3-question tryout for the test user")
+      const coretanDb = async () => (await ev.db("select coretan from latihan_percobaan where latihan_id = $1", [id]))[0].coretan
+      const tersimpan = (panel) => panel.getByRole("status").filter({ hasText: /^Tersimpan$/ }).waitFor({ timeout: TIMEOUT })
+
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Mulai" }).click()
+      await page.getByRole("button", { name: "Mulai tryout" }).click()
+      const panel1 = page.getByRole("region", { name: "Papan coret soal 1" })
+      const papan1 = panel1.getByRole("img", { name: /^Coretan soal 1:/ })
+      await papan1.waitFor({ timeout: TIMEOUT })
+      expect(await page.getByRole("button", { name: "Papan coret", pressed: true }).isVisible(), "the board should be open by default")
+      ev.step("the board opens beside Soal 1 by default")
+
+      // "12" in ink, then a red underline.
+      await coret(page, papan1, [[0.12, 0.15], [0.12, 0.45]])
+      await coret(page, papan1, [[0.2, 0.18], [0.3, 0.15], [0.32, 0.28], [0.2, 0.45], [0.34, 0.45]])
+      await panel1.getByRole("button", { name: "Pena merah" }).click()
+      await coret(page, papan1, [[0.06, 0.55], [0.45, 0.55]])
+      await page.getByRole("img", { name: "Coretan soal 1: 3 goresan" }).waitFor({ timeout: TIMEOUT })
+      await tersimpan(panel1)
+      let disimpan = await coretanDb()
+      expect(disimpan["0:0"]?.map((g) => g.warna).join() === "tinta,tinta,merah", `stored ${JSON.stringify(disimpan["0:0"]?.map((g) => g.warna))}`)
+      ev.save("01-coretan-soal-1", disimpan)
+      ev.step("drew 3 strokes (2 ink, 1 red); the toolbar says Tersimpan and latihan_percobaan.coretan holds them under 0:0")
+      await ev.shot("01-coret")
+
+      await panel1.getByRole("button", { name: "Penghapus" }).click()
+      await coret(page, papan1, [[0.25, 0.5], [0.25, 0.6]])
+      await page.getByRole("img", { name: "Coretan soal 1: 2 goresan" }).waitFor({ timeout: TIMEOUT })
+      await panel1.getByRole("button", { name: "Urungkan" }).click()
+      await page.getByRole("img", { name: "Coretan soal 1: 3 goresan" }).waitFor({ timeout: TIMEOUT })
+      await coret(page, papan1, [[0.25, 0.5], [0.25, 0.6]])
+      await page.getByRole("img", { name: "Coretan soal 1: 2 goresan" }).waitFor({ timeout: TIMEOUT })
+      await panel1.getByRole("button", { name: "Bersihkan papan" }).click()
+      const tanyaBersih = page.getByRole("alertdialog", { name: "Bersihkan papan ini?" })
+      await tanyaBersih.getByRole("button", { name: "Batal" }).click()
+      await tanyaBersih.waitFor({ state: "hidden", timeout: TIMEOUT })
+      await tersimpan(panel1)
+      disimpan = await coretanDb()
+      expect(disimpan["0:0"]?.length === 2, `stored ${disimpan["0:0"]?.length} strokes after erasing`)
+      ev.step("the eraser removes the red stroke, Urungkan brings it back, erasing again sticks; Bersihkan asks in-app and Batal keeps the board")
+
+      // Soal 3: a finger draws until a pen has been used; then fingers are ignored (palm rejection).
+      await page.getByRole("button", { name: "Soal berikutnya" }).first().click()
+      await page.getByRole("button", { name: "Soal berikutnya" }).first().click()
+      const panel3 = page.getByRole("region", { name: "Papan coret soal 3" })
+      const papan3 = panel3.getByRole("img", { name: /^Coretan soal 3:/ })
+      await papan3.waitFor({ timeout: TIMEOUT })
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 })
+      await sentuh(cdp, papan3, [[0.1, 0.1], [0.4, 0.1]])
+      await page.getByRole("img", { name: "Coretan soal 3: 1 goresan" }).waitFor({ timeout: TIMEOUT })
+      await pena(cdp, papan3, [[0.1, 0.3, 0.2], [0.25, 0.35, 0.6], [0.4, 0.3, 1]])
+      await page.getByRole("img", { name: "Coretan soal 3: 2 goresan" }).waitFor({ timeout: TIMEOUT })
+      await sentuh(cdp, papan3, [[0.1, 0.6], [0.4, 0.6]])
+      await page.waitForTimeout(300)
+      expect(await page.getByRole("img", { name: "Coretan soal 3: 2 goresan" }).isVisible(), "a finger drew after the pen was used")
+      await tersimpan(panel3)
+      disimpan = await coretanDb()
+      const tekanan = disimpan["2:0"][1].titik.filter((_, i) => i % 3 === 2)
+      expect(new Set(tekanan).size > 1 && tekanan.some((t) => t !== 50), `pen pressure not stored: ${tekanan}`)
+      ev.step(`a finger stroke draws, a pen stroke stores its pressure (${[...new Set(tekanan)].join(", ")}), and a finger after the pen draws nothing`)
+      await ev.shot("02-pena-dan-jari")
+
+      // A stroke drawn right before a reload is still saved (pagehide sends it with keepalive).
+      await pena(cdp, papan3, [[0.6, 0.6, 0.5], [0.8, 0.8, 0.5]])
+      await page.getByRole("img", { name: "Coretan soal 3: 3 goresan" }).waitFor({ timeout: TIMEOUT })
+      await page.reload()
+      await page.getByRole("button", { name: "Lanjutkan" }).click()
+      await page.getByRole("img", { name: "Coretan soal 1: 2 goresan" }).waitFor({ timeout: 60_000 })
+      const tinta = await bawahPanel(page.getByRole("region", { name: "Papan coret soal 1" }))
+      expect(tinta > 200, `the reloaded board has only ${tinta} inked pixels`)
+      disimpan = await coretanDb()
+      expect(disimpan["2:0"]?.length === 3, `the stroke before the reload was lost: ${disimpan["2:0"]?.length}`)
+      ev.step(`after a reload Soal 1 redraws its 2 strokes (${tinta} inked pixels), and Soal 3 kept the stroke drawn just before the reload`)
+      await ev.shot("03-setelah-muat-ulang")
+
+      for (const [lebar, tinggi, label] of [[1024, 768, "04-tablet-mendatar"], [768, 1024, "05-tablet-tegak"]]) {
+        await page.setViewportSize({ width: lebar, height: tinggi })
+        await page.getByRole("region", { name: "Papan coret soal 1" }).scrollIntoViewIfNeeded()
+        await ev.shot(label)
+      }
+      ev.step("screenshots at 1024x768 (question and board side by side) and 768x1024 (board below the options)")
+      await page.setViewportSize({ width: 1280, height: 900 })
+
+      await page.getByRole("button", { name: "Papan coret" }).click()
+      const nav = page.getByRole("navigation", { name: "Nomor soal" })
+      await nav.getByRole("button", { name: "Soal 3, ada coretan" }).waitFor({ timeout: TIMEOUT })
+      expect(await nav.getByRole("button", { name: "Soal 1, ada coretan" }).isVisible(), "Soal 1 should be marked")
+      expect(await nav.getByRole("button", { name: "Soal 2", exact: true }).isVisible(), "Soal 2 has no notes")
+      ev.step("closing the board brings back the number grid, with a dot on Soal 1 and 3")
+      await ev.shot("06-penanda")
+      await page.reload()
+      await page.getByRole("button", { name: "Lanjutkan" }).click()
+      await page.getByRole("button", { name: "Papan coret", pressed: false }).waitFor({ timeout: 60_000 })
+      expect(!(await page.getByRole("region", { name: "Papan coret soal 1" }).isVisible()), "the closed board reopened after a reload")
+      await page.getByRole("button", { name: "Papan coret" }).click()
+      ev.step("the closed preference survives a reload; opening it again shows the board")
+
+      await page.getByRole("button", { name: "Akhiri dan nilai" }).click()
+      await page.getByRole("alertdialog", { name: "Akhiri tryout sekarang?" }).getByRole("button", { name: "Akhiri dan nilai" }).click()
+      await page.getByRole("region", { name: "Hasil tryout" }).waitFor({ timeout: TIMEOUT })
+      const ulas = page.getByRole("region", { name: "Papan coret soal 1" })
+      await ulas.getByRole("img", { name: "Coretan soal 1: 2 goresan" }).waitFor({ timeout: TIMEOUT })
+      expect((await bawahPanel(ulas)) > 200, "the review board is blank")
+      const ringkasan = page.getByRole("region", { name: "Ringkasan AI" })
+      await ringkasan.getByRole("button", { name: "Coba lagi" }).waitFor({ timeout: TIMEOUT })
+      ev.step("after scoring, the review shows Soal 1's board with its 2 strokes; the automatic summary request is answered by the harness and shows its error with Coba lagi")
+      await ulas.scrollIntoViewIfNeeded()
+      await ev.shot("07-pembahasan")
+      await page.setViewportSize({ width: 1024, height: 768 })
+      await ulas.scrollIntoViewIfNeeded()
+      await ev.shot("08-pembahasan-tablet-mendatar")
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await page.evaluate(() => document.documentElement.classList.add("dark"))
+      await ulas.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(500) // let colour transitions settle
+      await ev.shot("09-pembahasan-gelap")
+      await page.evaluate(() => document.documentElement.classList.remove("dark"))
+
+      const [{ n }] = await ev.db("select count(*)::int as n from ai_pemakaian where user_id = $1", [userId])
+      expect(n === 0, `the board must not use the AI quota, found ${n} rows`)
+      ev.step("no ai_pemakaian row")
+    },
+  },
+
+  "latihan-ringkasan": {
+    feature: "latihan-skd",
+    async run({ page, signIn, userId, ev }) {
+      const id = await simpanTryoutUji(ev, userId, "2026-12-01T03:00:00Z")
+      const skor = (benar) =>
+        JSON.stringify(
+          [["TWK", 3], ["TIU", 3], ["TKP", 6]].map(([subtes, ambang]) => {
+            const nilai = benar.includes(subtes) ? 5 : 0
+            return { subtes, soal: 1, dijawab: 1, nilai, maks: 5, ambang, lulus: nilai >= ambang }
+          }),
+        )
+      const ringkasan = {
+        kuat: [{ judul: "TWK sudah mantap", isi: "Soal TWK kamu jawab benar dan lolos ambang." }],
+        perbaiki: [
+          { judul: "TIU numerik masih goyah", isi: "Soal TIU salah karena memilih hasil sebelum langkah terakhir." },
+          { judul: "TKP belum lolos ambang", isi: "Pilihanmu menunda tindakan; jawaban terbaik langsung bertindak." },
+        ],
+        langkah: ["Kerjakan 10 soal deret hari ini.", "Baca ulang pembahasan TKP pelayanan publik."],
+      }
+      await ev.db(
+        `insert into latihan_percobaan (latihan_id, ke, mulai, selesai, jawaban, skor, ringkasan) values
+          ($1, 1, '2026-12-01T03:00:00Z', '2026-12-01T03:30:00Z', '{"0:0":1,"1:0":1,"2:0":4}', $2, null),
+          ($1, 2, '2026-12-02T03:00:00Z', '2026-12-02T03:30:00Z', '{"0:0":0,"1:0":1,"2:0":4}', $3, $4)`,
+        [id, skor([]), skor(["TWK"]), JSON.stringify(ringkasan)],
+      )
+      ev.step("stored a tryout with two scored attempts; attempt 2 has a stored summary, attempt 1 has none")
+      const permintaan = []
+      page.on("request", (r) => r.url().includes("/ringkasan") && permintaan.push(r.method()))
+
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Lihat pembahasan" }).click()
+      const kartu = page.getByRole("region", { name: "Ringkasan AI" })
+      await kartu.getByText("Ringkasan percobaan ke-2").waitFor({ timeout: TIMEOUT })
+      expect((await kartu.getByRole("region", { name: "Sudah bagus" }).getByRole("listitem").count()) === 1, "Sudah bagus should list 1 point")
+      expect((await kartu.getByRole("region", { name: "Perlu ditingkatkan" }).getByRole("listitem").count()) === 2, "Perlu ditingkatkan should list 2 points")
+      await kartu.getByText("Kerjakan 10 soal deret hari ini.").waitFor({ timeout: TIMEOUT })
+      expect(permintaan.length === 0, `a stored summary must not be requested, saw ${permintaan.length}`)
+      ev.step("the latest attempt shows its stored summary (1 Sudah bagus, 2 Perlu ditingkatkan, 2 langkah) with no request")
+      await kartu.scrollIntoViewIfNeeded()
+      await ev.shot("01-ringkasan")
+      for (const [lebar, tinggi, label] of [[1024, 768, "02-tablet-mendatar"], [768, 1024, "03-tablet-tegak"]]) {
+        await page.setViewportSize({ width: lebar, height: tinggi })
+        await kartu.scrollIntoViewIfNeeded()
+        await ev.shot(label)
+      }
+      await page.setViewportSize({ width: 1280, height: 900 })
+
+      await page.getByRole("region", { name: "Riwayat percobaan" }).getByRole("button", { name: /^Percobaan ke-1/ }).click()
+      await kartu.getByText("Ringkasan percobaan ke-1").waitFor({ timeout: TIMEOUT })
+      const buat = kartu.getByRole("button", { name: "Buat ringkasan" })
+      await buat.waitFor({ timeout: TIMEOUT })
+      await page.waitForTimeout(500)
+      expect(permintaan.length === 0, `an older attempt must not ask by itself, saw ${permintaan.length}`)
+      ev.step("attempt 1 has no summary: it shows Buat ringkasan and sends nothing by itself")
+      await kartu.scrollIntoViewIfNeeded()
+      await ev.shot("04-percobaan-lama")
+
+      await buat.click()
+      await kartu.getByRole("alert").getByText(/Ringkasan gagal disusun/).waitFor({ timeout: TIMEOUT })
+      await kartu.getByRole("button", { name: "Coba lagi" }).waitFor({ timeout: TIMEOUT })
+      expect(permintaan.join() === "POST", `expected one POST, saw ${permintaan.join()}`)
+      const [{ n }] = await ev.db("select count(*)::int as n from ai_pemakaian where user_id = $1", [userId])
+      expect(n === 0, `found ${n} ai_pemakaian rows`)
+      ev.step("Buat ringkasan sends one POST; the harness answers it so Claude is never called, and the card shows the error with Coba lagi; no ai_pemakaian row")
+      await ev.shot("05-galat")
+
+      await page.getByRole("region", { name: "Riwayat percobaan" }).getByRole("button", { name: /^Percobaan ke-2/ }).click()
+      await kartu.getByText("Kerjakan 10 soal deret hari ini.").waitFor({ timeout: TIMEOUT })
+      ev.step("switching back to attempt 2 shows its summary again")
+    },
+  },
+
   "latihan-skd": {
     feature: "latihan-skd",
     costsMoney: true,
@@ -970,6 +1224,8 @@ export const JOURNEYS = {
       ev.step("all 21 sections stored, 110 questions")
 
       await page.getByRole("button", { name: "Mulai tryout" }).click()
+      // The board opens beside the question by default and takes the number grid's place; close it.
+      await page.getByRole("button", { name: "Papan coret", pressed: true }).click()
       const nomor = page.getByRole("navigation", { name: "Nomor soal" }).getByRole("button")
       await page.getByRole("timer", { name: "Sisa waktu" }).waitFor({ timeout: TIMEOUT })
       expect((await nomor.count()) === 110, `navigator has ${await nomor.count()} numbers`)

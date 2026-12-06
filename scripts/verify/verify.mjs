@@ -262,6 +262,13 @@ async function drive(names, flags) {
       fs.mkdirSync(dir, { recursive: true })
       log(`${name}: reset test user data ${JSON.stringify(await resetTestUserData(userId))}`)
       const context = await browser.newContext({ viewport: j.viewport ?? { width: 1280, height: 900 }, locale: "id-ID", hasTouch: Boolean(j.viewport) })
+      // A finished attempt asks Claude for its summary by itself. Free journeys answer that request
+      // in the browser so they never reach Claude; the page shows its error state instead.
+      if (!j.costsMoney) {
+        await context.route("**/api/latihan/*/ringkasan", (r) =>
+          r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Ringkasan AI tidak dipanggil saat verifikasi gratis." }) }),
+        )
+      }
       const page = await context.newPage()
       const steps = []
       const errors = []

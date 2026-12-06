@@ -36,6 +36,13 @@
       "when": 1796197162192,
       "tag": "0004_latihan_petunjuk",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796559211354,
+      "tag": "0005_latihan_coretan_ringkasan",
+      "breakpoints": true
     }
   ]
 }

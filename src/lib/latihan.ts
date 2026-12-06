@@ -2,6 +2,7 @@ import { z } from "zod"
 import { SkemaFigur, rapiFigur, type Figur, type Panel } from "./figur"
 import { PELAMAR, TOTAL_PELAMAR } from "./pelamar"
 import type { Petunjuk } from "./petunjuk"
+import type { Ringkasan } from "./ringkasan"
 import { JENIS_VISUAL, KOLOM_VISUAL, rapiVisual, type Visual } from "./visual"
 
 /**
@@ -293,6 +294,8 @@ export interface Percobaan {
   /** Kunci soal ("<urutan bagian>:<indeks soal>") yang petunjuknya sudah dibuka. */
   petunjuk: string[]
   skor: HasilSubtes[] | null
+  /** Ringkasan AI, disusun sekali setelah percobaan selesai bila diminta. */
+  ringkasan: Ringkasan | null
 }
 
 export interface Tryout {
@@ -305,7 +308,7 @@ export interface Tryout {
   percobaan: Percobaan[]
 }
 
-export type RingkasPercobaan = Omit<Percobaan, "jawaban" | "petunjuk">
+export type RingkasPercobaan = Omit<Percobaan, "jawaban" | "petunjuk" | "ringkasan">
 
 export interface RingkasTryout {
   id: string

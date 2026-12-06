@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { ARAHAN_TOPIK, INFO_SUBTES, SkemaKeluaran, rapikanSoal, type Soal, type Subtes } from "./latihan"
 import { SkemaPetunjuk, arahanPetunjuk, rapiPetunjuk, type Petunjuk } from "./petunjuk"
+import { SkemaRingkasan, rapiRingkasan, type BahanRingkasan, type Ringkasan } from "./ringkasan"
 
 const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5"
 
@@ -118,4 +119,34 @@ export async function susunPetunjuk(s: Soal): Promise<Petunjuk> {
   const petunjuk = res.parsed_output && rapiPetunjuk(res.parsed_output, s.tanya)
   if (!petunjuk) throw new Error("Petunjuk dari AI tidak bisa dibaca.")
   return petunjuk
+}
+
+const SYSTEM_RINGKASAN = `Kamu pendamping belajar SKD CPNS yang membaca hasil satu percobaan tryout dan menulis ringkasan untuk pesertanya.
+
+Bahan berupa JSON: nilai per subtes dengan ambang batasnya, hasil per aspek (TWK dan TIU: benar dari jumlah soal; TKP: rata-rata poin 1-5 per soal), berapa petunjuk dipakai per aspek (soal berpetunjuk hanya bernilai separuh), jumlah soal kosong, dan beberapa contoh soal yang salah atau kurang tepat dengan pilihan peserta dan pilihan terbaiknya.
+
+Aturan:
+- "kuat": hal yang benar-benar sudah bagus menurut angka, misalnya aspek dengan benar tinggi atau subtes yang lolos ambang. Jangan memuji yang angkanya rendah.
+- "perbaiki": urut dari yang paling berpengaruh ke nilai. Sebut aspeknya, angkanya, dan pola kesalahan yang terlihat dari contoh soal (misalnya memilih simpulan yang terlalu pasti, salah satu langkah hitung, memilih sikap yang menunda tindakan). Bila ada subtes di bawah ambang, itu yang pertama.
+- "langkah": latihan berikutnya yang konkret dan bisa dikerjakan hari ini atau besok, terkait aspek di "perbaiki".
+- Setiap poin menyebut aspek, angka, atau pola dari bahan ini. Jangan tulis nasihat umum yang cocok untuk siapa saja.
+- Jangan mengarang data yang tidak ada di bahan. Jangan menyalin soal utuh.
+- Bila nilai naik atau turun dari percobaan sebelumnya, boleh disebut sekali.
+- Bahasa Indonesia baku yang hangat dan lugas, sapa peserta dengan "kamu", kalimat pendek.`
+
+/** Menyusun ringkasan satu percobaan dari bahan ringkasnya. Melempar Error berpesan jelas bila gagal. */
+export async function susunRingkasan(bahan: BahanRingkasan): Promise<Ringkasan> {
+  const client = new Anthropic()
+  const res = await client.messages.parse({
+    model: MODEL,
+    max_tokens: 2500,
+    system: SYSTEM_RINGKASAN,
+    output_config: { effort: "low", format: zodOutputFormat(SkemaRingkasan) },
+    messages: [{ role: "user", content: `Hasil percobaan:
+${JSON.stringify(bahan)}` }],
+  })
+  if (res.stop_reason === "refusal") throw new Error("AI menolak menyusun ringkasan ini.")
+  const ringkasan = res.parsed_output && rapiRingkasan(res.parsed_output)
+  if (!ringkasan) throw new Error("Ringkasan dari AI tidak bisa dibaca.")
+  return ringkasan
 }
