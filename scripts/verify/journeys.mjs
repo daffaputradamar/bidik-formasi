@@ -34,6 +34,7 @@ async function simpanTryoutUji(ev, userId, dibuat) {
         gambar: "",
         pilihan: [5, 0, 0, 0, 0].map((nilai, i) => ({ teks: `Pilihan ${i + 1}`, nilai, alasan: `Alasan pilihan ${i + 1}.` })),
         bahas: "Pembahasan uji.",
+        ...(subtes === "TWK" && { rujukan: [{ sumber: "uud-1945", bagian: "Pasal 24C ayat (1)" }, { sumber: "kbbi", bagian: "efektif" }] }),
       },
     ])
   const [{ id }] = await ev.db("insert into latihan (user_id, durasi_menit, dibuat) values ($1, 100, $2) returning id", [userId, dibuat])
@@ -481,7 +482,7 @@ export const JOURNEYS = {
       const jawaban = (await log.getByRole("paragraph").allInnerTexts()).filter((t) => !t.startsWith("Mencari")).join("\n")
       expect(/Jombang/i.test(jawaban), `answer does not name Jombang: ${jawaban.slice(-800)}`)
       expect(!/setahuku|dugaanku/i.test(jawaban), "answer still uses 'setahuku' or 'dugaanku'")
-      const sumber = log.getByRole("region", { name: "Sumber dari internet" }).getByRole("link")
+      const sumber = log.getByRole("region", { name: "Sumber" }).getByRole("link")
       expect((await sumber.count()) >= 1, "no source links under the answer")
       ev.step(`answer names Jombang and cites ${await sumber.count()} source(s), first ${await sumber.first().getAttribute("href")}`)
       await ev.shot("01-sumber")
@@ -1346,7 +1347,7 @@ export const JOURNEYS = {
       const kiriman = []
       await page.route("**/api/ai", async (route) => {
         kiriman.push(route.request().postDataJSON())
-        const baris = [{ t: "teks", d: `Jawaban uji untuk ${kiriman.at(-1).konteks.soal?.kunci ?? "formasi"}.` }, { t: "saran", d: ["Lanjut uji?"] }]
+        const baris = [{ t: "teks", d: `Jawaban uji untuk ${kiriman.at(-1).konteks.soal?.kunci ?? "formasi"} [1].` }, { t: "saran", d: ["Lanjut uji?"] }, { t: "sumber", d: [{ url: "https://jdih.bkn.go.id/common/dokumen/UUD%20NEGARA%20RI%201945.pdf", judul: "UUD NRI Tahun 1945 (satu naskah, Setjen MPR), Pasal 24C ayat (1)" }] }]
         await route.fulfill({ status: 200, contentType: "application/x-ndjson", body: baris.map((x) => JSON.stringify(x)).join("\n") + "\n" })
       })
 
@@ -1354,6 +1355,19 @@ export const JOURNEYS = {
       await buka(page, /Latihan SKD/)
       await page.getByRole("region", { name: "Riwayat tryout" }).getByRole("button", { name: "Lihat pembahasan" }).first().click()
       await page.getByRole("group", { name: "Pilihan jawaban soal 1" }).waitFor({ timeout: TIMEOUT })
+      const rujukan = page.getByRole("region", { name: "Rujukan" }).first().getByRole("link")
+      await rujukan.first().waitFor({ timeout: TIMEOUT })
+      const tautan = await rujukan.evaluateAll((a) => a.map((x) => [x.textContent.trim(), x.href]))
+      expect(
+        tautan.length === 2 &&
+          tautan[0][0] === "UUD NRI Tahun 1945 (satu naskah, Setjen MPR), Pasal 24C ayat (1)" &&
+          tautan[0][1] === "https://jdih.bkn.go.id/common/dokumen/UUD%20NEGARA%20RI%201945.pdf" &&
+          tautan[1][1] === "https://kbbi.kemendikdasmen.go.id/entri/efektif",
+        `soal 1 should list its two official sources under the pembahasan: ${JSON.stringify(tautan)}`,
+      )
+      ev.step(`under Soal 1's pembahasan a Rujukan list links the official sources: ${tautan.map(([t]) => t).join(" | ")}`)
+      await page.getByRole("region", { name: "Rujukan" }).first().scrollIntoViewIfNeeded()
+      await ev.shot("00-rujukan-pembahasan")
       const tombol = page.getByRole("button", { name: "Tanya AI soal ini" }).first()
       await tombol.waitFor({ timeout: TIMEOUT })
       ev.step("in the review, the shell's AI button reads Tanya AI soal ini")
@@ -1363,7 +1377,9 @@ export const JOURNEYS = {
       await lembar.getByText("Soal 1 · Uji").waitFor({ timeout: TIMEOUT })
       await lembar.getByText("AI sudah membaca soal ini").waitFor({ timeout: TIMEOUT })
       await lembar.getByRole("button", { name: "Kenapa jawabanku salah, dan bagaimana cara berpikir yang benar?" }).click()
-      await lembar.getByText("Jawaban uji untuk 0:0.").waitFor({ timeout: TIMEOUT })
+      await lembar.getByText("Jawaban uji untuk 0:0 [1].").waitFor({ timeout: TIMEOUT })
+      const sumberJawaban = await lembar.getByRole("region", { name: "Sumber" }).innerText()
+      expect(/\[1\]\s*UUD NRI Tahun 1945/.test(sumberJawaban), `the answer should end with a numbered Sumber list: ${sumberJawaban}`)
       const pertama = kiriman.at(-1).konteks.soal
       expect(pertama?.tryoutId === id && pertama.ke === 1 && pertama.kunci === "0:0", `the request should point at soal 1 of attempt 1: ${JSON.stringify(pertama)}`)
       ev.step("the sheet says the AI has read Soal 1, offers question suggestions, and the request carries {tryoutId, ke: 1, kunci: 0:0}, not the question text")
@@ -1375,10 +1391,10 @@ export const JOURNEYS = {
       await page.getByRole("group", { name: "Pilihan jawaban soal 2" }).waitFor({ timeout: TIMEOUT })
       await tombol.click()
       await lembar.getByText("Soal 2 · Uji").waitFor({ timeout: TIMEOUT })
-      expect(!(await lembar.getByText("Jawaban uji untuk 0:0.").isVisible()), "a new question should start a new conversation")
+      expect(!(await lembar.getByText("Jawaban uji untuk 0:0 [1].").isVisible()), "a new question should start a new conversation")
       await lembar.getByRole("textbox", { name: "Pertanyaan untuk AI" }).fill("Kenapa B salah?")
       await lembar.getByRole("button", { name: "Kirim" }).click()
-      await lembar.getByText("Jawaban uji untuk 1:0.").waitFor({ timeout: TIMEOUT })
+      await lembar.getByText("Jawaban uji untuk 1:0 [1].").waitFor({ timeout: TIMEOUT })
       expect(kiriman.at(-1).konteks.soal?.kunci === "1:0", `soal 2 should send kunci 1:0: ${JSON.stringify(kiriman.at(-1).konteks.soal)}`)
       ev.step("moving to Soal 2 starts a fresh conversation about Soal 2 (kunci 1:0)")
 

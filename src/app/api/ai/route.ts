@@ -8,6 +8,7 @@ import { ringkasAkreditasi } from "@/lib/akreditasi"
 import { jatahHabis, pakaiJatahAi, penggunaSekarang } from "@/lib/auth"
 import { dataFormasi } from "@/lib/data"
 import { teksSoalDibahas } from "@/lib/ai/soal"
+import { tautanRujukan } from "@/lib/rujukan"
 import { soalUntukAi } from "@/lib/latihan-db"
 import { nilaiSemua } from "@/lib/nilai"
 import { PELAMAR } from "@/lib/pelamar"
@@ -57,7 +58,8 @@ const SYSTEM_SOAL = `Kamu adalah tutor SKD CPNS yang sabar. Peserta sedang memba
 Cara membantu:
 - Jawab tentang soal itu. Sebut pilihan dengan huruf yang sama seperti di <soal_dibahas>, karena itu yang dilihat peserta.
 - Bila jawabannya salah, jelaskan dulu jebakan yang membuat pilihannya menarik, lalu cara berpikir yang menuju kunci. Untuk soal hitung, tulis langkahnya sampai hasil dan sebut trik yang mempercepat.
-- Penalaran, hitungan, logika dan kaidah bahasa boleh kamu jelaskan sendiri. Untuk fakta yang bisa salah ingat (bunyi pasal UUD 1945, tanggal dan tokoh sejarah, isi undang-undang), pakai pembahasan aplikasi atau cari di web_search, utamakan situs resmi (*.go.id), dan kutip sumbernya.
+- Penalaran, hitungan, logika dan kaidah bahasa boleh kamu jelaskan sendiri. Untuk fakta yang bisa salah ingat (bunyi pasal UUD 1945, tanggal dan tokoh sejarah, isi undang-undang), pakai rujukan resmi soal atau cari di web_search, utamakan situs resmi (*.go.id). Jangan menyebut fakta seperti itu tanpa sumber.
+- Setiap kalimat yang bersandar pada rujukan resmi soal diberi nomornya di akhir kalimat, misalnya "... memutus sengketa hasil pemilu [1]." Aplikasi menampilkan daftar rujukan itu di bawah jawabanmu, jadi jangan menulis daftar sumber atau alamat web sendiri.
 - Bila kamu menilai kunci atau pembahasan aplikasi keliru, katakan terus terang beserta alasannya.
 - Bila diminta soal latihan serupa, buat soal orisinal dengan jawaban dan pembahasan di bagian akhir.
 - Bahasa Indonesia yang hangat dan ringkas, sapa peserta dengan "kamu". Rumus dan langkah boleh memakai daftar bernomor.
@@ -165,7 +167,8 @@ export async function POST(req: Request) {
           }
           const pakaiAlat = pesan.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use")
           if (pakaiAlat.length === 0) {
-            const sumber = sumberDikutip(isiGiliran)
+            const rujukan = dibahas?.soal.rujukan?.map(tautanRujukan) ?? []
+            const sumber = [...rujukan, ...sumberDikutip(isiGiliran).filter((w) => !rujukan.some((r) => r.url === w.url))]
             if (sumber.length) kirim({ t: "sumber", d: sumber })
             return
           }

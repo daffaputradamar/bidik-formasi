@@ -12,7 +12,16 @@ const soal = ({ pilihan = ["benar", "b", "c", "d", "e"], ...s }: SoalUji): Kelua
   bahas: "Karena …",
   figur: null,
   visual: null,
+  rujukan: [],
   ...s,
+})
+
+test("a question keeps its official sources, and one without any stores none", () => {
+  const { soal: [dengan, tanpa] } = rapikanSoal({
+    soal: [soal({ rujukan: [{ sumber: "uud-1945", bagian: " Pembukaan  alinea keempat " }] }), soal({})],
+  })
+  expect(dengan.rujukan).toEqual([{ sumber: "uud-1945", bagian: "Pembukaan alinea keempat" }])
+  expect(tanpa).not.toHaveProperty("rujukan")
 })
 
 test("each option keeps its own reason through the shuffle, and a blank reason is left out", () => {

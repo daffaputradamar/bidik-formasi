@@ -50,6 +50,8 @@ import { JendelaPapan, MemuatPapan, PapanCoret, useCoretan, usePapanTerbuka } fr
 import { RingkasanPercobaan } from "./ringkasan-percobaan"
 import { ModeFokus } from "./mode-fokus"
 import { useLaporSoalDibahas } from "./soal-dibahas"
+import { DaftarSumber } from "./daftar-sumber"
+import { tautanRujukan } from "@/lib/rujukan"
 
 const HURUF = "ABCDE"
 const tanggal = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
@@ -968,6 +970,7 @@ function KartuSoal({
               ))}
             </ul>
           )}
+          {s.rujukan?.length ? <DaftarSumber judul="Rujukan" tautan={s.rujukan.map(tautanRujukan)} className="mt-3 border-t border-border pt-2" /> : null}
         </div>
       )}
     </article>

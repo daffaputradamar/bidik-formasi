@@ -37,3 +37,8 @@ test("TKP options show their points, and a hinted answer shows the halving", () 
 test("a skipped question says so", () => {
   expect(teksSoalDibahas({ soal: soal(), jawaban: null, pakaiPetunjuk: false })).toContain("Jawaban peserta: tidak dijawab (nilai 0).")
 })
+
+test("the question's official sources are numbered as the app lists them under the answer", () => {
+  const t = teksSoalDibahas({ soal: soal({ rujukan: [{ sumber: "uud-1945", bagian: "Pasal 24C ayat (1)" }, { sumber: "kbbi", bagian: "efektif" }] }), jawaban: 0, pakaiPetunjuk: false })
+  expect(t).toContain("[1] UUD NRI Tahun 1945 (satu naskah, Setjen MPR), Pasal 24C ayat (1)\n[2] KBBI VI Daring, entri \"efektif\"")
+})

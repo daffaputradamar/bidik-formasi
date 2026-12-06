@@ -3,6 +3,7 @@ import { SkemaFigur, rapiFigur, type Figur, type Panel } from "./figur"
 import { PELAMAR, TOTAL_PELAMAR } from "./pelamar"
 import type { Petunjuk } from "./petunjuk"
 import type { Ringkasan } from "./ringkasan"
+import { ID_SUMBER, rapiRujukan, type Rujukan } from "./rujukan"
 import { JENIS_VISUAL, KOLOM_VISUAL, rapiVisual, type Visual } from "./visual"
 
 /**
@@ -121,6 +122,8 @@ export interface Soal {
   /** Selalu lima, urutannya sudah diacak server. */
   pilihan: Pilihan[]
   bahas: string
+  /** Sumber resmi fakta yang diuji soal, ditampilkan di bawah pembahasan. Soal lama tidak punya. */
+  rujukan?: Rujukan[]
   /** Petunjuk yang pernah diminta untuk soal ini, disusun saat pertama kali diminta. */
   petunjuk?: Petunjuk
 }
@@ -198,6 +201,18 @@ export const SkemaKeluaran = z.object({
         .describe(
           "pembahasan 2-4 kalimat: konsep, aturan, atau nilai yang diuji soal ini dan cara mengerjakannya. Soal hitung menulis langkah hitungnya sampai hasil. Alasan tiap pilihan sudah ada di kolom 'alasan', jangan diulang di sini. Jangan sebut huruf pilihan",
         ),
+      rujukan: z
+        .array(
+          z.object({
+            sumber: z.enum(ID_SUMBER),
+            bagian: z
+              .string()
+              .describe("bagian persis yang mendasari kunci, misalnya 'Pasal 24C ayat (1)', 'Pembukaan alinea keempat', 'Pasal 4 huruf b', 'Bab Pemakaian Huruf Kapital'. Untuk kbbi: satu kata yang dicari"),
+          }),
+        )
+        .describe(
+          "0-3 sumber resmi yang menjadi dasar kunci jawaban. Wajib untuk soal TWK yang menguji pasal, undang-undang, nilai BerAKHLAK, ejaan atau kata baku; kosong untuk soal TIU dan TKP yang murni penalaran. Rujuk hanya bagian yang kamu yakini isinya",
+        ),
     }),
   ),
 })
@@ -223,6 +238,7 @@ export function rapikanSoal(keluaran: Keluaran, acak: () => number = Math.random
     const figur = s.figur && rapiFigur(s.figur)
     if (s.figur && !figur) return []
     const visual = s.visual && rapiVisual(s.visual.jenis, s.visual)
+    const rujukan = rapiRujukan(s.rujukan)
     const pilihan: Pilihan[] = teks.map((t, i) => ({
       teks: t,
       nilai: NILAI_URUT[s.subtes][i],
@@ -243,6 +259,7 @@ export function rapikanSoal(keluaran: Keluaran, acak: () => number = Math.random
         ...(figur && { figur: figur.figur }),
         pilihan,
         bahas: s.bahas.trim(),
+        ...(rujukan.length && { rujukan }),
       },
     ]
   })

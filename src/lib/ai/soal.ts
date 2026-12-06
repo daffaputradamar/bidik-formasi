@@ -1,4 +1,5 @@
 import { FAKTOR_PETUNJUK, nilaiSoal, rapiNilai, type Soal } from "../latihan"
+import { tautanRujukan } from "../rujukan"
 
 const HURUF = "ABCDE"
 
@@ -33,6 +34,8 @@ ${s.gambar}`,
       ? "Jawaban peserta: tidak dijawab (nilai 0)."
       : `Jawaban peserta: ${HURUF[jawaban]} (nilai ${rapiNilai(nilaiSoal(s, jawaban, pakaiPetunjuk))} dari ${terbaik}${pakaiPetunjuk ? `, memakai petunjuk sehingga dikali ${rapiNilai(FAKTOR_PETUNJUK)}` : ""}).`,
     `Pembahasan di aplikasi: ${s.bahas}`,
+    s.rujukan?.length &&
+      `Rujukan resmi soal ini (ditampilkan aplikasi di bawah jawabanmu dengan nomor yang sama):\n${s.rujukan.map((r, i) => `[${i + 1}] ${tautanRujukan(r).judul}`).join("\n")}`,
   ]
   return baris.filter(Boolean).join("\n")
 }
