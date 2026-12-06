@@ -104,6 +104,8 @@ export interface Pilihan {
   teks: string
   nilai: number
   panel?: Panel
+  /** Kenapa pilihan ini benar, salah, atau bernilai segini. Soal lama tidak punya. */
+  alasan?: string
 }
 
 export interface Soal {
@@ -178,13 +180,24 @@ export const SkemaKeluaran = z.object({
         ),
       figur: SkemaFigur.nullable().describe("wajib untuk soal figural, null untuk soal lain"),
       pilihan: z
-        .array(z.string())
+        .array(
+          z.object({
+            teks: z.string().describe("isi pilihan, tanpa huruf A-E di depannya"),
+            alasan: z
+              .string()
+              .describe(
+                "1-2 kalimat khusus pilihan ini. Jawaban benar: kenapa tepat, dengan bukti dari soal atau hasil hitungnya. Pengecoh: kesalahan berpikir yang membuat orang memilihnya (melampaui data, membalik implikasi, salah di langkah hitung tertentu, pasal tetangga) dan kenapa itu keliru. TKP: kenapa sikap ini bernilai segitu dibanding sikap yang lebih ideal. Jangan sebut huruf pilihan",
+              ),
+          }),
+        )
         .describe(
-          "tepat 5 pilihan jawaban yang berbeda, tanpa huruf A-E di depannya. TWK/TIU: jawaban benar di urutan PERTAMA. TKP: urut dari sikap paling ideal ASN ke paling tidak ideal. Urutan ini akan diacak sebelum ditampilkan",
+          "tepat 5 pilihan jawaban yang berbeda. TWK/TIU: jawaban benar di urutan PERTAMA. TKP: urut dari sikap paling ideal ASN ke paling tidak ideal. Urutan ini akan diacak sebelum ditampilkan",
         ),
       bahas: z
         .string()
-        .describe("pembahasan 2-4 kalimat: cara menjawab dan kenapa pengecoh salah. Sebut isi pilihannya, jangan hurufnya"),
+        .describe(
+          "pembahasan 2-4 kalimat: konsep, aturan, atau nilai yang diuji soal ini dan cara mengerjakannya. Soal hitung menulis langkah hitungnya sampai hasil. Alasan tiap pilihan sudah ada di kolom 'alasan', jangan diulang di sini. Jangan sebut huruf pilihan",
+        ),
     }),
   ),
 })
@@ -204,7 +217,7 @@ const NILAI_URUT: Record<Subtes, number[]> = {
  */
 export function rapikanSoal(keluaran: Keluaran, acak: () => number = Math.random): { soal: Soal[]; dibuang: number } {
   const soal = keluaran.soal.flatMap((s) => {
-    const teks = s.pilihan.map((p) => p.trim())
+    const teks = s.pilihan.map((p) => p.teks.trim())
     if (teks.length !== 5 || !s.tanya.trim() || teks.some((t) => !t)) return []
     if (new Set(teks.map((t) => t.toLowerCase())).size !== 5) return []
     const figur = s.figur && rapiFigur(s.figur)
@@ -214,6 +227,7 @@ export function rapikanSoal(keluaran: Keluaran, acak: () => number = Math.random
       teks: t,
       nilai: NILAI_URUT[s.subtes][i],
       ...(figur && { panel: figur.pilihan[i] }),
+      ...(s.pilihan[i].alasan.trim() && { alasan: s.pilihan[i].alasan.trim() }),
     }))
     for (let i = pilihan.length - 1; i > 0; i--) {
       const j = Math.floor(acak() * (i + 1))

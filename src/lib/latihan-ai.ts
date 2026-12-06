@@ -12,7 +12,8 @@ Aturan pilihan jawaban:
 - Selalu tepat 5 pilihan yang berbeda, tanpa huruf A-E di depannya.
 - TWK dan TIU: tulis jawaban benar di urutan PERTAMA. Hanya boleh ada satu jawaban benar.
 - TKP: semua pilihan masuk akal; urutkan dari sikap paling sesuai dengan nilai ASN BerAKHLAK ke paling tidak sesuai. Nilainya 5, 4, 3, 2, 1 menurut urutan itu.
-- Urutan pilihan diacak sebelum ditampilkan, jadi pembahasan menyebut isi pilihan, tidak pernah hurufnya.
+- Urutan pilihan diacak sebelum ditampilkan, jadi pembahasan dan alasan menyebut isi pilihan, tidak pernah hurufnya.
+- Pembahasan lengkap seperti bimbel terbaik: kolom "bahas" menjelaskan konsep dan cara mengerjakan (soal hitung sampai hasilnya), dan setiap pilihan membawa "alasan" sendiri: kenapa jawaban benar tepat, dan untuk tiap pengecoh, jebakan apa yang membuatnya menarik dan kenapa salah. Alasan spesifik pada isi soal, bukan kalimat umum seperti "tidak sesuai".
 
 Aturan ketepatan:
 - TWK: pakai hanya fakta yang kamu yakini benar dan baku (bunyi sila, pasal UUD 1945 hasil amendemen, sejarah perumusan dasar negara, kaidah EYD). Jangan buat soal tentang peristiwa terkini atau angka yang bisa berubah.
@@ -37,7 +38,7 @@ export async function susunSoal(rencana: { subtes: Subtes; topik: string; jumlah
   const client = new Anthropic()
   const res = await client.messages.parse({
     model: MODEL,
-    max_tokens: 16000,
+    max_tokens: 20000,
     system: SYSTEM,
     output_config: { effort: "medium", format: zodOutputFormat(SkemaKeluaran) },
     messages: [

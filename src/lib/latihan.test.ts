@@ -2,16 +2,22 @@ import { describe, expect, test } from "vitest"
 import { rapiPanel, type Panel } from "./figur"
 import { CETAK_BIRU, FAKTOR_PETUNJUK, bacaTabel, aspekTerlemah, butirPercobaan, rekapAspek, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
 
-const soal = (s: Partial<Keluaran["soal"][number]>): Keluaran["soal"][number] => ({
+type SoalUji = Omit<Partial<Keluaran["soal"][number]>, "pilihan"> & { pilihan?: string[] }
+const soal = ({ pilihan = ["benar", "b", "c", "d", "e"], ...s }: SoalUji): Keluaran["soal"][number] => ({
   subtes: "TWK",
   topik: "Pilar negara",
   tanya: "Pembukaan UUD 1945 alinea keempat memuat?",
   gambar: "",
-  pilihan: ["benar", "b", "c", "d", "e"],
+  pilihan: pilihan.map((teks) => ({ teks, alasan: teks === "e" ? " " : `kenapa ${teks}` })),
   bahas: "Karena …",
   figur: null,
   visual: null,
   ...s,
+})
+
+test("each option keeps its own reason through the shuffle, and a blank reason is left out", () => {
+  const { soal: [hasil] } = rapikanSoal({ soal: [soal({})] }, () => 0)
+  for (const p of hasil.pilihan) expect(p.alasan).toBe(p.teks === "e" ? undefined : `kenapa ${p.teks}`)
 })
 
 test("the first option of a TWK/TIU question is the only correct one, wherever the shuffle puts it", () => {

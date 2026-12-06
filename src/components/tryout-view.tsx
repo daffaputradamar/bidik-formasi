@@ -896,7 +896,22 @@ function KartuSoal({
                   <span className="sr-only">{p.teks}</span>
                 </>
               ) : (
-                <span className="flex-1 pt-0.5 whitespace-pre-line">{p.teks}</span>
+                <span className="flex-1 pt-0.5">
+                  <span className="whitespace-pre-line">{p.teks}</span>
+                  {dinilai && p.alasan && (
+                    <span
+                      className={cn(
+                        "mt-1.5 block border-l-2 pl-2 text-[13px] leading-relaxed text-muted-foreground",
+                        kunci ? "border-good" : dipilih ? "border-destructive" : "border-border",
+                      )}
+                    >
+                      <b className={cn("font-semibold", kunci ? "text-good" : dipilih ? "text-destructive" : "text-foreground")}>
+                        {s.subtes === "TKP" ? `Nilai ${p.nilai}. ` : kunci ? "Benar. " : "Salah. "}
+                      </b>
+                      {p.alasan}
+                    </span>
+                  )}
+                </span>
               )}
               {dinilai && <span className="pt-0.5 text-xs font-semibold tabular-nums text-muted-foreground">+{p.nilai}</span>}
             </label>
@@ -915,6 +930,15 @@ function KartuSoal({
             )}
           </p>
           <p className="mt-1 leading-relaxed">{s.bahas}</p>
+          {bergambar && s.pilihan.some((p) => p.alasan) && (
+            <ul className="mt-2 flex flex-col gap-1 leading-relaxed">
+              {s.pilihan.map((p, k) => p.alasan && (
+                <li key={k}>
+                  <b className={cn(p.nilai === terbaik && "text-good")}>{HURUF[k]}.</b> {p.alasan}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </article>

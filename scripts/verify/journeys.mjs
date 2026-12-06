@@ -32,7 +32,7 @@ async function simpanTryoutUji(ev, userId, dibuat) {
         topik: "Uji",
         tanya: `Soal uji ${subtes}?`,
         gambar: "",
-        pilihan: [5, 0, 0, 0, 0].map((nilai, i) => ({ teks: `Pilihan ${i + 1}`, nilai })),
+        pilihan: [5, 0, 0, 0, 0].map((nilai, i) => ({ teks: `Pilihan ${i + 1}`, nilai, alasan: `Alasan pilihan ${i + 1}.` })),
         bahas: "Pembahasan uji.",
       },
     ])
@@ -1166,6 +1166,13 @@ export const JOURNEYS = {
       await kartu.getByText("Kerjakan 10 soal deret hari ini.").waitFor({ timeout: TIMEOUT })
       expect(permintaan.length === 0, `a stored summary must not be requested, saw ${permintaan.length}`)
       ev.step("the latest attempt shows its stored summary (1 Sudah bagus, 2 Perlu ditingkatkan, 2 langkah) with no request")
+      const opsi = page.getByRole("group", { name: "Pilihan jawaban soal 1" })
+      await opsi.getByText("Alasan pilihan 1.").waitFor({ timeout: TIMEOUT })
+      const tanda = await opsi.locator("b").allTextContents()
+      expect(tanda.length === 5 && tanda.filter((x) => x.trim() === "Benar.").length === 1 && tanda.filter((x) => x.trim() === "Salah.").length === 4, `every option should carry its own verdict, saw ${JSON.stringify(tanda)}`)
+      await opsi.scrollIntoViewIfNeeded()
+      await ev.shot("00-alasan-pilihan")
+      ev.step("each option in the review shows its own reason: one Benar, four Salah")
       await kartu.scrollIntoViewIfNeeded()
       await ev.shot("01-ringkasan")
       for (const [lebar, tinggi, label] of [[1024, 768, "02-tablet-mendatar"], [768, 1024, "03-tablet-tegak"]]) {
