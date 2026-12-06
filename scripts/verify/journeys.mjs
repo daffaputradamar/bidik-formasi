@@ -1534,6 +1534,53 @@ export const JOURNEYS = {
     },
   },
 
+  "latihan-latar": {
+    feature: "latihan-skd",
+    needsAiPalsu: true,
+    async run({ page, signIn, userId, ev }) {
+      await fetch("http://localhost:3199/reset")
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      await page.getByRole("button", { name: "Buat tryout baru" }).click()
+      await page.getByRole("region", { name: "Penyusunan soal" }).waitFor({ timeout: TIMEOUT })
+      await page.getByText("kamu boleh menutup aplikasi atau pindah").waitFor({ timeout: TIMEOUT })
+      await ev.shot("01-menyusun")
+      const context = page.context()
+      const alamat = new URL("/?bagian=latihan", page.url()).href
+      await page.close()
+      ev.step("created a tryout and closed the app right away")
+
+      const status = () =>
+        ev.db(
+          `select count(*) filter (where soal is not null)::int as tersusun, count(*) filter (where galat is not null)::int as gagal, count(*)::int as total
+           from latihan_bagian b join latihan l on l.id = b.latihan_id where l.user_id = $1`,
+          [userId],
+        )
+      let s
+      for (let i = 0; i < 90; i++) {
+        ;[s] = await status()
+        if (s.total > 0 && s.tersusun + s.gagal === s.total) break
+        await new Promise((r) => setTimeout(r, 2000))
+      }
+      expect(s.total === 21 && s.tersusun === 20 && s.gagal === 1, `with no page open the server should finish every section (one fails on purpose): ${JSON.stringify(s)}`)
+      ev.step(`with no page open, the server composed ${s.tersusun} of ${s.total} sections; the fake AI failed ${s.gagal} on purpose`)
+
+      const kembali = await context.newPage()
+      await kembali.goto(alamat)
+      const riwayat = kembali.getByRole("region", { name: "Riwayat tryout" })
+      await riwayat.getByText(/^Soal tersusun \d+ dari 110/).waitFor({ timeout: TIMEOUT })
+      await riwayat.getByRole("button", { name: "Lihat penyusunan" }).click()
+      await kembali.getByText("AI membalas galat 400").waitFor({ timeout: TIMEOUT })
+      await ev.shot("02-satu-gagal", kembali)
+      await kembali.getByRole("button", { name: "Coba lagi bagian yang gagal" }).click()
+      await kembali.getByRole("button", { name: "Mulai tryout" }).waitFor({ timeout: 120_000 })
+      const [akhir] = await status()
+      expect(akhir.tersusun === 21 && akhir.gagal === 0, `retry should compose the failed section: ${JSON.stringify(akhir)}`)
+      ev.step("reopening shows the failed section; Coba lagi composes it on the server and the tryout becomes ready to start")
+      await ev.shot("03-siap", kembali)
+    },
+  },
+
   "latihan-skd": {
     feature: "latihan-skd",
     costsMoney: true,

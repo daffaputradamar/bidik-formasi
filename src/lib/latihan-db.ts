@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm"
 import { z } from "zod"
 import { db, schema } from "@/db"
 import type { Coretan, Papan } from "./coretan"
@@ -116,39 +116,53 @@ export async function ambilTryout(userId: string, id: string): Promise<Tryout | 
       // Soal lama menyimpan petunjuk sebagai satu kalimat.
       soal: (x.soal as Soal[] | null)?.map((s) => ({ ...s, petunjuk: bacaPetunjuk(s.petunjuk) })) ?? null,
       galat: x.galat,
+      menyusun: !x.soal && x.diklaim != null && Date.now() - x.diklaim.getTime() < KLAIM_BASI_MENIT * 60_000,
     })),
   }
 }
 
+const klaimSegar = sql`${b.diklaim} > now() - make_interval(mins => ${KLAIM_BASI_MENIT})`
+
+/** Tryout ini milik pengguna itu. */
+export async function tryoutMilik(userId: string, id: string): Promise<boolean> {
+  const rows = await db.select({ id: t.id }).from(t).where(and(eq(t.id, id), eq(t.userId, userId)))
+  return rows.length > 0
+}
+
 /**
- * Mengklaim satu bagian untuk disusun. Mengembalikan rencananya bila klaim berhasil, "tersusun"
- * bila soalnya sudah ada, "sedang" bila permintaan lain sedang menyusunnya, atau null bila
- * tryout atau bagian tidak ditemukan. Klaim dan pemeriksaannya satu pernyataan, jadi dua
- * permintaan bersamaan tidak bisa sama-sama menyusun.
+ * Pekerja latar mengambil satu bagian yang belum tersusun, belum gagal, dan tidak sedang disusun
+ * pekerja lain (atau klaimnya sudah basi). SKIP LOCKED membuat pekerja yang berlomba mengambil
+ * bagian yang berbeda. Null bila tidak ada lagi yang perlu disusun.
  */
-export async function klaimBagian(
-  userId: string,
-  id: string,
-  urutan: number,
-): Promise<{ subtes: Subtes; topik: string; jumlah: number } | "tersusun" | "sedang" | null> {
-  const milik = await db.select({ id: t.id }).from(t).where(and(eq(t.id, id), eq(t.userId, userId)))
-  if (milik.length === 0) return null
-  const [diklaim] = await db
-    .update(b)
-    .set({ diklaim: sql`now()`, galat: null })
-    .where(
-      and(
-        eq(b.latihanId, id),
-        eq(b.urutan, urutan),
-        isNull(b.soal),
-        or(isNull(b.diklaim), lt(b.diklaim, sql`now() - make_interval(mins => ${KLAIM_BASI_MENIT})`)),
-      ),
+export async function klaimBagianBerikut(id: string): Promise<{ urutan: number; subtes: Subtes; topik: string; jumlah: number } | null> {
+  const { rows } = await db.execute<{ urutan: number; subtes: Subtes; topik: string; jumlah: number }>(sql`
+    update ${b} set diklaim = now()
+    where latihan_id = ${id} and urutan = (
+      select urutan from ${b}
+      where latihan_id = ${id} and soal is null and galat is null
+        and (diklaim is null or diklaim < now() - make_interval(mins => ${KLAIM_BASI_MENIT}))
+      order by urutan
+      limit 1
+      for update skip locked
     )
-    .returning({ subtes: b.subtes, topik: b.topik, jumlah: b.jumlah })
-  if (diklaim) return { ...diklaim, subtes: diklaim.subtes as Subtes }
-  const [ada] = await db.select({ soal: b.soal }).from(b).where(and(eq(b.latihanId, id), eq(b.urutan, urutan)))
-  if (!ada) return null
-  return ada.soal ? "tersusun" : "sedang"
+    returning urutan, subtes, topik, jumlah`)
+  return rows[0] ?? null
+}
+
+/**
+ * Berapa pekerja baru yang perlu dijalankan supaya paling banyak `paralel` bagian disusun bersamaan.
+ * `ulangGagal` mengembalikan bagian yang gagal ke antrean lebih dulu.
+ */
+export async function pekerjaDibutuhkan(id: string, paralel: number, ulangGagal: boolean): Promise<number> {
+  if (ulangGagal) await db.update(b).set({ galat: null }).where(and(eq(b.latihanId, id), isNull(b.soal), isNotNull(b.galat)))
+  const [n] = await db
+    .select({
+      antre: sql<number>`count(*) filter (where ${b.galat} is null and not coalesce(${klaimSegar}, false))::int`,
+      jalan: sql<number>`count(*) filter (where coalesce(${klaimSegar}, false))::int`,
+    })
+    .from(b)
+    .where(and(eq(b.latihanId, id), isNull(b.soal)))
+  return Math.max(0, Math.min(n.antre, paralel - n.jalan))
 }
 
 export async function simpanSoalBagian(id: string, urutan: number, soal: Soal[]) {

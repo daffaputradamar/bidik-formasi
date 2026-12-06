@@ -312,6 +312,8 @@ export interface BagianTryout {
   jumlah: number
   soal: Soal[] | null
   galat: string | null
+  /** Sedang disusun pekerja latar di server. */
+  menyusun: boolean
 }
 
 /** Satu kali pengerjaan tryout. Soalnya milik tryout, jadi mengulang memakai soal yang sama. */

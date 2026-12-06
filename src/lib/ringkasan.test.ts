@@ -13,9 +13,9 @@ const soal = (subtes: Soal["subtes"], topik: string, n: number, tanya = `Soal ${
 
 function tryoutUji(jawaban: Record<string, number>, petunjuk: string[] = []): { tryout: Tryout; percobaan: Percobaan } {
   const bagian = [
-    { urutan: 0, subtes: "TIU" as const, topik: "Deret", jumlah: 4, galat: null, soal: [0, 1, 2, 3].map((n) => soal("TIU", "Deret", n, n === 0 ? "panjang ".repeat(40) : undefined)) },
-    { urutan: 1, subtes: "TIU" as const, topik: "Silogisme", jumlah: 15, galat: null, soal: Array.from({ length: 15 }, (_, n) => soal("TIU", "Silogisme", n)) },
-    { urutan: 2, subtes: "TKP" as const, topik: "Pelayanan publik", jumlah: 2, galat: null, soal: [0, 1].map((n) => soal("TKP", "Pelayanan publik", n)) },
+    { urutan: 0, subtes: "TIU" as const, topik: "Deret", jumlah: 4, galat: null, menyusun: false, soal: [0, 1, 2, 3].map((n) => soal("TIU", "Deret", n, n === 0 ? "panjang ".repeat(40) : undefined)) },
+    { urutan: 1, subtes: "TIU" as const, topik: "Silogisme", jumlah: 15, galat: null, menyusun: false, soal: Array.from({ length: 15 }, (_, n) => soal("TIU", "Silogisme", n)) },
+    { urutan: 2, subtes: "TKP" as const, topik: "Pelayanan publik", jumlah: 2, galat: null, menyusun: false, soal: [0, 1].map((n) => soal("TKP", "Pelayanan publik", n)) },
   ]
   const r = ratakan(bagian, jawaban, petunjuk)
   const skor = nilaiLatihan(r.soal, r.jawaban, r.petunjuk)

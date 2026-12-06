@@ -33,6 +33,7 @@ import {
   percobaanTerakhir,
   ratakan,
   tahapTryout,
+  type BagianTryout,
   type Percobaan,
   type Soal,
   type Tryout,
@@ -55,8 +56,7 @@ import { tautanRujukan } from "@/lib/rujukan"
 
 const HURUF = "ABCDE"
 const tanggal = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
-const PARALEL = 5
-const TUNGGU_SEDANG_MS = 10_000
+const CEK_PENYUSUNAN_MS = 4_000
 /** Ringkasan disusun sendiri hanya untuk percobaan yang baru selesai; percobaan lama lewat tombol, supaya membuka riwayat tidak memakai jatah AI. */
 const RINGKASAN_OTOMATIS_MS = 6 * 60 * 60 * 1000
 const baruSelesai = (x: Percobaan) => x.selesai != null && Date.now() - new Date(x.selesai).getTime() < RINGKASAN_OTOMATIS_MS
@@ -147,81 +147,59 @@ function Kembali({ onKembali }: { onKembali: () => void }) {
   )
 }
 
+/** Memastikan pekerja server berjalan; mengembalikan pesan galat bila server tidak terjangkau. */
+async function nyalakanPenyusun(id: string, ulangGagal: boolean): Promise<string | null> {
+  const res = await fetch(`/api/latihan/${id}/susun`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ulangGagal }),
+  }).catch(() => null)
+  return res?.ok ? null : "Server penyusun tidak terjangkau. Coba lagi sebentar."
+}
+
 /**
- * Menyusun bagian yang belum ada soalnya, beberapa sekaligus. Tiap bagian disusun lewat
- * permintaan sendiri yang aman diulang, jadi menutup halaman di tengah jalan tidak merusak apa pun:
- * saat dibuka lagi, hanya bagian yang belum tersusun yang dikerjakan.
+ * Soal disusun di server (lihat susun-latar), jadi halaman ini hanya melihat kemajuannya. Saat dibuka,
+ * ia memastikan pekerja server berjalan, karena pekerja bisa terhenti bila server dimulai ulang.
  */
-function Penyusunan({ tryout, onSelesai }: { tryout: Tryout; onSelesai: (t: Tryout) => void }) {
-  const awal = () =>
-    Object.fromEntries(tryout.bagian.map((b) => [b.urutan, (b.soal ? "tersusun" : b.galat ? "gagal" : "antre") as StatusBagian]))
-  const [status, setStatus] = useState<Record<number, StatusBagian>>(awal)
-  const [galat, setGalat] = useState<Record<number, string>>(() =>
-    Object.fromEntries(tryout.bagian.flatMap((b) => (b.galat ? [[b.urutan, b.galat]] : []))),
-  )
-  const [putaran, setPutaran] = useState(0)
-  const berjalan = useRef(false)
+function Penyusunan({ tryout: awal, onSelesai }: { tryout: Tryout; onSelesai: (t: Tryout) => void }) {
+  const [tryout, setTryout] = useState(awal)
+  const [galatJaringan, setGalatJaringan] = useState<string | null>(null)
+  const status = (b: BagianTryout): StatusBagian => (b.soal ? "tersusun" : b.galat ? "gagal" : b.menyusun ? "menyusun" : "antre")
+
+  async function ulangGagal() {
+    setGalatJaringan(await nyalakanPenyusun(tryout.id, true))
+    setTryout((t) => ({ ...t, bagian: t.bagian.map((b) => (b.galat ? { ...b, galat: null } : b)) }))
+  }
 
   useEffect(() => {
-    if (berjalan.current) return
-    berjalan.current = true
     let batal = false
-    const antre = tryout.bagian.filter((b) => !b.soal && status[b.urutan] !== "tersusun").map((b) => b.urutan)
-
-    async function susun(urutan: number) {
-      setStatus((s) => ({ ...s, [urutan]: "menyusun" }))
-      for (;;) {
-        const res = await fetch(`/api/latihan/${tryout.id}/susun`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ urutan }),
-        }).catch(() => null)
-        if (batal) return
-        if (res?.status === 202) {
-          await new Promise((r) => setTimeout(r, TUNGGU_SEDANG_MS))
-          continue
-        }
-        if (res?.ok) {
-          setStatus((s) => ({ ...s, [urutan]: "tersusun" }))
-        } else {
-          const json = await res?.json().catch(() => null)
-          setGalat((g) => ({ ...g, [urutan]: json?.error ?? "Koneksi terputus." }))
-          setStatus((s) => ({ ...s, [urutan]: "gagal" }))
-        }
-        return
-      }
-    }
-
-    async function pekerja() {
-      for (let u = antre.shift(); u !== undefined && !batal; u = antre.shift()) await susun(u)
-    }
-
-    Promise.all(Array.from({ length: PARALEL }, pekerja)).then(async () => {
-      berjalan.current = false
-      if (batal) return
-      const baru = await mintaJson<Tryout>(`/api/latihan/${tryout.id}`).catch(() => null)
-      if (baru?.bagian.every((b) => b.soal)) onSelesai(baru)
-    })
+    nyalakanPenyusun(awal.id, false).then((g) => !batal && setGalatJaringan(g))
+    const id = setInterval(async () => {
+      const baru = await mintaJson<Tryout>(`/api/latihan/${awal.id}`).catch(() => null)
+      if (batal || !baru) return
+      if (baru.bagian.every((b) => b.soal)) return onSelesai(baru)
+      setTryout(baru)
+    }, CEK_PENYUSUNAN_MS)
     return () => {
       batal = true
-      berjalan.current = false
+      clearInterval(id)
     }
-    // Sengaja hanya bergantung pada putaran: "Coba lagi" memulai putaran baru.
+    // Sengaja sekali per tryout: pekerja dinyalakan saat dibuka, lalu kemajuannya diperiksa berkala.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [putaran])
+  }, [awal.id])
 
   const total = jumlahSoal(tryout)
-  const tersusun = tryout.bagian.filter((b) => status[b.urutan] === "tersusun").reduce((n, b) => n + b.jumlah, 0)
-  const adaGagal = Object.values(status).includes("gagal")
-  const sedang = Object.values(status).some((s) => s === "menyusun" || s === "antre")
+  const tersusun = tryout.bagian.filter((b) => b.soal).reduce((n, b) => n + b.jumlah, 0)
+  const adaGagal = tryout.bagian.some((b) => status(b) === "gagal")
+  const sedang = tryout.bagian.some((b) => status(b) === "menyusun" || status(b) === "antre")
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:p-6" aria-label="Penyusunan soal">
       <div>
         <h2 className="font-heading text-xl font-bold">AI sedang menyusun {total} soal</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Biasanya selesai dalam 3 sampai 5 menit. Kamu boleh meninggalkan halaman ini; penyusunan berlanjut saat tryout
-          dibuka lagi. Waktu pengerjaan baru berjalan setelah kamu menekan “Mulai”.
+          Biasanya selesai dalam 3 sampai 5 menit. Soal disusun di server, jadi kamu boleh menutup aplikasi atau pindah
+          menu; tryout ini siap di Riwayat tryout saat kamu kembali. Waktu pengerjaan baru berjalan setelah kamu menekan “Mulai”.
         </p>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -233,29 +211,28 @@ function Penyusunan({ tryout, onSelesai }: { tryout: Tryout; onSelesai: (t: Tryo
       <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
         {tryout.bagian.map((b) => (
           <li key={b.urutan} className="flex items-center gap-2">
-            {status[b.urutan] === "tersusun" ? (
+            {status(b) === "tersusun" ? (
               <CheckCircleIcon weight="fill" className="size-4 shrink-0 text-good" />
-            ) : status[b.urutan] === "gagal" ? (
+            ) : status(b) === "gagal" ? (
               <WarningIcon weight="fill" className="size-4 shrink-0 text-destructive" />
-            ) : status[b.urutan] === "menyusun" ? (
+            ) : status(b) === "menyusun" ? (
               <Spinner className="size-4 shrink-0" />
             ) : (
               <span className="size-4 shrink-0 rounded-full border" />
             )}
             <span className="min-w-0">
               {b.subtes} · {b.topik} ({b.jumlah})
-              {status[b.urutan] === "gagal" && galat[b.urutan] && (
-                <span className="block text-xs text-destructive">{galat[b.urutan]}</span>
-              )}
+              {b.galat && <span className="block text-xs text-destructive">{b.galat}</span>}
             </span>
           </li>
         ))}
       </ul>
       {adaGagal && !sedang && (
-        <Button className="self-start" onClick={() => setPutaran((p) => p + 1)}>
+        <Button className="self-start" onClick={ulangGagal}>
           <ArrowsClockwiseIcon weight="bold" /> Coba lagi bagian yang gagal
         </Button>
       )}
+      {galatJaringan && <p className="text-sm text-destructive">{galatJaringan}</p>}
     </section>
   )
 }

@@ -89,8 +89,8 @@ test("a retry follows the newest attempt: running again until it is finished", (
 test("answers are keyed per section and question, so sections can be filled in any order", () => {
   const { soal: s } = rapikanSoal({ soal: [soal({}), soal({})] })
   const bagian = [
-    { urutan: 0, subtes: "TWK" as const, topik: "a", jumlah: 1, soal: [s[0]], galat: null },
-    { urutan: 1, subtes: "TWK" as const, topik: "b", jumlah: 1, soal: [s[1]], galat: null },
+    { urutan: 0, subtes: "TWK" as const, topik: "a", jumlah: 1, soal: [s[0]], galat: null, menyusun: false },
+    { urutan: 1, subtes: "TWK" as const, topik: "b", jumlah: 1, soal: [s[1]], galat: null, menyusun: false },
   ]
   expect(ratakan(bagian, { "1:0": 2 })).toEqual({ soal: s, kunci: ["0:0", "1:0"], jawaban: [null, 2], petunjuk: [false, false] })
 })

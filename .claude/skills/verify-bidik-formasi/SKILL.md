@@ -25,6 +25,8 @@ It starts the local Postgres container (`docker compose up -d --wait postgres`),
 
 Docker Desktop must be running. The pid and port go to `.next-verify/verify-state.json`; the server log is `.next-verify/verify-server.log`.
 
+`pnpm verify launch --ai-palsu` also starts `scripts/verify/ai-palsu.mjs` on port 3199 and points the server's `ANTHROPIC_BASE_URL` at it. That fake Claude answers tryout generation with simple valid questions after 3 seconds, and refuses its third request after a reset with a 400 so one section fails. Journeys marked `needsAiPalsu` (such as `latihan-latar`) run only on such an instance; paid journeys are skipped on it. Run `pnpm verify cleanup` before switching between the two modes. `latihan-latar` resets the fake's request counter (`GET http://localhost:3199/reset`) before it starts.
+
 To refresh the local data so it matches production, run `pnpm verify seed` (read-only on Neon). `pnpm verify seed --from-scrape` pulls from the live SSCASN API instead; that API returns 502 now and then.
 
 ## Doctor
@@ -73,7 +75,7 @@ Proof standards:
 - Drive the user's path. Journeys type, click and press keys through the UI; they never call the app's API or write to the database to cause a change.
 - Show the action and the result: a screenshot before and after, not only the final screen.
 - For anything saved, also read the stored row (`ev.db`) and reload the page to show it persists.
-- Claude is the only external system a journey calls, and only with `--allow-ai`. There are no mocks, with one exception: free journeys answer the automatic attempt-summary request (`/api/latihan/*/ringkasan`) in the browser, because finishing any attempt asks for one.
+- Claude is the only external system a journey calls, and only with `--allow-ai`. There are two exceptions: free journeys answer the automatic attempt-summary request (`/api/latihan/*/ringkasan`) in the browser, because finishing any attempt asks for one; and an instance launched with `--ai-palsu` replaces Claude with a local fake, because tryout generation runs on the server where the browser cannot stub it.
 - A journey that cannot run reports `skipped` with the reason. Never report a skipped journey as verified.
 
 ## Cleanup

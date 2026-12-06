@@ -12,7 +12,7 @@
 - `latihan-harian` is the daily practice section: one tryout per subtes (TWK 30 soal/27 menit, TIU 35/32, TKP 45/41), a chart per subtes of the first attempt's score per WIB day, a streak, and a suggestion for the subtes practiced longest ago.
 
 - `latihan-riwayat` lists every tryout with its latest attempt's stage or score (plus `N percobaan · terbaik X` after a retry), and deletes one after the in-app `alertdialog` "Hapus tryout …?".
-- `latihan-buat` creates a tryout and composes its sections in parallel. Each section request is idempotent: a composed section is never redone, a section being composed by another request answers 202, and a claim older than five minutes is taken over. Leaving the page and coming back resumes the missing sections. Failed sections show their error and a retry button.
+- `latihan-buat` creates a tryout, and the server composes its sections in the background (`src/lib/susun-latar.ts`), so the user can close the app or switch menus. Creating the tryout starts up to five workers; each is one request to `POST /api/latar/susun/[id]` (outside Clerk, signed with an HMAC of the tryout id keyed by `CLERK_SECRET_KEY`) that claims one section (`FOR UPDATE SKIP LOCKED`), composes it after answering 202, and calls the route again for the next one. A claim older than five minutes is taken over. The page only polls `GET /api/latihan/[id]` every 4 s; opening it calls `POST /api/latihan/[id]/susun` to restart workers that stopped, and its retry button sends `{ ulangGagal: true }`. The history shows `button "Lihat penyusunan"` for a tryout still being composed.
 - `latihan-mulai` opens attempt 1 and starts the 100-minute clock on the server; it runs on even if the page is closed.
 - `latihan-ulang` retries a finished tryout from `Ulangi tryout` after an in-app confirm: a new attempt with the same questions, no answers and a fresh clock. Earlier attempts keep their answers and scores. Answers and `selesai` carry the attempt number, so a late save from an old attempt cannot touch a newer one.
 - `latihan-kerjakan` shows one question at a time with a numbered navigator per subtest. Answers save about 0.7 s after each pick, and the server rejects answers after time is up.
@@ -38,7 +38,8 @@ Preconditions:
 - **Answer.** It presses `Mulai tryout`, expects `timer "Sisa waktu"` and 110 buttons in `navigation "Nomor soal"`, answers questions 1, 31, 56 (figural) and 66 through `article "Soal N"`, and waits for `4 dari 110 dijawab · tersimpan`.
 - **Reload.** It reloads, presses `Lanjutkan` in the history and expects the 4 answers back.
 - **Score.** It presses `Akhiri dan nilai` (accepting the confirm), expects `region "Hasil tryout"` with three subtests, reads `latihan.skor`, then returns to the history and expects `Lihat pembahasan`.
-- **Not yet scripted.** Retrying a failed section and the time-out path.
+- **Background (`latihan-latar`, free on `launch --ai-palsu`).** It creates a tryout, closes the page, waits for the database to show all 21 sections done with one failed on purpose, reopens the history, opens the tryout with `Lihat penyusunan`, and presses `Coba lagi bagian yang gagal` until `button "Mulai tryout"` appears.
+- **Not yet scripted.** The time-out path.
 
 `pnpm verify drive latihan-konfirmasi` is free. It stores two 3-question tryouts for the test user, then checks that `Hapus` asks in an `alertdialog` (Batal keeps it, Hapus deletes it from the list and the database), and that `Akhiri dan nilai` with blank questions asks in-app, Escape keeps the tryout running and confirming scores it. It then presses `Ulangi tryout`, answers one question in attempt 2, ends it, and expects `Riwayat percobaan` with two attempts and `+5`, attempt 1's own blank answers when picked, two scored rows in `latihan_percobaan`, and `2 percobaan · terbaik 5` in the history after a reload.
 
@@ -61,6 +62,5 @@ Preconditions:
 - Every journey fails if the page opens a native `alert`, `confirm` or `prompt`; confirmations use `useKonfirmasi()` (`src/components/ui/konfirmasi.tsx`), which renders `role="alertdialog"`.
 
 - The applicant numbers come from `PELAMAR` in `src/lib/pelamar.ts`, a snapshot from 4 Dec 2026, 11.00 WIB. Registration runs until 21 Dec 2026, so update them from BKN's posts.
-- In dev, React's double effect run makes the first section requests answer 202 once; they retry after 10 s.
-- Never run this journey in a loop: there is no mock, and each run costs 22 Claude requests (21 sections and the summary).
+- Never run this journey in a loop: there is no mock, and each run costs 22 Claude requests; use `latihan-latar` on `launch --ai-palsu` for the generation flow (21 sections and the summary).
 - The board window floats over the page and can cover controls. A journey that opens it moves it out of the way (drag its title bar) before clicking what lies under it.

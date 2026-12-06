@@ -275,7 +275,7 @@ function RiwayatTryout({
 function labelBuka(t: RingkasTryout) {
   const p = percobaanTerakhir(t)
   if (p) return p.selesai ? "Lihat pembahasan" : "Lanjutkan"
-  return t.soalTersusun < t.soalTotal ? "Lanjut susun" : "Mulai"
+  return t.soalTersusun < t.soalTotal ? "Lihat penyusunan" : "Mulai"
 }
 
 function StatusTryout({ t }: { t: RingkasTryout }) {

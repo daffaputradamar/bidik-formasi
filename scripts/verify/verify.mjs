@@ -164,7 +164,7 @@ async function seed(from = "neon") {
   log(`seeded ${data.formasi.length} formasi, ${data.persyaratan.length} persyaratan`)
 }
 
-async function launch() {
+async function launch(aiPalsu) {
   const st = readState()
   if (st && alive(st.pid)) {
     log(`already running: pid ${st.pid} on ${BASE}`)
@@ -179,14 +179,25 @@ async function launch() {
   fs.mkdirSync(path.join(ROOT, DIST), { recursive: true })
   const out = fs.openSync(LOG, "w")
   const nextBin = path.join(ROOT, "node_modules", "next", "dist", "bin", "next")
+  // --ai-palsu: Claude is replaced by scripts/verify/ai-palsu.mjs, so tryout generation is free.
+  // Paid journeys cannot run against this instance.
+  let aiPid = null
+  const aiEnv = {}
+  if (aiPalsu) {
+    const ai = spawn(process.execPath, [path.join(ROOT, "scripts", "verify", "ai-palsu.mjs")], { cwd: ROOT, detached: true, stdio: ["ignore", out, out] })
+    ai.unref()
+    aiPid = ai.pid
+    Object.assign(aiEnv, { ANTHROPIC_BASE_URL: "http://localhost:3199", ANTHROPIC_API_KEY: "palsu", ANTHROPIC_AUTH_TOKEN: "" })
+    log(`fake Claude (ai-palsu) pid ${aiPid} on http://localhost:3199`)
+  }
   const child = spawn(process.execPath, [nextBin, "dev", "-p", String(PORT)], {
     cwd: ROOT,
     detached: true,
     stdio: ["ignore", out, out],
-    env: { ...e, DATABASE_URL: LOCAL_DB, NEXT_DIST_DIR: DIST, PORT: String(PORT) },
+    env: { ...e, DATABASE_URL: LOCAL_DB, NEXT_DIST_DIR: DIST, PORT: String(PORT), ...aiEnv },
   })
   child.unref()
-  fs.writeFileSync(STATE, JSON.stringify({ pid: child.pid, port: PORT, startedAt: new Date().toISOString() }))
+  fs.writeFileSync(STATE, JSON.stringify({ pid: child.pid, aiPid, aiPalsu: Boolean(aiPalsu), port: PORT, startedAt: new Date().toISOString() }))
   log(`spawned next dev pid ${child.pid}, waiting for ${BASE}`)
 
   for (let i = 0; i < 90; i++) {
@@ -254,6 +265,15 @@ async function drive(names, flags) {
   try {
     for (const name of wanted) {
       const j = JOURNEYS[name]
+      const aiPalsu = Boolean(readState()?.aiPalsu)
+      if (j.needsAiPalsu && !aiPalsu) {
+        results.push({ name, status: "skipped", reason: "needs the fake Claude; run `pnpm verify cleanup` then `pnpm verify launch --ai-palsu`" })
+        continue
+      }
+      if (j.costsMoney && aiPalsu) {
+        results.push({ name, status: "skipped", reason: "this instance runs the fake Claude; relaunch without --ai-palsu for paid journeys" })
+        continue
+      }
       if (j.costsMoney && !flags.allowAi) {
         results.push({ name, status: "skipped", reason: "calls the paid Claude API; pass --allow-ai to run it" })
         continue
@@ -284,9 +304,10 @@ async function drive(names, flags) {
           steps.push(s)
           log(`${name}: ${s}`)
         },
-        shot: async (label) => {
-          await page.screenshot({ path: path.join(dir, `${label}.png`), fullPage: false })
-          fs.writeFileSync(path.join(dir, `${label}.aria.txt`), await page.locator("body").ariaSnapshot())
+        // `dari`: another page of this context, for journeys that close the first one.
+        shot: async (label, dari = page) => {
+          await dari.screenshot({ path: path.join(dir, `${label}.png`), fullPage: false })
+          fs.writeFileSync(path.join(dir, `${label}.aria.txt`), await dari.locator("body").ariaSnapshot())
         },
         save: (label, data) => fs.writeFileSync(path.join(dir, `${label}.json`), JSON.stringify(data, null, 2)),
         db: (sql, params) => withDb(LOCAL_DB, async (c) => (await c.query(sql, params)).rows),
@@ -319,6 +340,11 @@ async function cleanup() {
     if (process.platform === "win32") execFileSync("taskkill", ["/PID", String(st.pid), "/T", "/F"], { stdio: "ignore" })
     else process.kill(-st.pid, "SIGTERM")
   } else log("no running instance started by this harness")
+  if (st?.aiPid && alive(st.aiPid)) {
+    log(`stopping fake Claude pid ${st.aiPid}`)
+    if (process.platform === "win32") execFileSync("taskkill", ["/PID", String(st.aiPid), "/T", "/F"], { stdio: "ignore" })
+    else process.kill(-st.aiPid, "SIGTERM")
+  }
   fs.rmSync(STATE, { force: true })
   try {
     const user = await testUser()
@@ -331,7 +357,7 @@ const [cmd, ...rest] = process.argv.slice(2)
 const flags = { headed: rest.includes("--headed"), allowAi: rest.includes("--allow-ai") }
 const args = rest.filter((a) => !a.startsWith("--"))
 const commands = {
-  launch,
+  launch: () => launch(rest.includes("--ai-palsu")),
   doctor,
   seed: () => seed(rest.includes("--from-scrape") ? "scrape" : "neon"),
   drive: () => drive(args, flags),
