@@ -48,6 +48,7 @@ import { Lipat } from "./kolom"
 import { mintaJson } from "./latihan-skd"
 import { MemuatPapan, PapanCoret, useCoretan, usePapanTerbuka } from "./papan-coret"
 import { RingkasanPercobaan } from "./ringkasan-percobaan"
+import { ModeFokus } from "./mode-fokus"
 
 const HURUF = "ABCDE"
 const tanggal = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
@@ -121,13 +122,15 @@ export function TryoutView({ id, onKembali }: { id: string; onKembali: () => voi
           }
         />
       ) : (
-        <Pengerjaan
-          key={tryout.percobaan.length}
-          tryout={tryout}
-          percobaan={percobaanTerakhir(tryout)!}
-          sekarang={sekarang}
-          onUbah={setTryout}
-        />
+        <ModeFokus>
+          <Pengerjaan
+            key={tryout.percobaan.length}
+            tryout={tryout}
+            percobaan={percobaanTerakhir(tryout)!}
+            sekarang={sekarang}
+            onUbah={setTryout}
+          />
+        </ModeFokus>
       )}
     </div>
   )
@@ -421,7 +424,7 @@ function Pengerjaan({
 
   return (
     <>
-      <section className="sticky top-[4.5rem] z-10 flex flex-wrap lg:top-2 items-center gap-x-4 gap-y-2 rounded-2xl border bg-card/95 p-3 shadow-sm backdrop-blur sm:p-4">
+      <section className="sticky top-[4.5rem] z-10 flex flex-wrap lg:top-2 group-data-[fokus]/fokus:top-2 items-center gap-x-4 gap-y-2 rounded-2xl border bg-card/95 p-3 shadow-sm backdrop-blur sm:p-4">
         <span
           role="timer"
           aria-label="Sisa waktu"
@@ -716,7 +719,7 @@ function PindahSoal({
 }: Omit<PropsNavigasi, "aktif"> & { no: number; ringkas: string; lembarSelalu?: boolean }) {
   const [buka, setBuka] = useState(false)
   return (
-    <div className="sticky bottom-[6.75rem] z-10 flex items-center justify-between gap-2 rounded-2xl border bg-card/95 p-2 shadow-md backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
+    <div className="sticky bottom-[6.75rem] z-10 group-data-[fokus]/fokus:bottom-3 flex items-center justify-between gap-2 rounded-2xl border bg-card/95 p-2 shadow-md backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
       <Button variant="outline" disabled={no === 0} onClick={() => onPilih(no - 1)} aria-label="Soal sebelumnya">
         <ArrowLeftIcon weight="bold" /> <span className="hidden sm:inline">Sebelumnya</span>
       </Button>
