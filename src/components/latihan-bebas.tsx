@@ -43,8 +43,9 @@ export function LatihanBebas({ sibuk, onBuat }: { sibuk: boolean; onBuat: (pilih
           <ListChecksIcon weight="duotone" className="size-6 text-primary" /> Latihan bebas
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Pilih subtes atau aspek yang ingin dilatih dan jumlah soalnya. Bukan simulasi resmi: nilainya tidak ikut grafik
-          harian, tapi tetap masuk nilai per aspek.
+          Centang subtes atau aspek yang ingin dilatih. Tiap aspek berisi {SOAL_BEBAS_BAWAAN} soal; angkanya bisa diubah
+          sampai {MAKS_SOAL_BEBAS_ASPEK}. Bukan simulasi resmi: nilainya tidak ikut grafik harian, tapi tetap masuk nilai
+          per aspek.
         </p>
       </div>
       <div className="grid gap-3 lg:grid-cols-3">
@@ -75,19 +76,22 @@ export function LatihanBebas({ sibuk, onBuat }: { sibuk: boolean; onBuat: (pilih
                     {t}
                   </label>
                   {t in jumlah && (
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      aria-label={`Jumlah soal ${t}`}
-                      min={1}
-                      max={MAKS_SOAL_BEBAS_ASPEK}
-                      value={jumlah[t]}
-                      onChange={(e) => {
-                        const n = Math.min(MAKS_SOAL_BEBAS_ASPEK, Math.max(1, Math.round(Number(e.target.value) || 1)))
-                        setJumlah((j) => ({ ...j, [t]: n }))
-                      }}
-                      className="h-8 w-16 rounded-lg border bg-background px-2 text-right tabular-nums"
-                    />
+                    <span className="flex items-center gap-1.5 text-muted-foreground">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        aria-label={`Jumlah soal ${t}`}
+                        min={1}
+                        max={MAKS_SOAL_BEBAS_ASPEK}
+                        value={jumlah[t]}
+                        onChange={(e) => {
+                          const n = Math.min(MAKS_SOAL_BEBAS_ASPEK, Math.max(1, Math.round(Number(e.target.value) || 1)))
+                          setJumlah((j) => ({ ...j, [t]: n }))
+                        }}
+                        className="h-8 w-16 rounded-lg border bg-background px-2 text-right tabular-nums text-foreground"
+                      />
+                      soal
+                    </span>
                   )}
                 </div>
               ))}
