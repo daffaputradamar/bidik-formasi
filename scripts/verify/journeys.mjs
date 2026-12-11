@@ -570,6 +570,12 @@ export const JOURNEYS = {
 
       await signInAndDismiss({ page, signIn, ev })
       await buka(page, /Latihan SKD/)
+      const [snap] = await ev.db("select per, total_pelamar from pelamar_snapshot order by waktu desc limit 1")
+      const kotak = page.getByText(/sudah mendaftar CPNS 2026/)
+      await kotak.waitFor({ timeout: TIMEOUT })
+      const isiKotak = await kotak.innerText()
+      expect(isiKotak.includes(snap.per) && isiKotak.includes(snap.total_pelamar.toLocaleString("id-ID")), `competition box does not show the latest snapshot: ${isiKotak}`)
+      ev.step(`competition box reads the latest BKN snapshot from the database: ${snap.per}, ${snap.total_pelamar} applicants`)
       await bukaSebaran(page, ev, "00-sebaran")
       const riwayat = page.getByRole("region", { name: "Riwayat tryout" })
       const hapus = riwayat.getByRole("button", { name: /^Hapus tryout/ })

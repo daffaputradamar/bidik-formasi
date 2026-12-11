@@ -9,6 +9,7 @@
     "lint": "eslint",
     "scrape": "tsx scripts/scrape.ts",
     "aturan": "tsx scripts/aturan-gabung.ts",
+    "pelamar": "tsx scripts/pelamar.ts",
     "aturan:transkrip": "tsx scripts/aturan-transkrip.ts",
     "db:up": "docker compose up -d",
     "db:generate": "drizzle-kit generate",

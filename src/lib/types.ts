@@ -1,3 +1,4 @@
+import type { SnapshotPelamar } from "./pelamar"
 import { AKREDITASI_AWAL, type AkreditasiSaya, type SyaratAkreditasi } from "./akreditasi"
 
 /** Satu baris formasi seperti tersimpan di data/formasi.json. */
@@ -38,6 +39,8 @@ export type FormasiSlim = Pick<
 
 export interface FormasiPayload {
   meta: Meta
+  /** Cuplikan jumlah pelamar BKN terbaru, atau null bila belum ada. */
+  pelamar: SnapshotPelamar | null
   pendidikan: string[]
   rows: FormasiSlim[]
 }

@@ -51,7 +51,7 @@ export function nilaiSemua(data: FormasiPayload, profil: Profil): Baris[] {
     return v
   }
 
-  const persaingan = petaPersaingan(data.rows)
+  const persaingan = petaPersaingan(data.rows, data.pelamar)
   return data.rows.map((r) => {
     const ketentuan = ketentuanUntuk(aturanUntuk(r), r)
     const syarat = nilaiSyarat(r.ak, ketentuan[0], profil.akreditasi, profil.ipk)

@@ -29,6 +29,7 @@ const formasi = (o: Partial<FormasiSlim>): FormasiSlim => ({
 
 const data: FormasiPayload = {
   meta: { sumber: "", diambil: "", totalFormasi: 3, totalKebutuhan: 0, totalInstansi: 2 },
+  pelamar: null,
   pendidikan: ["S-1 TEKNIK INFORMATIKA", "S-1 HUKUM"],
   rows: [
     formasi({ id: "bps-jatim" }),

@@ -263,7 +263,7 @@ export function SscasnApp({ userId }: { userId: string }) {
 
       {tab === "latihan" ? (
         <PenyediaSoalDibahas value={setSoalDibahas}>
-          <LatihanSkd />
+          <LatihanSkd pelamar={data?.pelamar ?? null} />
         </PenyediaSoalDibahas>
       ) : !siap ? (
         <p className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
@@ -538,6 +538,7 @@ export function SscasnApp({ userId }: { userId: string }) {
       <DetailSheet
         f={barisDibuka}
         jurusanSaya={profil.jurusan.trim().toUpperCase()}
+        pelamar={data?.pelamar ?? null}
         akreditasiSaya={profil.akreditasi}
         ipkSaya={profil.ipk}
         onClose={() => setDibuka(null)}

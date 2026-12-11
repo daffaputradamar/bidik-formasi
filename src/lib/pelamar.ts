@@ -1,50 +1,53 @@
-/**
- * Jumlah pelamar CPNS 2026 per instansi, dari unggahan BKN di Instagram @bkngoidofficial
- * ("Jumlah Pelamar dan Submit Per Instansi"). Portal SSCASN tidak menyediakan jumlah pelamar per
- * formasi, jadi persaingan diukur per instansi.
- *
- * Pendaftaran masih dibuka sampai 21 Desember 2026, jadi angka ini cuplikan: perbarui dari
- * unggahan BKN berikutnya. Nama instansi harus persis seperti di data formasi SSCASN.
- */
-export const PELAMAR = {
-  event: "Seleksi CASN Nasional 2026",
-  per: "8 Desember 2026 pukul 09.30 WIB",
-  sumber: { nama: "BKN (@bkngoidofficial)", url: "https://www.instagram.com/bkngoidofficial/p/DgrDG3mkwDz/" },
-  /** pelamar: sudah mendaftar dan memilih formasi; submit: sudah mengirim lamaran akhir. */
-  perInstansi: {
-    "Kementerian Kehutanan": { pelamar: 146865, submit: 64802 },
-    "Kementerian Imigrasi dan Pemasyarakatan": { pelamar: 114674, submit: 48644 },
-    "Kementerian Hukum": { pelamar: 92694, submit: 45923 },
-    "Kementerian Hak Asasi Manusia": { pelamar: 73630, submit: 36008 },
-    "Badan Pusat Statistik": { pelamar: 59562, submit: 24457 },
-    "Kementerian Pertanian": { pelamar: 47054, submit: 20119 },
-    "Mahkamah Agung RI": { pelamar: 41532, submit: 7781 },
-    "Badan Pengawasan Keuangan dan Pembangunan": { pelamar: 41156, submit: 18834 },
-    "Kementerian Pendidikan Dasar dan Menengah": { pelamar: 37433, submit: 9649 },
-    "Kementerian Koperasi": { pelamar: 34138, submit: 16193 },
-    "Badan Gizi Nasional": { pelamar: 33413, submit: 11234 },
-    "Badan Pemeriksa Keuangan": { pelamar: 31255, submit: 11451 },
-    "Kementerian Kelautan dan Perikanan": { pelamar: 25172, submit: 11084 },
-    "Kementerian Kesehatan": { pelamar: 20608, submit: 7843 },
-    "Kementerian Keuangan": { pelamar: 19279, submit: 8350 },
-    "Badan Siber dan Sandi Negara": { pelamar: 18192, submit: 2352 },
-    "Kementerian Agama": { pelamar: 15234, submit: 6748 },
-    "Kepolisian Negara": { pelamar: 10646, submit: 2760 },
-    "Kementerian Kependudukan Dan Pembangunan Keluarga/Badan Kependudukan Dan Keluarga Berencana Nasional": {
-      pelamar: 8549,
-      submit: 2745,
-    },
-    "Kementerian Pendidikan Tinggi, Sains, dan Teknologi": { pelamar: 4698, submit: 573 },
-    "Kejaksaan Republik Indonesia": { pelamar: 4211, submit: 736 },
-    "Badan Intelijen Negara": { pelamar: 3555, submit: 399 },
-    "Kementerian Luar Negeri": { pelamar: 3033, submit: 766 },
-  } as Record<string, { pelamar: number; submit: number }>,
-}
+import { z } from "zod"
 
-export const TOTAL_PELAMAR = Object.values(PELAMAR.perInstansi).reduce(
-  (t, x) => ({ pelamar: t.pelamar + x.pelamar, submit: t.submit + x.submit }),
-  { pelamar: 0, submit: 0 },
-)
+/**
+ * Jumlah pelamar CPNS per instansi dari BKN ("Jumlah Pelamar dan Submit Per Instansi"). Portal SSCASN
+ * tidak menyediakan jumlah pelamar per formasi, jadi persaingan diukur per instansi. Cuplikan disimpan di
+ * tabel pelamar_snapshot dan diperbarui terjadwal oleh `pnpm pelamar`; aplikasi memakai yang terbaru.
+ */
+export const EVENT_PELAMAR = "Seleksi CASN Nasional 2026"
+
+export const SkemaSnapshot = z.object({
+  event: z.string(),
+  /** Batas data menurut BKN, ISO 8601 dengan zona waktu. */
+  waktu: z.string(),
+  per: z.string().min(1),
+  sumber: z.object({ nama: z.string().min(1), url: z.url() }),
+  /** pelamar: sudah mendaftar dan memilih formasi; submit: sudah mengirim lamaran akhir. */
+  perInstansi: z.record(z.string(), z.object({ pelamar: z.number().int().min(0), submit: z.number().int().min(0) })),
+  total: z.object({ pelamar: z.number().int().min(0), submit: z.number().int().min(0) }),
+})
+export type SnapshotPelamar = z.infer<typeof SkemaSnapshot>
+
+export const jumlahkan = (perInstansi: SnapshotPelamar["perInstansi"]) =>
+  Object.values(perInstansi).reduce((t, x) => ({ pelamar: t.pelamar + x.pelamar, submit: t.submit + x.submit }), {
+    pelamar: 0,
+    submit: 0,
+  })
+
+/**
+ * Alasan sebuah cuplikan baru tidak boleh disimpan, atau [] bila layak. Angka BKN diketik ulang oleh
+ * pihak lain (berita, AI), jadi satu angka salah baca harus ketahuan: jumlah baris wajib sama persis dengan
+ * total BKN, dan setiap instansi di data formasi wajib ada dengan nama yang persis sama.
+ */
+export function periksaSnapshot(baru: SnapshotPelamar, instansiData: string[], lama: SnapshotPelamar | null): string[] {
+  const salah: string[] = []
+  const nama = Object.keys(baru.perInstansi)
+  const asing = nama.filter((n) => !instansiData.includes(n))
+  const hilang = instansiData.filter((n) => !nama.includes(n))
+  if (asing.length) salah.push(`instansi tidak ada di data formasi: ${asing.join("; ")}`)
+  if (hilang.length) salah.push(`instansi di data formasi tidak ada di tabel: ${hilang.join("; ")}`)
+  const jumlah = jumlahkan(baru.perInstansi)
+  if (jumlah.pelamar !== baru.total.pelamar) salah.push(`jumlah pelamar per instansi ${jumlah.pelamar} ≠ total BKN ${baru.total.pelamar}`)
+  if (jumlah.submit !== baru.total.submit) salah.push(`jumlah submit per instansi ${jumlah.submit} ≠ total BKN ${baru.total.submit}`)
+  for (const [n, x] of Object.entries(baru.perInstansi)) if (x.submit > x.pelamar) salah.push(`${n}: submit melebihi pelamar`)
+  if (Number.isNaN(Date.parse(baru.waktu))) salah.push(`waktu tidak terbaca: ${baru.waktu}`)
+  if (lama) {
+    if (Date.parse(baru.waktu) <= Date.parse(lama.waktu)) salah.push(`tidak lebih baru dari cuplikan tersimpan (${lama.per})`)
+    if (baru.total.pelamar < lama.total.pelamar) salah.push(`total pelamar turun dari ${lama.total.pelamar}`)
+  }
+  return salah
+}
 
 /** Persaingan di tingkat instansi untuk satu formasi. */
 export interface PersainganInstansi {
@@ -62,25 +65,29 @@ export interface PersainganInstansi {
  * Menghitung persaingan per instansi dari jumlah pelamar BKN dan kursi di data formasi.
  * Kursi dijumlah dari data, jadi angkanya ikut berubah bila formasi bertambah.
  */
-export function petaPersaingan(rows: { instansi: string; event: string; jumlah: number }[]) {
+export function petaPersaingan(
+  rows: { instansi: string; event: string; jumlah: number }[],
+  snapshot: SnapshotPelamar | null,
+) {
+  const perInstansi = snapshot?.perInstansi ?? {}
   const kursi = new Map<string, number>()
   for (const r of rows) {
-    if (r.event === PELAMAR.event && PELAMAR.perInstansi[r.instansi]) {
+    if (r.event === snapshot?.event && perInstansi[r.instansi]) {
       kursi.set(r.instansi, (kursi.get(r.instansi) ?? 0) + r.jumlah)
     }
   }
   const totalKursi = [...kursi.values()].reduce((a, b) => a + b, 0)
-  const totalPelamar = [...kursi.keys()].reduce((a, i) => a + PELAMAR.perInstansi[i].pelamar, 0)
+  const totalPelamar = [...kursi.keys()].reduce((a, i) => a + perInstansi[i].pelamar, 0)
   const rataRata = totalKursi ? totalPelamar / totalKursi : 0
   const peta = new Map<string, PersainganInstansi>()
   for (const [instansi, k] of kursi) {
     if (k === 0) continue
-    const { pelamar, submit } = PELAMAR.perInstansi[instansi]
+    const { pelamar, submit } = perInstansi[instansi]
     const perKursi = pelamar / k
     peta.set(instansi, { pelamar, submit, kursi: k, perKursi, relatif: rataRata ? perKursi / rataRata : 1 })
   }
   return {
-    untuk: (f: { instansi: string; event: string }) => (f.event === PELAMAR.event ? (peta.get(f.instansi) ?? null) : null),
+    untuk: (f: { instansi: string; event: string }) => (f.event === snapshot?.event ? (peta.get(f.instansi) ?? null) : null),
     rataRata,
   }
 }

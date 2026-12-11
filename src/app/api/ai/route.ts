@@ -12,7 +12,6 @@ import { ATURAN_CONTOH_SOAL } from "@/lib/ai/contoh-soal"
 import { tautanRujukan } from "@/lib/rujukan"
 import { soalUntukAi } from "@/lib/latihan-db"
 import { nilaiSemua } from "@/lib/nilai"
-import { PELAMAR } from "@/lib/pelamar"
 import { SkemaProfil } from "@/lib/profil"
 import { prioritasAktif } from "@/lib/skor"
 import { rapi } from "@/lib/utils"
@@ -22,7 +21,7 @@ export const maxDuration = 300
 const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5"
 const MAKS_PUTARAN = 10
 
-const SYSTEM = `Kamu adalah penasihat karier ASN yang membantu seorang pelamar CASN 2026 memilih SATU formasi untuk dilamar (di SSCASN pelamar hanya boleh memilih satu formasi).
+const sistemFormasi = (perPelamar: string) => `Kamu adalah penasihat karier ASN yang membantu seorang pelamar CASN 2026 memilih SATU formasi untuk dilamar (di SSCASN pelamar hanya boleh memilih satu formasi).
 
 Kamu punya akses ke SEMUA formasi resmi dari portal SSCASN BKN lewat alat:
 - cari_formasi: cari dan saring semua formasi. Bawaannya hanya formasi yang menerima jurusan pelamar dan yang usia, akreditasi dan IPK-nya memenuhi, diurutkan dari peluang terbaik. Panggil beberapa kali dengan saringan berbeda bila perlu (instansi lain, provinsi lain, urutan lain) supaya penilaianmu menyeluruh, bukan hanya dari beberapa formasi teratas.
@@ -38,7 +37,7 @@ ATURAN SUMBER (paling penting):
 
 Cara menilai, sesuai bobot pelamar:
 1. Jumlah kursi: makin banyak makin besar peluang.
-2. Persaingan: BKN tidak merilis pelamar per formasi. Ukur dari jurusanBolehMelamar ("semua jurusan" berarti terbuka untuk semua) dan pendaftarInstansi bila ada: pendaftar di instansi itu (data BKN per ${PELAMAR.per}, pendaftaran masih dibuka) per seluruh kursinya, dengan dibandingRataRata 1 = rata-rata semua instansi. Sebut sebagai pendaftar per kursi di instansinya, bukan di formasi itu. Null berarti belum ada data untuk seleksi tersebut.
+2. Persaingan: BKN tidak merilis pelamar per formasi. Ukur dari jurusanBolehMelamar ("semua jurusan" berarti terbuka untuk semua) dan pendaftarInstansi bila ada: pendaftar di instansi itu (data BKN per ${perPelamar}, pendaftaran masih dibuka) per seluruh kursinya, dengan dibandingRataRata 1 = rata-rata semua instansi. Sebut sebagai pendaftar per kursi di instansinya, bukan di formasi itu. Null berarti belum ada data untuk seleksi tersebut.
 3. Penempatan: kecocokan provinsi di data dengan daerah pilihannya. Bila provinsinya "tidak terdeteksi dari nama unit", cari letak unitnya dengan web_search atau katakan belum diketahui.
 Perhatikan juga yang bisa menggugurkan: batas usia, jenis formasi, akreditasi dan IPK minimal dari pengumuman instansi, STR, ikatan dinas, dan aturan lain dari pengumuman.
 
@@ -96,7 +95,8 @@ export async function POST(req: Request) {
   if (konteks.soal && !dibahas) return teks("Soal ini tidak ditemukan atau tryout-nya belum selesai.", 404)
   if (!(await pakaiJatahAi(userId))) return teks(jatahHabis(), 429)
 
-  const semua = dibahas ? [] : nilaiSemua(await dataFormasi(), profil)
+  const data = dibahas ? null : await dataFormasi()
+  const semua = data ? nilaiSemua(data, profil) : []
   const fokus = semua.filter((b) => konteks.fokus.includes(b.id))
   const ringkasProfil = {
     jurusan: profil.jurusan || "tidak diisi",
@@ -140,7 +140,7 @@ export async function POST(req: Request) {
             {
               model: MODEL,
               max_tokens: 32000,
-              system: dibahas ? SYSTEM_SOAL : SYSTEM,
+              system: dibahas ? SYSTEM_SOAL : sistemFormasi(data?.pelamar?.per ?? "(belum ada data BKN)"),
               tools: [...(dibahas ? [] : DEFINISI_ALAT), { type: "web_search_20250305", name: "web_search", max_uses: 5 }],
               output_config: { effort: "medium" },
               betas: ["server-side-fallback-2026-07-01"],

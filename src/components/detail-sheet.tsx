@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { cn, rapi, rapiIpk, rentangGaji } from "@/lib/utils"
-import { PELAMAR, rapiPelamar } from "@/lib/pelamar"
+import { rapiPelamar, type SnapshotPelamar } from "@/lib/pelamar"
 import { WARNA_NADA, labelSaingan, type Nada } from "@/lib/skor"
 import type { FormasiDetail } from "@/lib/types"
 import { PilPeluang } from "./formasi-card"
@@ -148,6 +148,7 @@ const bersih = (html: string) => html.replace(/<[^>]+>/g, "").trim()
 export function DetailSheet({
   f,
   jurusanSaya,
+  pelamar,
   akreditasiSaya,
   ipkSaya,
   onClose,
@@ -157,6 +158,8 @@ export function DetailSheet({
 }: {
   f: Baris | null
   jurusanSaya: string
+  /** Cuplikan BKN yang dipakai untuk angka pelamar, untuk sumber dan tanggalnya. */
+  pelamar: SnapshotPelamar | null
   akreditasiSaya: AkreditasiSaya
   ipkSaya: number | null
   onClose: () => void
@@ -221,16 +224,16 @@ export function DetailSheet({
                   }
                 />
                 <p className="text-xs text-muted-foreground">
-                  {f.pelamar ? (
+                  {f.pelamar && pelamar ? (
                     <>
                       Saingan menggabungkan banyaknya jurusan yang boleh melamar dengan pelamar di instansi ini:{" "}
                       {f.pelamar.pelamar.toLocaleString("id-ID")} orang untuk {f.pelamar.kursi.toLocaleString("id-ID")} kursi
                       (rata-rata semua instansi {(f.pelamar.perKursi / f.pelamar.relatif).toLocaleString("id-ID", { maximumFractionDigits: 1 })}{" "}
                       per kursi), data{" "}
-                      <a href={PELAMAR.sumber.url} target="_blank" rel="noreferrer" className="underline">
-                        {PELAMAR.sumber.nama}
+                      <a href={pelamar.sumber.url} target="_blank" rel="noreferrer" className="underline">
+                        {pelamar.sumber.nama}
                       </a>{" "}
-                      per {PELAMAR.per}. BKN tidak merilis pelamar per formasi, dan pendaftaran masih dibuka.
+                      per {pelamar.per}. BKN tidak merilis pelamar per formasi, dan pendaftaran masih dibuka.
                     </>
                   ) : (
                     "Saingan diperkirakan dari banyaknya jurusan yang boleh melamar, karena BKN belum merilis jumlah pelamar untuk seleksi ini."

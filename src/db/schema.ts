@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uuid } from "drizzle-orm/pg-core"
+import { boolean, date, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
 /** Satu baris per formasi dari portal SSCASN (id = id formasi di BKN). */
 export const formasi = pgTable(
@@ -161,4 +161,28 @@ export const latihanBagian = pgTable(
     galat: text("galat"),
   },
   (t) => [primaryKey({ columns: [t.latihanId, t.urutan] })],
+)
+
+/**
+ * Jumlah pelamar CPNS per instansi dari BKN, satu baris per pembaruan BKN. Aplikasi memakai baris
+ * terbaru per seleksi; baris lama disimpan sebagai riwayat. Diisi `pnpm pelamar` (terjadwal di GitHub Actions).
+ */
+export const pelamarSnapshot = pgTable(
+  "pelamar_snapshot",
+  {
+    id: serial("id").primaryKey(),
+    event: text("event").notNull(),
+    /** Batas data menurut BKN, mis. 8 Desember 2026 09.30 WIB. */
+    waktu: timestamp("waktu", { withTimezone: true }).notNull(),
+    /** Label tampilan, mis. "8 Desember 2026 pukul 09.30 WIB". */
+    per: text("per").notNull(),
+    sumberNama: text("sumber_nama").notNull(),
+    sumberUrl: text("sumber_url").notNull(),
+    /** { [instansi]: { pelamar, submit } }, nama instansi persis seperti di data formasi. */
+    perInstansi: jsonb("per_instansi").notNull(),
+    totalPelamar: integer("total_pelamar").notNull(),
+    totalSubmit: integer("total_submit").notNull(),
+    dibuat: timestamp("dibuat", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("pelamar_snapshot_event_waktu").on(t.event, t.waktu)],
 )

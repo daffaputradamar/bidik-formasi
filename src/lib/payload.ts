@@ -1,3 +1,4 @@
+import type { SnapshotPelamar } from "./pelamar"
 import { SYARAT_AKREDITASI } from "./akreditasi"
 import type { FormasiPayload, FormasiSlim, Meta } from "./types"
 
@@ -8,6 +9,7 @@ import type { FormasiPayload, FormasiSlim, Meta } from "./types"
  */
 export interface PayloadPadat {
   meta: Meta
+  pelamar: SnapshotPelamar | null
   pendidikan: string[]
   teks: string[]
   /** Daftar jurusan unik (indeks ke `pendidikan`); banyak formasi berbagi daftar yang sama. */
@@ -34,7 +36,7 @@ class Kamus {
 
 const PEMISAH = "|"
 
-export function padatkan(meta: Meta, sumber: BarisSumber[]): PayloadPadat {
+export function padatkan(meta: Meta, pelamar: SnapshotPelamar | null, sumber: BarisSumber[]): PayloadPadat {
   const pendidikan = new Kamus()
   const teks = new Kamus()
   const kunciP = new Kamus()
@@ -64,7 +66,7 @@ export function padatkan(meta: Meta, sumber: BarisSumber[]): PayloadPadat {
     ]
   })
 
-  return { meta, pendidikan: pendidikan.daftar, teks: teks.daftar, daftarP, rows }
+  return { meta, pelamar, pendidikan: pendidikan.daftar, teks: teks.daftar, daftarP, rows }
 }
 
 /** "Instansi | Satker | Unit" → "Satker › Unit" (bagian pertama biasanya nama instansi). */
@@ -104,5 +106,5 @@ export function urai(w: PayloadPadat): FormasiPayload {
       event: w.teks[r[15]],
     }
   })
-  return { meta: w.meta, pendidikan: w.pendidikan, rows }
+  return { meta: w.meta, pelamar: w.pelamar, pendidikan: w.pendidikan, rows }
 }

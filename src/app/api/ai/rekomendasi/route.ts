@@ -4,7 +4,7 @@ import { ringkasAkreditasi, syaratAkreditasi } from "@/lib/akreditasi"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import { z } from "zod"
 import { dataFormasi, detailBanyak } from "@/lib/data"
-import { PELAMAR, petaPersaingan, ringkasPelamar } from "@/lib/pelamar"
+import { petaPersaingan, ringkasPelamar } from "@/lib/pelamar"
 import { ketentuanUntuk } from "@/lib/aturan"
 import { aturanUntuk } from "@/lib/aturan-data"
 import { belumMasuk, jatahHabis, pakaiJatahAi, penggunaSekarang } from "@/lib/auth"
@@ -30,11 +30,11 @@ const Hasil = z.object({
   ),
 })
 
-const SYSTEM = `Kamu adalah penasihat karier ASN. Tugasmu memilihkan formasi CASN 2026 terbaik untuk seorang pelamar dari daftar kandidat yang diberikan (data resmi portal SSCASN BKN). Pelamar hanya boleh melamar SATU formasi, jadi daftar rekomendasimu adalah daftar pendek untuk ia pertimbangkan.
+const sistem = (perPelamar: string) => `Kamu adalah penasihat karier ASN. Tugasmu memilihkan formasi CASN 2026 terbaik untuk seorang pelamar dari daftar kandidat yang diberikan (data resmi portal SSCASN BKN). Pelamar hanya boleh melamar SATU formasi, jadi daftar rekomendasimu adalah daftar pendek untuk ia pertimbangkan.
 
 Cara menilai, sesuai bobot yang ditetapkan pelamar di profilnya:
 1. Jumlah kursi (kebutuhan) — makin banyak makin besar peluang.
-2. Persaingan — BKN tidak merilis pelamar per formasi. Ukur dari dua hal: banyaknya jurusan yang boleh melamar (jumlahJurusan; "semuaJurusan" berarti terbuka untuk semua jurusan), dan "pendaftarInstansi" bila ada: jumlah pendaftar di instansi itu (data BKN per ${PELAMAR.per}, pendaftaran masih dibuka) dibagi seluruh kursinya, dengan "dibandingRataRata" 1 = rata-rata semua instansi. Sebut angka itu sebagai pendaftar per kursi di instansinya, bukan di formasi itu. Bila null, datanya belum ada untuk seleksi tersebut.
+2. Persaingan — BKN tidak merilis pelamar per formasi. Ukur dari dua hal: banyaknya jurusan yang boleh melamar (jumlahJurusan; "semuaJurusan" berarti terbuka untuk semua jurusan), dan "pendaftarInstansi" bila ada: jumlah pendaftar di instansi itu (data BKN per ${perPelamar}, pendaftaran masih dibuka) dibagi seluruh kursinya, dengan "dibandingRataRata" 1 = rata-rata semua instansi. Sebut angka itu sebagai pendaftar per kursi di instansinya, bukan di formasi itu. Bila null, datanya belum ada untuk seleksi tersebut.
 3. Penempatan — kecocokan provinsi di data dengan daerah yang ia inginkan. Provinsi "tidak terdeteksi" berarti letaknya tidak tertulis di data; jangan menebak kotanya.
 Pertimbangkan juga kesesuaian tugas dengan jurusannya, penghasilan, batas usia, dan jenis formasi (formasi khusus disabilitas / putra-putri Papua / lulusan terbaik hanya cocok bila pelamar memenuhi syaratnya — anggap ia pelamar UMUM kecuali profil menyatakan lain). Formasi dengan syarat akreditasi A/Unggul + cum laude hanya cocok bila akreditasiSaatLulus pelamar memenuhinya; bila akreditasinya "tidak diisi", sebutkan syarat itu di "perhatian". "minimalDariPengumuman" adalah akreditasi dan IPK minimal dari pengumuman resmi instansi; jangan rekomendasikan formasi yang minimalnya tidak dipenuhi akreditasi atau IPK pelamar, dan sebut minimal itu di "perhatian" bila data pelamar belum diisi.
 
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
   }
 
   const [rinci, semua] = await Promise.all([detailBanyak(ids), dataFormasi()])
-  const persaingan = petaPersaingan(semua.rows)
+  const persaingan = petaPersaingan(semua.rows, semua.pelamar)
   if (rinci.length === 0) return galat("Formasi yang dipilih tidak ditemukan di database.", 404)
 
   // Kode pendek menggantikan UUID: lebih hemat dan lebih kecil kemungkinan salah salin.
@@ -142,7 +142,7 @@ export async function POST(req: Request) {
     const res = await client.messages.parse({
       model: MODEL,
       max_tokens: 16000,
-      system: SYSTEM,
+      system: sistem(semua.pelamar?.per ?? "(belum ada data BKN)"),
       output_config: { effort: "medium", format: zodOutputFormat(Hasil) },
       messages: [
         {

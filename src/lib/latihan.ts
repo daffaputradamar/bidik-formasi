@@ -1,6 +1,5 @@
 import { z } from "zod"
 import { SkemaFigur, rapiFigur, type Figur, type Panel } from "./figur"
-import { PELAMAR, TOTAL_PELAMAR } from "./pelamar"
 import type { Petunjuk } from "./petunjuk"
 import type { Ringkasan } from "./ringkasan"
 import { ID_SUMBER, rapiRujukan, type Rujukan } from "./rujukan"
@@ -117,19 +116,15 @@ export function rencanaBebas(pilihan: readonly PilihanBebas[]) {
 export const durasiSoal = (n: number) => Math.max(5, Math.round((DURASI_SKD_MENIT * n) / TOTAL_SOAL_SKD))
 
 /**
- * Angka pendaftaran CPNS 2026 dari BKN. Pendaftaran dibuka 27 Nov sampai 21 Des 2026,
- * jadi angka ini cuplikan yang akan basi: perbarui dari unggahan @bkngoidofficial.
+ * Angka tetap seleksi CPNS 2026. Jumlah pendaftar berubah terus dan datang dari cuplikan BKN di database
+ * (lihat lib/pelamar.ts); pendaftaran dibuka 27 Nov sampai 21 Des 2026.
  */
 export const PERSAINGAN = {
   kebutuhan: 154_052,
-  terdaftar: TOTAL_PELAMAR.pelamar,
-  submit: TOTAL_PELAMAR.submit,
-  per: PELAMAR.per,
   tutup: "21 Desember 2026",
   /** Perkiraan Kepala BKN di DPR, 23 Nov 2026. */
   perkiraan: 3_080_000,
   sumber: [
-    PELAMAR.sumber,
     { nama: "perkiraan BKN", url: "https://radarsemarang.jawapos.com/nasional/2611240025/bkn-prediksi-pelamar-cpns-2026-tembus-308-juta-orang-ujian-digelar-di-143-titik-hingga-luar-negeri" },
   ],
 }

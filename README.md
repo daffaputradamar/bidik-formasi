@@ -72,6 +72,6 @@ Shortlist, catatan, dan data diri tersimpan per akun di database. Daftar formasi
 
 ## Catatan data
 
-- "Saingan" adalah perkiraan. BKN tidak merilis pelamar per formasi, jadi nilainya menggabungkan banyaknya jurusan yang boleh melamar dengan pendaftar per kursi di instansinya. Angka pendaftar per instansi diambil dari unggahan BKN di Instagram (@bkngoidofficial) dan disimpan di `src/lib/pelamar.ts`; pendaftaran masih dibuka sampai 21 Desember 2026, jadi perbarui angkanya dari unggahan berikutnya. Seleksi selain CASN Nasional belum punya angka, jadi tetap dinilai dari jurusan saja.
+- "Saingan" adalah perkiraan. BKN tidak merilis pelamar per formasi, jadi nilainya menggabungkan banyaknya jurusan yang boleh melamar dengan pendaftar per kursi di instansinya. Angka pendaftar per instansi berasal dari tabel BKN "Jumlah Pelamar dan Submit Per Instansi" dan disimpan di tabel `pelamar_snapshot`; aplikasi memakai cuplikan terbaru. Workflow `.github/workflows/pelamar.yml` menjalankan `pnpm pelamar` tiga kali sehari: Claude mencari tabel BKN terbaru di internet, dan cuplikan hanya disimpan bila semua instansi ada dengan nama persis dan jumlah barisnya sama dengan total BKN. `pnpm pelamar --dry-run` mencoba tanpa menyimpan. Seleksi selain CASN Nasional belum punya angka, jadi tetap dinilai dari jurusan saja.
 - Lokasi di SSCASN berupa teks nama unit kerja. Provinsi ditebak dari nama daerah di teks itu; unit
   pusat tanpa nama daerah tampil sebagai "Kantor pusat / belum jelas".

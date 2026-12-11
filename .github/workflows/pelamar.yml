@@ -1,0 +1,45 @@
+# Memperbarui jumlah pelamar CPNS per instansi dari BKN ke database (Neon) secara terjadwal.
+# Claude mencari tabel BKN terbaru di internet; cuplikan hanya disimpan bila semua instansi ada dan jumlah
+# barisnya sama persis dengan total BKN (lihat scripts/pelamar.ts). Tanpa cuplikan baru, job selesai tanpa perubahan.
+#
+# Secret yang dibutuhkan (Settings → Secrets and variables → Actions):
+#   DATABASE_URL       connection string Neon
+#   ANTHROPIC_API_KEY  kunci API Claude (pencarian web, beberapa sen per jalan)
+name: Jumlah pelamar BKN
+
+on:
+  schedule:
+    # Tiga kali sehari: 08:47, 13:47 dan 19:47 WIB. BKN biasanya mengunggah pagi atau siang.
+    - cron: "47 1,6,12 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Hanya cari dan periksa, jangan simpan"
+        type: boolean
+        default: false
+
+concurrency:
+  group: pelamar
+  cancel-in-progress: false
+
+jobs:
+  pelamar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Terapkan migrasi database
+        run: pnpm db:migrate
+      - name: Perbarui jumlah pelamar
+        run: pnpm pelamar ${{ inputs.dry_run && '--dry-run' || '' }}

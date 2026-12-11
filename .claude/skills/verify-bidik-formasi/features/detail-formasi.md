@@ -5,7 +5,7 @@ Each formasi shows as a card with its opportunity label, title, instansi, placem
 ## Sub-features
 
 - `detail-card` shows the facts above on every card, with the age in red when the user's age is outside it.
-- `detail-saingan` rates competition from the majors that may apply and, for CASN Nasional formasi, the instansi's applicants per seat from BKN (`src/lib/pelamar.ts`). Cards show a separate line like `4.991 orang melamar di instansi ini · 0,7 per kursi`. The panel has a `Pelamar di instansi ini` fact with the submitted count and seats, and its note names the BKN source. Pilihanku shows `Pelamar instansi`, and AI recommendations show `N pelamar di instansi`.
+- `detail-saingan` rates competition from the majors that may apply and, for CASN Nasional formasi, the instansi's applicants per seat from the newest BKN snapshot in the `pelamar_snapshot` table (`src/lib/pelamar.ts`). Cards show a separate line like `4.991 orang melamar di instansi ini · 0,7 per kursi`. The panel has a `Pelamar di instansi ini` fact with the submitted count and seats, and its note names the BKN source. Pilihanku shows `Pelamar instansi`, and AI recommendations show `N pelamar di instansi`.
 - `detail-chips` shows special-requirement chips, such as `TOEFL min. 450`.
 - `detail-open` opens the side panel from a card.
 - `detail-content` shows the rating reasons, placement, pay, job description, majors and documents.

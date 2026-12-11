@@ -1,5 +1,6 @@
 "use client"
 
+import type { SnapshotPelamar } from "@/lib/pelamar"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import {
   CaretDownIcon,
@@ -56,7 +57,7 @@ export async function mintaJson<T>(url: string, init?: RequestInit): Promise<T> 
 }
 
 /** Riwayat tryout dan pintu masuk ke satu tryout. */
-export function LatihanSkd() {
+export function LatihanSkd({ pelamar }: { pelamar: SnapshotPelamar | null }) {
   const [daftar, setDaftar] = useState<RingkasTryout[] | null>(null)
   const [aspek, setAspek] = useState<HasilAspek[]>([])
   const [dibuka, setDibuka] = useState<string | null>(null)
@@ -143,7 +144,7 @@ export function LatihanSkd() {
             {sibuk ? <Spinner /> : <PlusIcon weight="bold" />} Buat tryout baru
           </Button>
         </div>
-        <Persaingan />
+        <Persaingan pelamar={pelamar} />
         <Lipat judul="Sebaran 110 soal per aspek" className="text-sm">
           <Sebaran />
         </Lipat>
@@ -416,20 +417,26 @@ function KartuSubtes({ subtes }: { subtes: Subtes }) {
   )
 }
 
-function Persaingan() {
+function Persaingan({ pelamar }: { pelamar: SnapshotPelamar | null }) {
   const p = PERSAINGAN
+  const sumber = pelamar ? [pelamar.sumber, ...p.sumber] : p.sumber
   return (
     <div className="rounded-2xl bg-secondary p-4 text-sm text-secondary-foreground">
       <p>
-        Sampai {p.per}, <b>{angka(p.terdaftar)} orang</b> sudah mendaftar CPNS 2026 dan <b>{angka(p.submit)}</b> sudah
-        submit, untuk <b>{angka(p.kebutuhan)} kursi</b>. Pendaftaran baru ditutup {p.tutup}. BKN memperkirakan pelamar
+        {pelamar && (
+          <>
+            Sampai {pelamar.per}, <b>{angka(pelamar.total.pelamar)} orang</b> sudah mendaftar CPNS 2026 dan{" "}
+            <b>{angka(pelamar.total.submit)}</b> sudah submit, untuk <b>{angka(p.kebutuhan)} kursi</b>.{" "}
+          </>
+        )}
+        Pendaftaran baru ditutup {p.tutup}. BKN memperkirakan pelamar
         tembus <b>{angka(p.perkiraan / 1e6)} juta</b>, sekitar{" "}
         <b>{angka(Math.round(p.perkiraan / p.kebutuhan))} orang per kursi</b>. Lolos ambang batas saja belum cukup, karena
         yang lanjut ke SKB hanya peringkat teratas (maksimal 3 kali jumlah kursi). Targetkan nilai jauh di atas ambang.
       </p>
       <p className="mt-1 text-xs opacity-75">
         Sumber:{" "}
-        {p.sumber.map((s, i) => (
+        {sumber.map((s, i) => (
           <span key={s.url}>
             {i > 0 && ", "}
             <a href={s.url} target="_blank" rel="noreferrer" className="underline">
