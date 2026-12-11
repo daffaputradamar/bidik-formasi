@@ -61,6 +61,6 @@ Preconditions:
 
 - Every journey fails if the page opens a native `alert`, `confirm` or `prompt`; confirmations use `useKonfirmasi()` (`src/components/ui/konfirmasi.tsx`), which renders `role="alertdialog"`.
 
-- The applicant numbers come from `PELAMAR` in `src/lib/pelamar.ts`, a snapshot from 4 Dec 2026, 11.00 WIB. Registration runs until 21 Dec 2026, so update them from BKN's posts.
+- The applicant numbers come from `PELAMAR` in `src/lib/pelamar.ts`, a snapshot from 8 Dec 2026, 09.30 WIB. Registration runs until 21 Dec 2026, so update them from BKN's posts.
 - Never run this journey in a loop: there is no mock, and each run costs 22 Claude requests; use `latihan-latar` on `launch --ai-palsu` for the generation flow (21 sections and the summary).
 - The board window floats over the page and can cover controls. A journey that opens it moves it out of the way (drag its title bar) before clicking what lies under it.

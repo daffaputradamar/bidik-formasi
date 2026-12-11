@@ -7,7 +7,7 @@ const BOBOT = { kebutuhan: 35, saingan: 35, penempatan: 30 }
 
 describe("pendaftar per instansi", () => {
   it("menjumlah ke angka nasional BKN", () => {
-    expect(TOTAL_PELAMAR).toEqual({ pelamar: 570_546, submit: 191_426 })
+    expect(TOTAL_PELAMAR).toEqual({ pelamar: 886_583, submit: 359_451 })
   })
 
   it("membagi pendaftar dengan seluruh kursi instansi di seleksi nasional saja", () => {
@@ -18,10 +18,12 @@ describe("pendaftar per instansi", () => {
       { event: "Seleksi CASN Sekolah Rakyat 2026", instansi: "Kementerian Kehutanan", jumlah: 999 },
       { event: NAS, instansi: "Instansi Tanpa Data", jumlah: 10 },
     ])
+    const { pelamar: pBssn } = PELAMAR.perInstansi["Badan Siber dan Sandi Negara"]
+    const { pelamar: pHutan } = PELAMAR.perInstansi["Kementerian Kehutanan"]
     const bssn = peta.untuk({ event: NAS, instansi: "Badan Siber dan Sandi Negara" })!
     expect(bssn.kursi).toBe(200)
-    expect(bssn.perKursi).toBeCloseTo(16_337 / 200)
-    expect(peta.rataRata).toBeCloseTo((16_337 + 97_788) / 70_200)
+    expect(bssn.perKursi).toBeCloseTo(pBssn / 200)
+    expect(peta.rataRata).toBeCloseTo((pBssn + pHutan) / 70_200)
     expect(bssn.relatif).toBeGreaterThan(30)
     expect(peta.untuk({ event: NAS, instansi: "Kementerian Kehutanan" })!.relatif).toBeLessThan(1)
     expect(peta.untuk({ event: NAS, instansi: "Instansi Tanpa Data" })).toBeNull()
