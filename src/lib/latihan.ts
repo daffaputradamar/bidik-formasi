@@ -63,24 +63,58 @@ export const CETAK_BIRU: { subtes: Subtes; topik: string; jumlah: number; arahan
 
 export const ARAHAN_TOPIK: Record<string, string> = Object.fromEntries(CETAK_BIRU.map((c) => [c.topik, c.arahan]))
 
-/** Yang diujikan satu tryout: SKD lengkap, atau satu subtes saja untuk latihan harian. */
-export type Cakupan = "SKD" | Subtes
-export const CAKUPAN: readonly Cakupan[] = ["SKD", ...SUBTES]
+/**
+ * Yang diujikan satu tryout: SKD lengkap, satu subtes saja untuk latihan harian, atau latihan bebas
+ * dengan aspek dan jumlah soal pilihan sendiri.
+ */
+export type Cakupan = "SKD" | Subtes | "Bebas"
+export const CAKUPAN: readonly Cakupan[] = ["SKD", ...SUBTES, "Bebas"]
 
 /** Satu bagian tryout per aspek, urut TWK, TIU, TKP seperti CAT BKN. */
-export const rencanaBagian = (cakupan: Cakupan = "SKD") =>
+export const rencanaBagian = (cakupan: Exclude<Cakupan, "Bebas"> = "SKD") =>
   CETAK_BIRU.filter((c) => cakupan === "SKD" || c.subtes === cakupan).map(({ subtes, topik, jumlah }) => ({ subtes, topik, jumlah }))
 
 /** Waktu satu subtes sebanding dengan jumlah soalnya: TWK 27, TIU 32, TKP 41 menit, jumlahnya 100. */
-export const durasiCakupan = (c: Cakupan) =>
+export const durasiCakupan = (c: Exclude<Cakupan, "Bebas">) =>
   c === "SKD" ? DURASI_SKD_MENIT : Math.round((DURASI_SKD_MENIT * INFO_SUBTES[c].soal) / TOTAL_SOAL_SKD)
 
-export const cakupanDari = (subtes: readonly string[]): Cakupan =>
-  new Set(subtes).size === 1 && SUBTES.includes(subtes[0] as Subtes) ? (subtes[0] as Subtes) : "SKD"
+export const cakupanDari = (subtes: readonly string[], bebas = false): Cakupan =>
+  bebas ? "Bebas" : new Set(subtes).size === 1 && SUBTES.includes(subtes[0] as Subtes) ? (subtes[0] as Subtes) : "SKD"
 
-/** "Tryout SKD" atau "Latihan TWK"; `tengah` untuk di tengah kalimat ("hapus latihan TWK"). */
+/** "Tryout SKD", "Latihan TWK" atau "Latihan bebas"; `tengah` untuk di tengah kalimat ("hapus latihan TWK"). */
 export const namaCakupan = (c: Cakupan, tengah = false) =>
-  `${tengah ? (c === "SKD" ? "tryout" : "latihan") : c === "SKD" ? "Tryout" : "Latihan"} ${c}`
+  `${tengah ? (c === "SKD" ? "tryout" : "latihan") : c === "SKD" ? "Tryout" : "Latihan"} ${c === "Bebas" ? "bebas" : c}`
+
+/** Latihan bebas: jumlah soal bawaan dan batas per aspek, dan batas seluruhnya (sebanyak SKD). */
+export const SOAL_BEBAS_BAWAAN = 10
+export const MAKS_SOAL_BEBAS_ASPEK = 30
+export const MAKS_SOAL_BEBAS = 110
+/** Satu permintaan AI menyusun paling banyak sekian soal, supaya jawabannya tidak terpotong. */
+const SOAL_PER_BAGIAN = 10
+
+export interface PilihanBebas {
+  topik: string
+  jumlah: number
+}
+
+/**
+ * Bagian latihan bebas, urut seperti kisi-kisi. Aspek dengan lebih dari SOAL_PER_BAGIAN soal
+ * dipecah menjadi beberapa bagian yang disusun terpisah.
+ */
+export function rencanaBebas(pilihan: readonly PilihanBebas[]) {
+  const jumlah = new Map(pilihan.map((p) => [p.topik, p.jumlah]))
+  return CETAK_BIRU.filter((c) => jumlah.has(c.topik)).flatMap(({ subtes, topik }) => {
+    const n = jumlah.get(topik)!
+    return Array.from({ length: Math.ceil(n / SOAL_PER_BAGIAN) }, (_, i) => ({
+      subtes,
+      topik,
+      jumlah: Math.min(SOAL_PER_BAGIAN, n - i * SOAL_PER_BAGIAN),
+    }))
+  })
+}
+
+/** Waktu sebanding jumlah soal dengan laju SKD (100 menit untuk 110 soal), paling sedikit 5 menit. */
+export const durasiSoal = (n: number) => Math.max(5, Math.round((DURASI_SKD_MENIT * n) / TOTAL_SOAL_SKD))
 
 /**
  * Angka pendaftaran CPNS 2026 dari BKN. Pendaftaran dibuka 27 Nov sampai 21 Des 2026,
@@ -429,9 +463,11 @@ export interface Progres {
  * mengulang soal yang sama membuat nilai naik tanpa kemampuan ikut naik. Tryout SKD lengkap
  * mengisi ketiga subtes, latihan satu subtes hanya subtesnya.
  */
-export function progresHarian(daftar: Pick<RingkasTryout, "percobaan">[], sekarang: number = Date.now()): Progres {
+export function progresHarian(daftar: (Pick<RingkasTryout, "percobaan"> & { cakupan?: Cakupan })[], sekarang: number = Date.now()): Progres {
   const kumpul = new Map<Subtes, Map<string, number[]>>(SUBTES.map((s) => [s, new Map()]))
   for (const t of daftar) {
+    // Nilai latihan bebas tidak sebanding dengan subtes utuh, jadi tidak ikut grafik harian.
+    if (t.cakupan === "Bebas") continue
     const p = t.percobaan.find((x) => x.ke === 1)
     if (!p?.selesai || !p.skor) continue
     const hari = hariWib(p.selesai)

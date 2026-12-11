@@ -105,6 +105,8 @@ export const latihan = pgTable(
     userId: text("user_id").notNull(),
     dibuat: timestamp("dibuat", { withTimezone: true }).notNull().defaultNow(),
     durasiMenit: integer("durasi_menit").notNull(),
+    /** Latihan bebas: aspek dan jumlah soal dipilih sendiri, tidak mengikuti kisi-kisi resmi. */
+    bebas: boolean("bebas").notNull().default(false),
   },
   (t) => [index("latihan_user_idx").on(t.userId, t.dibuat)],
 )

@@ -1,0 +1,1 @@
+ALTER TABLE "latihan" ADD COLUMN "bebas" boolean DEFAULT false NOT NULL;

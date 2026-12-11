@@ -25,7 +25,7 @@ It starts the local Postgres container (`docker compose up -d --wait postgres`),
 
 Docker Desktop must be running. The pid and port go to `.next-verify/verify-state.json`; the server log is `.next-verify/verify-server.log`.
 
-`pnpm verify launch --ai-palsu` also starts `scripts/verify/ai-palsu.mjs` on port 3199 and points the server's `ANTHROPIC_BASE_URL` at it. That fake Claude answers tryout generation with simple valid questions after 3 seconds, and refuses its third request after a reset with a 400 so one section fails. Journeys marked `needsAiPalsu` (such as `latihan-latar`) run only on such an instance; paid journeys are skipped on it. Run `pnpm verify cleanup` before switching between the two modes. `latihan-latar` resets the fake's request counter (`GET http://localhost:3199/reset`) before it starts.
+`pnpm verify launch --ai-palsu` also starts `scripts/verify/ai-palsu.mjs` on port 3199 and points the server's `ANTHROPIC_BASE_URL` at it. That fake Claude answers tryout generation with simple valid questions after 3 seconds, and refuses its third request after a reset with a 400 so one section fails. Journeys marked `needsAiPalsu` (`latihan-latar`, `latihan-bebas`) run only on such an instance; paid journeys are skipped on it. Run `pnpm verify cleanup` before switching between the two modes. Those journeys reset the fake's request counter before they start (`GET http://localhost:3199/reset`; `?gagal=0` turns the planned failure off).
 
 To refresh the local data so it matches production, run `pnpm verify seed` (read-only on Neon). `pnpm verify seed --from-scrape` pulls from the live SSCASN API instead; that API returns 502 now and then.
 

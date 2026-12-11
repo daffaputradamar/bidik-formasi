@@ -10,6 +10,7 @@ const PORT = Number(process.env.AI_PALSU_PORT || 3199)
 const TUNDA = Number(process.env.AI_PALSU_MS || 3000)
 const GAGAL_KE = Number(process.env.AI_PALSU_GAGAL || 3)
 let ke = 0
+let gagalKe = GAGAL_KE
 
 function soal(subtes, topik, n) {
   return {
@@ -28,8 +29,10 @@ function soal(subtes, topik, n) {
 http
   .createServer((req, res) => {
     // A journey resets the counter first, so the planned failure lands in its own tryout.
-    if (req.url === "/reset") {
+    // `?gagal=0` turns the planned failure off until the next reset.
+    if (req.url.startsWith("/reset")) {
       ke = 0
+      gagalKe = Number(new URL(req.url, "http://x").searchParams.get("gagal") ?? GAGAL_KE)
       return res.end("ok")
     }
     let isi = ""
@@ -45,7 +48,7 @@ http
         res.end(JSON.stringify(json))
       }
       if (!m) return kirim(400, { type: "error", error: { type: "invalid_request_error", message: "ai-palsu hanya melayani penyusunan soal" } })
-      if (ke === GAGAL_KE) return kirim(400, { type: "error", error: { type: "invalid_request_error", message: "gagal palsu" } })
+      if (ke === gagalKe) return kirim(400, { type: "error", error: { type: "invalid_request_error", message: "gagal palsu" } })
       const keluaran = { soal: Array.from({ length: Number(m[1]) }, (_, n) => soal(m[2], topik, n)) }
       setTimeout(
         () =>

@@ -5,6 +5,7 @@ import {
   CaretDownIcon,
   CheckCircleIcon,
   ExamIcon,
+  ListChecksIcon,
   PlusIcon,
   TimerIcon,
   TrashIcon,
@@ -31,6 +32,7 @@ import {
   rapiNilai,
   type Cakupan,
   type HasilAspek,
+  type PilihanBebas,
   type RingkasTryout,
   type Subtes,
 } from "@/lib/latihan"
@@ -38,8 +40,10 @@ import { Lipat } from "./kolom"
 import { AspekTerlemah, IKON_ASPEK } from "./aspek"
 import { GAYA_SUBTES, ProgresHarian } from "./progres-harian"
 import { TryoutView } from "./tryout-view"
+import { LatihanBebas } from "./latihan-bebas"
 
 const GAYA_SKD = { ikon: ExamIcon, teks: "text-primary", latar: "bg-primary/10" }
+const GAYA_BEBAS = { ikon: ListChecksIcon, teks: "text-foreground", latar: "bg-muted" }
 
 const angka = (n: number) => n.toLocaleString("id-ID")
 const tanggal = (iso: string) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
@@ -75,14 +79,14 @@ export function LatihanSkd() {
 
   const progres = useMemo(() => daftar && progresHarian(daftar), [daftar])
 
-  async function buat(cakupan: Cakupan) {
+  async function buat(isi: { cakupan: Exclude<Cakupan, "Bebas"> } | { bebas: PilihanBebas[] }) {
     setSibuk(true)
     setGalat(null)
     try {
       const { id } = await mintaJson<{ id: string }>("/api/latihan", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cakupan }),
+        body: JSON.stringify(isi),
       })
       setDibuka(id)
     } catch (e) {
@@ -135,7 +139,7 @@ export function LatihanSkd() {
               tersimpan di akunmu.
             </p>
           </div>
-          <Button size="lg" disabled={sibuk} onClick={() => buat("SKD")}>
+          <Button size="lg" disabled={sibuk} onClick={() => buat({ cakupan: "SKD" })}>
             {sibuk ? <Spinner /> : <PlusIcon weight="bold" />} Buat tryout baru
           </Button>
         </div>
@@ -150,7 +154,8 @@ export function LatihanSkd() {
         )}
       </section>
 
-      {progres && <ProgresHarian progres={progres} sibuk={sibuk} onLatih={buat} />}
+      <LatihanBebas sibuk={sibuk} onBuat={(bebas) => buat({ bebas })} />
+      {progres && <ProgresHarian progres={progres} sibuk={sibuk} onLatih={(cakupan) => buat({ cakupan })} />}
       <AspekTerlemah hasil={aspek} />
 
       <section aria-label="Riwayat tryout" className="flex flex-col gap-3">
@@ -192,7 +197,7 @@ function RiwayatTryout({
   const [dibentang, setDibentang] = useState<Cakupan[]>([])
   const pilihan = [
     { kunci: "semua" as Saring, label: "Semua", n: daftar.length },
-    ...CAKUPAN.map((c) => ({ kunci: c as Saring, label: c === "SKD" ? "SKD lengkap" : c, n: daftar.filter((t) => t.cakupan === c).length })),
+    ...CAKUPAN.map((c) => ({ kunci: c as Saring, label: c === "SKD" ? "SKD lengkap" : c === "Bebas" ? "Bebas" : c, n: daftar.filter((t) => t.cakupan === c).length })),
     { kunci: "belum" as Saring, label: "Belum selesai", n: daftar.filter(belumSelesai).length },
   ].filter((x) => x.kunci === "semua" || x.n > 0)
   // Pilihan yang isinya habis (misalnya setelah menghapus) kembali ke "Semua".
@@ -225,9 +230,9 @@ function RiwayatTryout({
         </div>
       )}
       {kelompok.map(({ cakupan, isi }) => {
-        const gaya = cakupan === "SKD" ? GAYA_SKD : GAYA_SUBTES[cakupan]
+        const gaya = cakupan === "SKD" ? GAYA_SKD : cakupan === "Bebas" ? GAYA_BEBAS : GAYA_SUBTES[cakupan]
         const Ikon = gaya.ikon
-        const judul = cakupan === "SKD" ? "Tryout SKD lengkap" : `Latihan ${cakupan}`
+        const judul = cakupan === "SKD" ? "Tryout SKD lengkap" : namaCakupan(cakupan)
         const ringkas = aktif === "semua" && !dibentang.includes(cakupan) && isi.length > RINGKAS
         return (
           <section key={cakupan} aria-label={judul} className="flex flex-col gap-2">

@@ -9,6 +9,7 @@
 
 - `aspek` is the per-aspect score: `Aspek terlemah` on the Latihan page (first attempts of all tryouts, served by `GET /api/latihan/aspek`, at least 3 questions and below full score) and `Nilai per aspek` in each review, where a row jumps to that aspect's first question below full score.
 
+- `latihan-bebas` is the free practice panel (`region "Latihan bebas"`, `src/components/latihan-bebas.tsx`): `checkbox "Semua TWK|TIU|TKP"` (partly ticked when some aspects are) and one checkbox per aspect, each with `spinbutton "Jumlah soal <aspek>"` (default 10, 1 to 30). The `[aria-live]` line reads `N aspek · N soal · N menit` (SKD pace, at least 5 minutes) and refuses more than 110 questions. `button "Buat latihan bebas"` posts `{ bebas: [{ topik, jumlah }] }`; the tryout is stored with `latihan.bebas = true`, aspects follow the blueprint order, and an aspect above 10 questions is split into sections of 10 (`rencanaBebas`). History groups it as `Latihan bebas ke-N`; it stays out of the daily chart but counts in the per-aspect scores.
 - `latihan-harian` is the daily practice section: one tryout per subtes (TWK 30 soal/27 menit, TIU 35/32, TKP 45/41), a chart per subtes of the first attempt's score per WIB day, a streak, and a suggestion for the subtes practiced longest ago.
 
 - `latihan-riwayat` lists every tryout with its latest attempt's stage or score (plus `N percobaan · terbaik X` after a retry), and deletes one after the in-app `alertdialog` "Hapus tryout …?".
@@ -38,6 +39,7 @@ Preconditions:
 - **Answer.** It presses `Mulai tryout`, expects `timer "Sisa waktu"` and 110 buttons in `navigation "Nomor soal"`, answers questions 1, 31, 56 (figural) and 66 through `article "Soal N"`, and waits for `4 dari 110 dijawab · tersimpan`.
 - **Reload.** It reloads, presses `Lanjutkan` in the history and expects the 4 answers back.
 - **Score.** It presses `Akhiri dan nilai` (accepting the confirm), expects `region "Hasil tryout"` with three subtests, reads `latihan.skor`, then returns to the history and expects `Lihat pembahasan`.
+- **Free practice (`latihan-bebas`, free on `launch --ai-palsu`).** It checks the empty state, `Semua TIU` (10 aspects, 100 questions), the 110 limit with TWK added, then picks `Numerik: deret angka` at 25 and `Bela negara` at 10 (`2 aspek · 35 soal · 32 menit`), creates it, reads 4 stored sections (10, 10+10+5) with `bebas` and 32 minutes, and finds `Latihan bebas ke-1` in the history.
 - **Background (`latihan-latar`, free on `launch --ai-palsu`).** It creates a tryout, closes the page, waits for the database to show all 21 sections done with one failed on purpose, reopens the history, opens the tryout with `Lihat penyusunan`, and presses `Coba lagi bagian yang gagal` until `button "Mulai tryout"` appears.
 - **Not yet scripted.** The time-out path.
 

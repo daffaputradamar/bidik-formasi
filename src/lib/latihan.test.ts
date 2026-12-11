@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { rapiPanel, type Panel } from "./figur"
-import { CETAK_BIRU, FAKTOR_PETUNJUK, bacaTabel, aspekTerlemah, butirPercobaan, rekapAspek, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
+import { cakupanDari, durasiSoal, rencanaBebas, namaCakupan, CETAK_BIRU, FAKTOR_PETUNJUK, bacaTabel, aspekTerlemah, butirPercobaan, rekapAspek, INFO_SUBTES, SUBTES, durasiCakupan, kelompokRiwayat, nilaiLatihan, progresHarian, rapikanSoal, ratakan, rencanaBagian, tahapTryout, type Keluaran } from "./latihan"
 
 type SoalUji = Omit<Partial<Keluaran["soal"][number]>, "pilihan"> & { pilihan?: string[] }
 const soal = ({ pilihan = ["benar", "b", "c", "d", "e"], ...s }: SoalUji): Keluaran["soal"][number] => ({
@@ -127,6 +127,11 @@ describe("latihan harian", () => {
     ])
     expect(p.perSubtes.TIU).toEqual([{ hari: "2026-12-01", nilai: 110, tryout: 1 }])
     expect(p.sudahHariIni).toEqual(["TWK", "TIU", "TKP"])
+  })
+
+  test("a free practice never shows on the daily chart, since its score is not on the subtes scale", () => {
+    const p = progresHarian([{ ...tryout("2026-12-01T03:00:00Z", [skor("TIU", 40)]), cakupan: "Bebas" as const }], Date.parse("2026-12-01T10:00:00Z"))
+    expect(p.perSubtes.TIU).toEqual([])
   })
 
   test("days are counted in WIB, so a late-night session belongs to that evening", () => {
@@ -271,4 +276,28 @@ test("a question keeps its drawable visual, and loses only the visual when it ca
   expect(dibuang).toBe(0)
   expect(hasil[0].visual).toEqual({ jenis: "meja", judul: "Meja", bentuk: "bundar", kursi: ["A", "", "B", "", "", ""] })
   expect(hasil[1].visual).toBeUndefined()
+})
+
+test("a free practice follows the blueprint's order and splits an aspect above 10 questions into separate requests", () => {
+  const rencana = rencanaBebas([
+    { topik: "Numerik: deret angka", jumlah: 25 },
+    { topik: "Bela negara", jumlah: 10 },
+  ])
+  expect(rencana).toEqual([
+    { subtes: "TWK", topik: "Bela negara", jumlah: 10 },
+    { subtes: "TIU", topik: "Numerik: deret angka", jumlah: 10 },
+    { subtes: "TIU", topik: "Numerik: deret angka", jumlah: 10 },
+    { subtes: "TIU", topik: "Numerik: deret angka", jumlah: 5 },
+  ])
+  expect(rencanaBebas([{ topik: "bukan aspek", jumlah: 10 }])).toEqual([])
+})
+
+test("a free practice gets time at the SKD pace, at least 5 minutes, and keeps its own name even with one subtes", () => {
+  expect(durasiSoal(110)).toBe(100)
+  expect(durasiSoal(30)).toBe(27)
+  expect(durasiSoal(2)).toBe(5)
+  expect(cakupanDari(["TIU"], true)).toBe("Bebas")
+  expect(cakupanDari(["TIU"])).toBe("TIU")
+  expect(namaCakupan("Bebas")).toBe("Latihan bebas")
+  expect(namaCakupan("Bebas", true)).toBe("latihan bebas")
 })

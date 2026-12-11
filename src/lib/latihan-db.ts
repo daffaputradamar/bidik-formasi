@@ -9,11 +9,14 @@ import {
   batasWaktu,
   cakupanDari,
   durasiCakupan,
+  durasiSoal,
   nilaiLatihan,
   ratakan,
   rencanaBagian,
+  rencanaBebas,
   type ButirNilai,
   type Cakupan,
+  type PilihanBebas,
   type HasilSubtes,
   type Percobaan,
   type RingkasTryout,
@@ -59,10 +62,13 @@ const kePercobaan = (r: BarisPercobaan): Percobaan => ({
 })
 
 /** Membuat tryout baru beserta rencana bagiannya; soalnya disusun kemudian, per bagian. */
-export async function buatTryout(userId: string, cakupan: Cakupan): Promise<string> {
+/** Tryout SKD atau satu subtes menurut kisi-kisi, atau latihan bebas dari aspek dan jumlah pilihan sendiri. */
+export async function buatTryout(userId: string, isi: { cakupan: Exclude<Cakupan, "Bebas"> } | { bebas: PilihanBebas[] }): Promise<string> {
+  const rencana = "bebas" in isi ? rencanaBebas(isi.bebas) : rencanaBagian(isi.cakupan)
+  const durasiMenit = "bebas" in isi ? durasiSoal(rencana.reduce((n, r) => n + r.jumlah, 0)) : durasiCakupan(isi.cakupan)
   return db.transaction(async (tx) => {
-    const [baru] = await tx.insert(t).values({ userId, durasiMenit: durasiCakupan(cakupan) }).returning({ id: t.id })
-    await tx.insert(b).values(rencanaBagian(cakupan).map((r, urutan) => ({ latihanId: baru.id, urutan, ...r })))
+    const [baru] = await tx.insert(t).values({ userId, durasiMenit, bebas: "bebas" in isi }).returning({ id: t.id })
+    await tx.insert(b).values(rencana.map((r, urutan) => ({ latihanId: baru.id, urutan, ...r })))
     return baru.id
   })
 }
@@ -72,6 +78,7 @@ export async function daftarTryout(userId: string): Promise<RingkasTryout[]> {
     .select({
       id: t.id,
       dibuat: t.dibuat,
+      bebas: t.bebas,
       subtes: sql<string[]>`(select coalesce(array_agg(distinct ${b.subtes}), '{}') from ${b} where ${b.latihanId} = ${t.id})`,
       soalTotal: sql<number>`(select coalesce(sum(${b.jumlah}), 0)::int from ${b} where ${b.latihanId} = ${t.id})`,
       soalTersusun: sql<number>`(select coalesce(sum(jsonb_array_length(${b.soal})), 0)::int from ${b} where ${b.latihanId} = ${t.id} and ${b.soal} is not null)`,
@@ -85,9 +92,9 @@ export async function daftarTryout(userId: string): Promise<RingkasTryout[]> {
     .from(p)
     .where(inArray(p.latihanId, rows.map((r) => r.id)))
     .orderBy(asc(p.ke))
-  return rows.map(({ subtes, ...r }) => ({
+  return rows.map(({ subtes, bebas, ...r }) => ({
     ...r,
-    cakupan: cakupanDari(subtes),
+    cakupan: cakupanDari(subtes, bebas),
     dibuat: r.dibuat.toISOString(),
     percobaan: semua
       .filter((x) => x.latihanId === r.id)
@@ -105,7 +112,7 @@ export async function ambilTryout(userId: string, id: string): Promise<Tryout | 
   return {
     id: row.id,
     dibuat: row.dibuat.toISOString(),
-    cakupan: cakupanDari(bagian.map((x) => x.subtes)),
+    cakupan: cakupanDari(bagian.map((x) => x.subtes), row.bebas),
     durasiMenit: row.durasiMenit,
     percobaan: percobaan.map(kePercobaan),
     bagian: bagian.map((x) => ({

@@ -1581,6 +1581,64 @@ export const JOURNEYS = {
     },
   },
 
+  "latihan-bebas": {
+    feature: "latihan-skd",
+    needsAiPalsu: true,
+    async run({ page, signIn, userId, ev }) {
+      await fetch("http://localhost:3199/reset?gagal=0")
+      await signInAndDismiss({ page, signIn, ev })
+      await buka(page, /Latihan SKD/)
+      const panel = page.getByRole("region", { name: "Latihan bebas" })
+      await panel.waitFor({ timeout: TIMEOUT })
+      const ringkas = panel.locator("[aria-live]")
+      expect((await ringkas.innerText()) === "Belum ada aspek yang dipilih.", "nothing is ticked at first")
+      expect(await panel.getByRole("button", { name: "Buat latihan bebas" }).isDisabled(), "the button waits for a choice")
+
+      await panel.getByRole("checkbox", { name: "Semua TIU" }).check()
+      expect((await ringkas.innerText()) === "10 aspek · 100 soal · 91 menit", `ticking Semua TIU picks its 10 aspects at 10 each: ${await ringkas.innerText()}`)
+      ev.step(`"Semua TIU" ticks all 10 TIU aspects at 10 questions each: ${await ringkas.innerText()}`)
+      await panel.getByRole("checkbox", { name: "Semua TWK" }).check()
+      expect((await ringkas.innerText()).startsWith("150 soal: paling banyak 110"), `150 questions should be refused: ${await ringkas.innerText()}`)
+      expect(await panel.getByRole("button", { name: "Buat latihan bebas" }).isDisabled(), "more than 110 questions cannot be created")
+      ev.step("adding all TWK (150 questions) is refused with the 110 limit")
+      await panel.getByRole("checkbox", { name: "Semua TWK" }).uncheck()
+      await panel.getByRole("checkbox", { name: "Semua TIU" }).uncheck()
+
+      await panel.getByRole("checkbox", { name: "Numerik: deret angka" }).check()
+      await panel.getByRole("spinbutton", { name: "Jumlah soal Numerik: deret angka" }).fill("25")
+      await panel.getByRole("checkbox", { name: "Bela negara" }).check()
+      const semuaTiu = panel.getByRole("checkbox", { name: "Semua TIU" })
+      expect(await semuaTiu.evaluate((el) => el.indeterminate), "one TIU aspect ticked shows Semua TIU as partly ticked")
+      expect((await ringkas.innerText()) === "2 aspek · 35 soal · 32 menit", `summary after picking two aspects: ${await ringkas.innerText()}`)
+      await ev.shot("01-pilih-aspek")
+      ev.step("picked Numerik: deret angka at 25 and Bela negara at the default 10: 2 aspek · 35 soal · 32 menit")
+
+      await panel.getByRole("button", { name: "Buat latihan bebas" }).click()
+      // Four sections take the fake about 3 s, so the progress screen may already be gone.
+      await page.getByRole("button", { name: "Mulai tryout" }).waitFor({ timeout: 120_000 })
+      const baris = await ev.db(
+        `select l.bebas, l.durasi_menit, b.subtes, b.topik, b.jumlah, jsonb_array_length(b.soal) as soal
+         from latihan l join latihan_bagian b on b.latihan_id = l.id where l.user_id = $1 order by b.urutan`,
+        [userId],
+      )
+      await ev.save("02-bagian", baris)
+      const ringkasBaris = baris.map((x) => `${x.topik}:${x.jumlah}/${x.soal}`).join(", ")
+      expect(
+        baris.every((x) => x.bebas && x.durasi_menit === 32) &&
+          ringkasBaris === "Bela negara:10/10, Numerik: deret angka:10/10, Numerik: deret angka:10/10, Numerik: deret angka:5/5",
+        `stored plan: ${JSON.stringify(baris)}`,
+      )
+      ev.step(`stored as a free practice of 32 minutes in 4 sections, the 25 split into 10+10+5: ${ringkasBaris}`)
+
+      await page.getByRole("button", { name: "Riwayat tryout" }).click()
+      const grup = page.getByRole("region", { name: "Latihan bebas" }).filter({ hasText: "Latihan bebas ke-1" })
+      await grup.waitFor({ timeout: TIMEOUT })
+      await grup.scrollIntoViewIfNeeded()
+      await ev.shot("03-riwayat")
+      ev.step("the history lists it in its own group as Latihan bebas ke-1")
+    },
+  },
+
   "latihan-skd": {
     feature: "latihan-skd",
     costsMoney: true,
