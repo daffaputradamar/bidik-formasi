@@ -210,7 +210,7 @@ export function DetailSheet({
                 <Alasan
                   judul="Saingan"
                   nilai={f.skor.saingan}
-                  ket={f.pelamar ? `${s.rinci}, ${rapiPelamar(f.pelamar).perKursi} pelamar per kursi di instansi` : s.rinci}
+                  ket={f.pelamar ? `${s.rinci}, ${rapiPelamar(f.pelamar).perKursi} orang submit per kursi di instansi` : s.rinci}
                 />
                 <Alasan
                   judul="Lokasi"
@@ -226,14 +226,14 @@ export function DetailSheet({
                 <p className="text-xs text-muted-foreground">
                   {f.pelamar && pelamar ? (
                     <>
-                      Saingan menggabungkan banyaknya jurusan yang boleh melamar dengan pelamar di instansi ini:{" "}
-                      {f.pelamar.pelamar.toLocaleString("id-ID")} orang untuk {f.pelamar.kursi.toLocaleString("id-ID")} kursi
+                      Saingan menggabungkan banyaknya jurusan yang boleh melamar dengan pelamar yang sudah submit di instansi
+                      ini: {rapiPelamar(f.pelamar).submit} orang untuk {f.pelamar.kursi.toLocaleString("id-ID")} kursi
                       (rata-rata semua instansi {(f.pelamar.perKursi / f.pelamar.relatif).toLocaleString("id-ID", { maximumFractionDigits: 1 })}{" "}
                       per kursi), data{" "}
                       <a href={pelamar.sumber.url} target="_blank" rel="noreferrer" className="underline">
                         {pelamar.sumber.nama}
                       </a>{" "}
-                      per {pelamar.per}. BKN tidak merilis pelamar per formasi, dan pendaftaran masih dibuka.
+                      per {pelamar.per}. BKN tidak merilis pelamar per formasi.
                     </>
                   ) : (
                     "Saingan diperkirakan dari banyaknya jurusan yang boleh melamar, karena BKN belum merilis jumlah pelamar untuk seleksi ini."
@@ -261,9 +261,9 @@ export function DetailSheet({
               <dl className="grid grid-cols-2 gap-2 text-sm">
                 {f.pelamar && (
                   <Fakta label="Pelamar di instansi ini">
-                    {rapiPelamar(f.pelamar).orang} orang
+                    {rapiPelamar(f.pelamar).submit} sudah submit
                     <span className="block text-xs font-normal text-muted-foreground">
-                      {rapiPelamar(f.pelamar).submit} sudah submit · {f.pelamar.kursi.toLocaleString("id-ID")} kursi
+                      dari {rapiPelamar(f.pelamar).orang} pendaftar · {f.pelamar.kursi.toLocaleString("id-ID")} kursi
                     </span>
                   </Fakta>
                 )}

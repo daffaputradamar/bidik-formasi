@@ -117,15 +117,13 @@ export const durasiSoal = (n: number) => Math.max(5, Math.round((DURASI_SKD_MENI
 
 /**
  * Angka tetap seleksi CPNS 2026. Jumlah pendaftar berubah terus dan datang dari cuplikan BKN di database
- * (lihat lib/pelamar.ts); pendaftaran dibuka 27 Nov sampai 21 Des 2026.
+ * (lihat lib/pelamar.ts); pendaftaran 27 Nov sampai 27 Des 2026, setelah diperpanjang dari 21 Des.
  */
 export const PERSAINGAN = {
   kebutuhan: 154_052,
-  tutup: "21 Desember 2026",
-  /** Perkiraan Kepala BKN di DPR, 23 Nov 2026. */
-  perkiraan: 3_080_000,
+  tutup: "27 Desember 2026",
   sumber: [
-    { nama: "perkiraan BKN", url: "https://radarsemarang.jawapos.com/nasional/2611240025/bkn-prediksi-pelamar-cpns-2026-tembus-308-juta-orang-ujian-digelar-di-143-titik-hingga-luar-negeri" },
+    { nama: "Kompas, jadwal terbaru BKN", url: "https://money.kompas.com/read/2026/12/22/084543226/pendaftaran-cpns-diperpanjang-hingga-27-desember-2026-cek-jadwal-terbarunya" },
   ],
 }
 

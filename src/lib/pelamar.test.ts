@@ -60,7 +60,7 @@ describe("cuplikan BKN yang boleh disimpan", () => {
 
 describe("pendaftar per instansi", () => {
 
-  it("membagi pendaftar dengan seluruh kursi instansi di seleksi nasional saja", () => {
+  it("membagi pelamar yang sudah submit dengan seluruh kursi instansi di seleksi nasional saja", () => {
     const peta = petaPersaingan([
       { event: NAS, instansi: "Badan Siber dan Sandi Negara", jumlah: 150 },
       { event: NAS, instansi: "Badan Siber dan Sandi Negara", jumlah: 50 },
@@ -68,13 +68,13 @@ describe("pendaftar per instansi", () => {
       { event: "Seleksi CASN Sekolah Rakyat 2026", instansi: "Kementerian Kehutanan", jumlah: 999 },
       { event: NAS, instansi: "Instansi Tanpa Data", jumlah: 10 },
     ], SNAPSHOT)
-    const { pelamar: pBssn } = SNAPSHOT.perInstansi["Badan Siber dan Sandi Negara"]
-    const { pelamar: pHutan } = SNAPSHOT.perInstansi["Kementerian Kehutanan"]
+    const { submit: sBssn } = SNAPSHOT.perInstansi["Badan Siber dan Sandi Negara"]
+    const { submit: sHutan } = SNAPSHOT.perInstansi["Kementerian Kehutanan"]
     const bssn = peta.untuk({ event: NAS, instansi: "Badan Siber dan Sandi Negara" })!
     expect(bssn.kursi).toBe(200)
-    expect(bssn.perKursi).toBeCloseTo(pBssn / 200)
-    expect(peta.rataRata).toBeCloseTo((pBssn + pHutan) / 70_200)
-    expect(bssn.relatif).toBeGreaterThan(30)
+    expect(bssn.perKursi).toBeCloseTo(sBssn / 200)
+    expect(peta.rataRata).toBeCloseTo((sBssn + sHutan) / 70_200)
+    expect(bssn.relatif).toBeGreaterThan(10)
     expect(peta.untuk({ event: NAS, instansi: "Kementerian Kehutanan" })!.relatif).toBeLessThan(1)
     expect(peta.untuk({ event: NAS, instansi: "Instansi Tanpa Data" })).toBeNull()
     expect(peta.untuk({ event: "Seleksi CASN Sekolah Rakyat 2026", instansi: "Kementerian Kehutanan" })).toBeNull()

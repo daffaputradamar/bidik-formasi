@@ -275,9 +275,9 @@ export const JOURNEYS = {
     feature: "detail-formasi",
     async run({ page, signIn, ev }) {
       await signInAndDismiss({ page, signIn, ev })
-      const denganPelamar = page.getByText(/^[\d.]+ orang melamar di instansi ini/)
+      const denganPelamar = page.getByText(/^[\d.]+ orang sudah submit di instansi ini/)
       await denganPelamar.first().waitFor({ timeout: TIMEOUT })
-      ev.step(`${await denganPelamar.count()} cards show BKN applicants for their instansi, e.g. "${(await denganPelamar.first().innerText()).trim()}"`)
+      ev.step(`${await denganPelamar.count()} cards show submitted BKN applicants for their instansi, e.g. "${(await denganPelamar.first().innerText()).trim()}"`)
       const kartu = page.getByRole("button", { name: /Lihat selengkapnya/ }).first()
       const judul = (await page.getByRole("heading", { level: 3 }).first().innerText()).trim()
       await kartu.click()
@@ -290,7 +290,12 @@ export const JOURNEYS = {
       ev.step(`panel shows the score reasons and "${dokumen}"`)
       const catatan = panel.getByText(/Saingan (menggabungkan|diperkirakan)/)
       await catatan.waitFor({ timeout: TIMEOUT })
-      ev.step(`competition note: "${(await catatan.innerText()).trim()}"`)
+      const isiCatatan = (await catatan.innerText()).trim()
+      const [, submit, kursi] = isiCatatan.match(/sudah submit di instansi ini: ([\d.]+) orang untuk ([\d.]+) kursi/) ?? []
+      const rasio = (await panel.getByText(/orang submit per kursi di instansi/).innerText()).match(/([\d.,]+) orang submit per kursi/)?.[1]
+      const angka = (t) => Number(t.replaceAll(".", "").replace(",", "."))
+      expect(submit && rasio && Math.abs(angka(submit) / angka(kursi) - angka(rasio)) <= 0.5, `ratio ${rasio} is not submitted ${submit} / seats ${kursi}: ${isiCatatan}`)
+      ev.step(`competition note: "${isiCatatan}" and the ratio ${rasio} is submitted applicants per seat`)
       const fakta = panel.getByText("Pelamar di instansi ini", { exact: true })
       await fakta.waitFor({ timeout: TIMEOUT })
       ev.step(`panel fact: "${(await fakta.locator("..").innerText()).replace(/\s+/g, " ").trim()}"`)
@@ -570,12 +575,12 @@ export const JOURNEYS = {
 
       await signInAndDismiss({ page, signIn, ev })
       await buka(page, /Latihan SKD/)
-      const [snap] = await ev.db("select per, total_pelamar from pelamar_snapshot order by waktu desc limit 1")
-      const kotak = page.getByText(/sudah mendaftar CPNS 2026/)
+      const [snap] = await ev.db("select per, total_pelamar, total_submit from pelamar_snapshot order by waktu desc limit 1")
+      const kotak = page.getByText(/sudah submit lamaran CPNS 2026/)
       await kotak.waitFor({ timeout: TIMEOUT })
       const isiKotak = await kotak.innerText()
-      expect(isiKotak.includes(snap.per) && isiKotak.includes(snap.total_pelamar.toLocaleString("id-ID")), `competition box does not show the latest snapshot: ${isiKotak}`)
-      ev.step(`competition box reads the latest BKN snapshot from the database: ${snap.per}, ${snap.total_pelamar} applicants`)
+      expect(isiKotak.includes(snap.per) && isiKotak.includes(snap.total_pelamar.toLocaleString("id-ID")) && isiKotak.includes(snap.total_submit.toLocaleString("id-ID")), `competition box does not show the latest snapshot: ${isiKotak}`)
+      ev.step(`competition box reads the latest BKN snapshot from the database: ${snap.per}, ${snap.total_submit} submitted of ${snap.total_pelamar} applicants`)
       await bukaSebaran(page, ev, "00-sebaran")
       const riwayat = page.getByRole("region", { name: "Riwayat tryout" })
       const hapus = riwayat.getByRole("button", { name: /^Hapus tryout/ })

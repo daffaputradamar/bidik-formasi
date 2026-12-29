@@ -10,6 +10,7 @@ import { dataFormasi } from "@/lib/data"
 import { teksSoalDibahas } from "@/lib/ai/soal"
 import { ATURAN_CONTOH_SOAL } from "@/lib/ai/contoh-soal"
 import { tautanRujukan } from "@/lib/rujukan"
+import { PERSAINGAN } from "@/lib/latihan"
 import { soalUntukAi } from "@/lib/latihan-db"
 import { nilaiSemua } from "@/lib/nilai"
 import { SkemaProfil } from "@/lib/profil"
@@ -37,7 +38,7 @@ ATURAN SUMBER (paling penting):
 
 Cara menilai, sesuai bobot pelamar:
 1. Jumlah kursi: makin banyak makin besar peluang.
-2. Persaingan: BKN tidak merilis pelamar per formasi. Ukur dari jurusanBolehMelamar ("semua jurusan" berarti terbuka untuk semua) dan pendaftarInstansi bila ada: pendaftar di instansi itu (data BKN per ${perPelamar}, pendaftaran masih dibuka) per seluruh kursinya, dengan dibandingRataRata 1 = rata-rata semua instansi. Sebut sebagai pendaftar per kursi di instansinya, bukan di formasi itu. Null berarti belum ada data untuk seleksi tersebut.
+2. Persaingan: BKN tidak merilis pelamar per formasi. Ukur dari jurusanBolehMelamar ("semua jurusan" berarti terbuka untuk semua) dan pendaftarInstansi bila ada: pelamar yang sudah submit di instansi itu (data BKN per ${perPelamar}; pendaftaran ditutup ${PERSAINGAN.tutup}) per seluruh kursinya (submitPerKursi), dengan dibandingRataRata 1 = rata-rata semua instansi. Yang mendaftar tetapi belum submit tidak ikut seleksi. Sebut sebagai pelamar yang sudah submit per kursi di instansinya, bukan di formasi itu. Null berarti belum ada data untuk seleksi tersebut.
 3. Penempatan: kecocokan provinsi di data dengan daerah pilihannya. Bila provinsinya "tidak terdeteksi dari nama unit", cari letak unitnya dengan web_search atau katakan belum diketahui.
 Perhatikan juga yang bisa menggugurkan: batas usia, jenis formasi, akreditasi dan IPK minimal dari pengumuman instansi, STR, ikatan dinas, dan aturan lain dari pengumuman.
 

@@ -120,7 +120,7 @@ export function FormasiCard({
             <li className="flex items-center gap-2">
               <UserListIcon weight="duotone" className="size-[18px] shrink-0 text-muted-foreground" />
               <span>
-                <b>{rapiPelamar(f.pelamar).orang} orang</b> melamar di instansi ini
+                <b>{rapiPelamar(f.pelamar).submit} orang</b> sudah submit di instansi ini
                 <span className="text-muted-foreground"> · {rapiPelamar(f.pelamar).perKursi} per kursi</span>
               </span>
             </li>

@@ -55,7 +55,7 @@ export interface PersainganInstansi {
   submit: number
   /** Jumlah kursi seluruh formasi instansi ini di seleksi yang sama. */
   kursi: number
-  /** Pelamar per kursi di instansi ini. */
+  /** Pelamar yang sudah submit per kursi di instansi ini; yang belum submit tidak ikut seleksi. */
   perKursi: number
   /** perKursi dibanding rata-rata semua instansi: 1 = rata-rata, 2 = dua kali lebih ramai. */
   relatif: number
@@ -77,13 +77,13 @@ export function petaPersaingan(
     }
   }
   const totalKursi = [...kursi.values()].reduce((a, b) => a + b, 0)
-  const totalPelamar = [...kursi.keys()].reduce((a, i) => a + perInstansi[i].pelamar, 0)
-  const rataRata = totalKursi ? totalPelamar / totalKursi : 0
+  const totalSubmit = [...kursi.keys()].reduce((a, i) => a + perInstansi[i].submit, 0)
+  const rataRata = totalKursi ? totalSubmit / totalKursi : 0
   const peta = new Map<string, PersainganInstansi>()
   for (const [instansi, k] of kursi) {
     if (k === 0) continue
     const { pelamar, submit } = perInstansi[instansi]
-    const perKursi = pelamar / k
+    const perKursi = submit / k
     peta.set(instansi, { pelamar, submit, kursi: k, perKursi, relatif: rataRata ? perKursi / rataRata : 1 })
   }
   return {
@@ -106,8 +106,9 @@ export function ringkasPelamar(p: PersainganInstansi | null) {
   return (
     p && {
       pendaftar: p.pelamar,
+      sudahSubmit: p.submit,
       kursiInstansi: p.kursi,
-      perKursi: Math.round(p.perKursi * 10) / 10,
+      submitPerKursi: Math.round(p.perKursi * 10) / 10,
       dibandingRataRata: Math.round(p.relatif * 100) / 100,
     }
   )

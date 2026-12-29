@@ -425,14 +425,12 @@ function Persaingan({ pelamar }: { pelamar: SnapshotPelamar | null }) {
       <p>
         {pelamar && (
           <>
-            Sampai {pelamar.per}, <b>{angka(pelamar.total.pelamar)} orang</b> sudah mendaftar CPNS 2026 dan{" "}
-            <b>{angka(pelamar.total.submit)}</b> sudah submit, untuk <b>{angka(p.kebutuhan)} kursi</b>.{" "}
+            Sampai {pelamar.per}, <b>{angka(pelamar.total.submit)} orang</b> sudah submit lamaran CPNS 2026, dari{" "}
+            <b>{angka(pelamar.total.pelamar)}</b> yang mendaftar. Untuk <b>{angka(p.kebutuhan)} kursi</b>, itu sekitar{" "}
+            <b>{angka(Math.round(pelamar.total.submit / p.kebutuhan))} orang per kursi</b>.{" "}
           </>
         )}
-        Pendaftaran baru ditutup {p.tutup}. BKN memperkirakan pelamar
-        tembus <b>{angka(p.perkiraan / 1e6)} juta</b>, sekitar{" "}
-        <b>{angka(Math.round(p.perkiraan / p.kebutuhan))} orang per kursi</b>. Lolos ambang batas saja belum cukup, karena
-        yang lanjut ke SKB hanya peringkat teratas (maksimal 3 kali jumlah kursi). Targetkan nilai jauh di atas ambang.
+        Pendaftaran sudah ditutup pada {p.tutup}. Lolos ambang batas saja belum cukup, karena yang lanjut ke SKB hanya peringkat teratas (maksimal 3 kali jumlah kursi). Targetkan nilai jauh di atas ambang.
       </p>
       <p className="mt-1 text-xs opacity-75">
         Sumber:{" "}

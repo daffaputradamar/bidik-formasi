@@ -286,7 +286,7 @@ export function RekomendasiAi({
                       <span className={WARNA_NADA[s.nada].teks}>{s.teks}</span>
                       {f.pelamar && (
                         <span>
-                          <b>{rapiPelamar(f.pelamar).orang}</b> pelamar di instansi
+                          <b>{rapiPelamar(f.pelamar).submit}</b> sudah submit di instansi
                         </span>
                       )}
                       {(f.gajiMin != null || f.gajiMax != null) && (

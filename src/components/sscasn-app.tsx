@@ -474,7 +474,7 @@ export function SscasnApp({ userId }: { userId: string }) {
                       <Info label="Saingan" nilai={s.teks.replace("Saingan ", "")} kelas={WARNA_NADA[s.nada].teks} />
                       <Info label="Penghasilan" nilai={rentangGaji(f.gajiMin, f.gajiMax)} />
                       {f.pelamar && (
-                        <Info label="Pelamar instansi" nilai={`${rapiPelamar(f.pelamar).orang} (${rapiPelamar(f.pelamar).perKursi}/kursi)`} />
+                        <Info label="Submit di instansi" nilai={`${rapiPelamar(f.pelamar).submit} (${rapiPelamar(f.pelamar).perKursi}/kursi)`} />
                       )}
                     </dl>
                     <div className="mt-3 flex gap-2">

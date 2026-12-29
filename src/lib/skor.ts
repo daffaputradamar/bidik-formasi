@@ -14,7 +14,7 @@ export type Nada = "good" | "fair" | "hard"
  * Skor peluang 0–100 dari tiga pertimbangan:
  *  - kebutuhan : makin banyak kursi makin baik (skala log, jenuh di ~100 kursi)
  *  - saingan   : makin sedikit jurusan yang boleh melamar makin baik, digabung (rata-rata
- *                geometrik) dengan pendaftar per kursi di instansinya bila BKN sudah merilisnya.
+ *                geometrik) dengan pelamar yang sudah submit per kursi di instansinya bila BKN sudah merilisnya.
  *                BKN tidak merilis pelamar per formasi, jadi keduanya tetap perkiraan.
  *  - penempatan: 1 bila lokasi cocok dengan preferensi, 0 bila tidak
  * Bila preferensi lokasi kosong, bobot penempatan diabaikan.
@@ -25,7 +25,7 @@ export function hitungSkor(
   semuaJurusan: boolean,
   cocokLokasi: boolean | null,
   bobot: Bobot,
-  /** Pendaftar per kursi instansi dibanding rata-rata (1 = rata-rata); null bila tidak ada data. */
+  /** Pelamar submit per kursi instansi dibanding rata-rata (1 = rata-rata); null bila tidak ada data. */
   relatifPelamar: number | null = null,
 ): RincianSkor {
   const kebutuhan = Math.min(1, Math.log2(1 + jumlah) / Math.log2(101))
@@ -61,7 +61,7 @@ interface Saingan {
   skor: { saingan: number }
 }
 
-/** Saingan sebuah formasi: dari jurusan yang boleh melamar, plus pendaftar per kursi instansinya bila ada. */
+/** Saingan sebuah formasi: dari jurusan yang boleh melamar, plus pelamar submit per kursi instansinya bila ada. */
 export function labelSaingan(f: Saingan): { teks: string; rinci: string; nada: Nada } {
   const n = f.nJurusan
   const jurusan = f.semuaJurusan
